@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added evidence-based AI CV adaptation with vacancy requirement assessments, traceable draft claims, a separate fact-checking pass, and one optional offer-specific clarification.
+
 - Centralized the candidate background in a single editable Profile with free-text context and technical project details. Pending offer details now generate an editable AI CV with a preview and provide a PDF after saving.
 
 - Defined the MVP scope for finding junior backend jobs in Spain, using Python, Django, HTML templates, and SQLite for the local app.

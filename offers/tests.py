@@ -167,18 +167,51 @@ class ApplicationTrackingTests(TestCase):
         generated = dict.fromkeys(SECTION_TITLES, "") | {
             "headline": "Python Developer", "summary": "Generated summary", "languages": "English B2",
         }
-        openai_request.return_value = io.BytesIO(json.dumps({
-            "status": "completed",
-            "output": [{"type": "message", "content": [{"type": "output_text", "text": json.dumps(generated)}]}],
-        }).encode())
+        python_evidence = ["skills"]
+        response = {
+            "sections": dict.fromkeys(SECTION_TITLES, []) | {
+                "headline": [{"text": generated["headline"], "evidence": python_evidence}],
+                "summary": [{"text": generated["summary"], "evidence": ["additional_context"]}],
+                "languages": [{"text": "English B2", "evidence": ["languages"]}],
+            },
+            "verdict": "check", "rationale": "Hay evidencia de Python.",
+            "question": "¿Qué endpoints implementaste tú?",
+            "requirements": [{
+                "source": "description", "kind": "required", "status": "partial",
+                "explanation": "Hay evidencia de Python, falta concretar la API.", "evidence": python_evidence,
+            }],
+        }
+
+        def api_response(value):
+            return io.BytesIO(json.dumps({
+                "status": "completed",
+                "output": [{"type": "message", "content": [{"type": "output_text", "text": json.dumps(value)}]}],
+            }).encode())
+
+        draft_response = response
+
+        def respond(request, **kwargs):
+            payload = json.loads(request.data)
+            if payload["text"]["format"]["name"] == "cv_fact_check":
+                return api_response({"decisions": [
+                    {"id": item["id"], "supported": item["section"] != "Título profesional"}
+                    for item in json.loads(payload["input"])
+                ]})
+            return api_response(draft_response)
+
+        openai_request.side_effect = respond
 
         invalid = self.client.post(detail_url, {"action": "generate_ai_cv", "language": "invalid"})
         self.assertIsNone(invalid.context["text_form"])
         openai_request.assert_not_called()
         result = self.client.post(detail_url, {"action": "generate_ai_cv", "language": "en"})
         self.assertContains(result, "Generated summary")
+        self.assertNotContains(result, "Python Developer")
+        self.assertContains(result, "La revisión descartó afirmaciones")
+        self.assertContains(result, "Evidencia parcial")
+        self.assertContains(result, response["question"])
         self.assertFalse(CVVersion.objects.exists())
-        request = openai_request.call_args.args[0]
+        request = openai_request.call_args_list[0].args[0]
         request_data = json.loads(request.data)
         self.assertEqual(request.full_url, "https://api.openai.com/v1/responses")
         self.assertFalse(request_data["store"])
@@ -187,13 +220,44 @@ class ApplicationTrackingTests(TestCase):
         self.assertEqual(source_data["language"], "Inglés")
         self.assertEqual(source_data["vacancy"]["description"], "Build Python APIs.")
         self.assertEqual(source_data["candidate"]["additional_context"], "Hands-on integrations")
-        self.assertEqual(source_data["candidate"]["projects"][0]["contribution"], "Implemented authentication.")
+        self.assertEqual(source_data["candidate"]["projects.1.contribution"], "Implemented authentication.")
         for contact in (profile.full_name, profile.email, profile.linkedin_url):
             self.assertNotIn(contact, request_data["input"])
 
-        edited = generated | {"summary": "Reviewed & edited text", "cv_language": "en", "language": "en"}
+        edited = generated | {
+            "summary": "Reviewed & edited text", "cv_language": "en", "language": "en",
+            "review_token": result.context["review_token"],
+        }
+        clarification = edited | {"action": "clarify_ai_cv", "answer": "Built the permissions endpoint."}
+        fake = self.client.post(detail_url, clarification | {"review_token": "unsigned"})
+        self.assertContains(fake, "Vuelve a adaptar el CV para recuperar la pregunta.")
+        self.assertEqual(openai_request.call_count, 2)
+
+        unsupported = response["sections"] | {"headline": [{"text": generated["headline"], "evidence": []}]}
+        draft_response = response | {"sections": unsupported}
+        invalid_review = self.client.post(detail_url, edited | {"action": "generate_ai_cv"})
+        self.assertContains(invalid_review, "OpenAI no devolvió un borrador completo y válido.")
+        self.assertContains(invalid_review, "Reviewed &amp; edited text")
+
+        unmet = response["requirements"][0] | {"status": "not_met"}
+        draft_response = response | {"verdict": "apply", "requirements": [unmet]}
+        blocked = self.client.post(detail_url, edited | {"action": "generate_ai_cv"})
+        self.assertContains(blocked, "Candidatura de baja prioridad")
+        self.assertContains(blocked, "No cumple")
+
+        draft_response = response | {"question": ""}
+        clarified = self.client.post(detail_url, clarification)
+        self.assertContains(clarified, "Encaje con la oferta")
+        self.assertNotContains(clarified, response["question"])
+        clarification_data = json.loads(json.loads(openai_request.call_args_list[-2].args[0].data)["input"])
+        self.assertEqual(clarification_data["clarification_question"], response["question"])
+        self.assertEqual(clarification_data["candidate"]["offer_clarification"], clarification["answer"])
+        profile.refresh_from_db()
+        self.assertEqual(profile.additional_context, "Hands-on integrations")
+
         preview = self.client.post(detail_url, edited | {"action": "preview_ai_cv"})
         self.assertContains(preview, "Reviewed &amp; edited text", count=2)
+        self.assertContains(preview, "Evidencia parcial")
         self.assertContains(preview, "<h3>Professional summary</h3>", html=True)
         self.assertFalse(CVVersion.objects.exists())
         self.assertRedirects(
@@ -203,6 +267,7 @@ class ApplicationTrackingTests(TestCase):
         version = application.prepared_cv_version
         self.assertEqual(version.content["text_sections"]["summary"], edited["summary"])
         self.assertEqual(version.content["profile"]["email"], profile.email)
+        self.assertNotIn("requirements", version.content)
         self.assertTrue(version.pdf.startswith(b"%PDF"))
         self.assertContains(self.client.get(reverse("cv_version", args=[version.pk])), "Reviewed &amp; edited text")
         self.assertContains(self.client.get(detail_url), "Reviewed &amp; edited text")
@@ -582,9 +647,10 @@ class MultiSourceSearchTests(TestCase):
         profile = CVProfile.objects.create(pk=1, full_name="Example Candidate", skills="Python\nSQL")
         self.assertNotContains(self.client.get(detail_url), "Adaptar CV manualmente")
         prepared_data = {"summary": "CV for this vacancy", "skills": "Python", "cv_language": "es"}
-        with patch("offers.views.generate_cv_text", return_value=dict.fromkeys(SECTION_TITLES, "") | prepared_data) as generate:
+        generated = dict.fromkeys(SECTION_TITLES, "") | prepared_data
+        with patch("offers.views.generate_cv_text", return_value=(generated, {})) as generate:
             preview = self.client.post(detail_url, {"action": "generate_ai_cv", "language": "es"})
-            generate.assert_called_once_with(profile, application, "es")
+            generate.assert_called_once_with(profile, application, "es", clarification=None)
         self.assertContains(preview, '<article class="cv-sheet mt-3">')
         self.assertFalse(CVVersion.objects.exists())
         self.assertRedirects(self.client.post(detail_url, {
