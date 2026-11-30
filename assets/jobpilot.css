@@ -1,6 +1,31 @@
 @import "tailwindcss" source(none);
 @source "../offers/templates";
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-emerald-50: #101b18;
+  --color-white: #1b2b26;
+  --color-emerald-200: #406155;
+  --color-emerald-800: #85d9b8;
+  --color-emerald-950: #e6f5ee;
+  --color-amber-900: #ffd18c;
+  --color-sky-700: #81d8ff;
+}
+
+[data-theme="dark"] .bg-emerald-800,
+[data-theme="dark"] .theme-toggle[aria-pressed="true"] {
+  background-color: #85d9b8;
+  color: #10251c;
+}
+
+[data-theme="dark"] .bg-emerald-800:hover {
+  background-color: #a4ebcf;
+}
+
+[data-theme="dark"] .cv-sheet {
+  color: var(--color-emerald-950);
+}
+
 @layer base {
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-sky-700;

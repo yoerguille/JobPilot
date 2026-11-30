@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JobPilot · {% if pending %}Pendientes de aplicar{% else %}Mis candidaturas{% endif %}</title>
+  <script src="{% static 'offers/theme.js' %}"></script>
   <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
 </head>
 <body class="min-h-screen bg-emerald-50 font-sans text-emerald-950">
   <main class="mx-auto max-w-4xl px-5 py-10">
+    {% include "offers/theme_toggle.html" %}
     <nav class="flex flex-wrap gap-4" aria-label="Navegación">
       <a href="{% url 'search' %}" class="underline underline-offset-4">Volver a la búsqueda</a>
       {% if pending %}

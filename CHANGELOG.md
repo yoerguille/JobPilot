@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a dark mode toggle across the local app that follows the system theme until the user saves a preference.
+
 - Added a five-star fit rating alongside the short application recommendation, based on the assessed vacancy requirements and candidate evidence.
 
 - Added evidence-based AI CV adaptation with vacancy requirement assessments, traceable draft claims, a separate fact-checking pass, and one optional offer-specific clarification.
