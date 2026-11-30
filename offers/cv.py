@@ -36,12 +36,15 @@ class CVProfileForm(forms.ModelForm):
             "summary": "Resumen profesional",
             "skills": "Habilidades",
             "languages": "Idiomas y niveles",
-            "additional_context": "Notas para adaptar el CV",
+            "additional_context": "README, CV o trayectoria",
         }
         help_texts = {
             "skills": "Escribe una habilidad por línea.",
             "languages": "Escribe un idioma y su nivel por línea, por ejemplo, Inglés B2.",
-            "additional_context": "Añade logros, contexto o preferencias que quieras que la IA tenga en cuenta al adaptar tu CV.",
+            "additional_context": (
+                "Pega un README o cuenta tu trayectoria. Si es un proyecto en equipo, indica qué hiciste tú. "
+                "JobPilot envía este texto a OpenAI al adaptar un CV."
+            ),
         }
         widgets = {
             field: forms.Textarea(attrs={"rows": 3})
@@ -62,10 +65,14 @@ ExperienceFormSet = inlineformset_factory(
     widgets={"description": forms.Textarea(attrs={"rows": 3})},
 )
 ProjectFormSet = inlineformset_factory(
-    CVProfile, CVProject, fields=["name", "url", "description"],
+    CVProfile, CVProject, fields=["name", "period", "description", "contribution", "technologies", "url"],
     formset=CVEntryFormSet,
-    labels={"name": "Nombre del proyecto", "url": "Enlace", "description": "Descripción"},
-    widgets={"description": forms.Textarea(attrs={"rows": 3})},
+    labels={
+        "name": "Nombre del proyecto", "period": "Periodo", "description": "Contexto y problema resuelto",
+        "contribution": "Tu aportación", "technologies": "Tecnologías que usaste",
+        "url": "Enlace al código, demo o pruebas",
+    },
+    widgets={field: forms.Textarea(attrs={"rows": 3}) for field in ("description", "contribution", "technologies")},
 )
 EducationFormSet = inlineformset_factory(
     CVProfile, CVEducation, fields=["qualification", "institution", "period", "description"],
@@ -103,6 +110,10 @@ def cv_profile(request):
     return render(request, "offers/cv_profile.html", {
         "form": form, "sections": sections, "saved": request.GET.get("guardado") == "1" and data is None,
         "has_profile": saved_profile is not None,
+        "contact_fields": [form[field] for field in (
+            "full_name", "email", "phone", "location", "portfolio_url", "linkedin_url", "github_url",
+        )],
+        "professional_fields": [form[field] for field in ("headline", "summary", "skills")],
     })
 
 

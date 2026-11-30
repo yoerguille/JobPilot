@@ -95,6 +95,9 @@ class CVProject(models.Model):
     name = models.CharField(max_length=150)
     url = models.URLField(blank=True)
     description = models.TextField(blank=True)
+    period = models.CharField(max_length=100, blank=True)
+    contribution = models.TextField(blank=True)
+    technologies = models.TextField(blank=True)
 
 
 class CVEducation(models.Model):

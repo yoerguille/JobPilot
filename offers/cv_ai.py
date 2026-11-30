@@ -52,13 +52,16 @@ class CVTextForm(forms.Form):
         return dict(CV_LANGUAGES).get(self["cv_language"].value(), "")
 
     def content(self, profile):
-        contact_fields = ("full_name", "location", "email", "phone", "portfolio_url", "linkedin_url", "github_url")
-        return {
-            "profile": {field: getattr(profile, field) for field in contact_fields}
-            | {"headline": self.cleaned_data["headline"]},
-            "language": self.cleaned_data["cv_language"],
-            "text_sections": {key: self.cleaned_data[key] for key in SECTION_TITLES if key != "headline"},
-        }
+        return cv_text_content(profile, self.cleaned_data)
+
+
+def cv_text_content(profile, sections):
+    contact_fields = ("full_name", "location", "email", "phone", "portfolio_url", "linkedin_url", "github_url")
+    return {
+        "profile": {field: getattr(profile, field) for field in contact_fields} | {"headline": sections["headline"]},
+        "language": sections["cv_language"],
+        "text_sections": {key: sections[key] for key in SECTION_TITLES if key != "headline"},
+    }
 
 
 def text_sections(content):
@@ -79,7 +82,9 @@ def generate_cv_text(profile, application, language):
     }
     candidate.update(
         experience=list(profile.experience.order_by("pk").values("role", "company", "period", "description")),
-        projects=list(profile.projects.order_by("pk").values("name", "description")),
+        projects=list(profile.projects.order_by("pk").values(
+            "name", "period", "description", "contribution", "technologies", "url",
+        )),
         education=list(profile.education.order_by("pk").values("qualification", "institution", "period", "description")),
     )
     payload = {

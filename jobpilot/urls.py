@@ -5,7 +5,8 @@ from offers.views import application_detail, application_list, mark_application,
 
 urlpatterns = [
     path("", search, name="search"),
-    path("perfil-cv/", cv_profile, name="cv_profile"),
+    path("perfil/", cv_profile, name="cv_profile"),
+    path("perfil-cv/", cv_profile),
     path("perfil-cv/vista-previa/", cv_preview, name="cv_preview"),
     path("perfil-cv/oferta/<str:posting>/", cv_offer_draft, name="cv_offer_draft"),
     path("perfil-cv/oferta/<str:posting>/guardar-version/", save_cv_version, name="save_cv_version"),
