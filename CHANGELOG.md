@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restyled newly generated CV PDFs with the compact single-column A4 layout, navy headings, aligned dates, and selectable text.
+
 - Added a dark mode toggle across the local app that follows the system theme until the user saves a preference.
 
 - Added a five-star fit rating alongside the short application recommendation, based on the assessed vacancy requirements and candidate evidence.
