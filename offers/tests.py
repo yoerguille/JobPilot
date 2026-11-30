@@ -9,11 +9,25 @@ from django.urls import reverse
 from .applications import record_application
 from .connectors.common import BoardError
 from .connectors.greenhouse import fetch_board
-from .cv_ai import SECTION_TITLES
+from .cv_ai import SECTION_TITLES, fit_stars
 from .experience import experience_of
 from .matching import normalize, posting_identity
 from .models import Application, Criteria, CVProfile, CVVersion, SeenPosting
 from .offer import Offer
+
+
+class CVFitRatingTests(TestCase):
+    def test_rating_levels(self):
+        for verdict, required, supported, expected in [
+            ("low_priority", {"not_met"}, False, 1),
+            ("low_priority", {"partial"}, False, 2),
+            ("check", {"missing"}, False, 3),
+            ("apply", {"supported"}, False, 4),
+            ("apply", set(), True, 4),
+            ("apply", {"supported"}, True, 5),
+        ]:
+            with self.subTest(expected=expected, required=required):
+                self.assertEqual(fit_stars(verdict, required, supported), expected)
 
 
 class CVProfileTests(TestCase):
@@ -244,6 +258,8 @@ class ApplicationTrackingTests(TestCase):
         blocked = self.client.post(detail_url, edited | {"action": "generate_ai_cv"})
         self.assertContains(blocked, "Candidatura de baja prioridad")
         self.assertContains(blocked, "No cumple")
+        self.assertContains(blocked, "★☆☆☆☆")
+        self.assertContains(blocked, "1 de 5 estrellas")
 
         draft_response = response | {"question": ""}
         clarified = self.client.post(detail_url, clarification)

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a five-star fit rating alongside the short application recommendation, based on the assessed vacancy requirements and candidate evidence.
+
 - Added evidence-based AI CV adaptation with vacancy requirement assessments, traceable draft claims, a separate fact-checking pass, and one optional offer-specific clarification.
 - Preserved Lever list headings alongside their content in imported vacancy descriptions used for CV adaptation.
 
