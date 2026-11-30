@@ -545,6 +545,23 @@ class MultiSourceSearchTests(TestCase):
         self.assertEqual({call.args[0] for call in fetch.call_args_list}, {self.greenhouse_url, self.lever_url})
         return response
 
+    def test_saved_lever_description_keeps_headings_with_their_sections(self):
+        job = self.lever_job | {
+            "descriptionPlain": "Join our team.",
+            "lists": [
+                {"text": "Requirements:", "content": "<li>Python</li>"},
+                {"text": "What you will learn", "content": "<li>Docker</li><li>Kubernetes</li>"},
+                {"content": "<li>Mentorship provided</li>"},
+            ],
+            "additionalPlain": "Apply online.",
+        }
+        response = self.run_search(greenhouse=[], lever=[job])
+        application = record_application(response.context["matches"][0], interested=True)
+        self.assertEqual(application.offer_snapshot["description"], (
+            "Join our team.\n\nRequirements: Python\n\nWhat you will learn: Docker Kubernetes"
+            "\n\nMentorship provided\n\nApply online."
+        ))
+
     def test_shared_filters_and_clear_duplicate(self):
         distinct_job = self.lever_job | {
             "text": self.greenhouse_job["title"],
