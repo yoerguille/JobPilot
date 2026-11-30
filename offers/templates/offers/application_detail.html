@@ -12,6 +12,7 @@
       <a href="{% url 'search' %}" class="underline underline-offset-4">Volver a la búsqueda</a>
       <a href="{% url 'pending_applications' %}" class="underline underline-offset-4">Pendientes de aplicar</a>
       <a href="{% url 'application_list' %}" class="underline underline-offset-4">Mis candidaturas</a>
+      <a href="{% url 'cv_profile' %}" class="underline underline-offset-4">Perfil</a>
     </nav>
     <article class="mt-6 space-y-3 rounded-xl border border-emerald-200 bg-white p-5">
       <h1 class="text-xl font-semibold">{{ application.title }}</h1>
@@ -37,11 +38,15 @@
           <a href="{% url 'download_cv_version' application.prepared_cv_version_id %}" class="underline underline-offset-4">Descargar PDF</a>
         </div>
       {% endif %}
-      {% if draft_form %}
+      {% if generation_form %}
         <form method="post" action="#cv" class="criteria-form space-y-3">
           {% csrf_token %}
-          {{ generation_form.as_div }}
-          <button type="submit" name="action" value="generate_ai_cv" formnovalidate class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Generar borrador con IA</button>
+          {{ generation_form.non_field_errors }}
+          <button type="submit" name="action" value="generate_ai_cv" formnovalidate class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Adaptar CV a la oferta</button>
+          <details{% if generation_form.language.errors %} open{% endif %}>
+            <summary class="cursor-pointer">Idioma del CV</summary>
+            <div>{{ generation_form.language.as_field_group }}</div>
+          </details>
           {% if text_form %}
             <h3 class="text-lg font-semibold">Editar borrador</h3>
             {% if text_form.language_label %}<p>Idioma del borrador: {{ text_form.language_label }}</p>{% endif %}
@@ -52,17 +57,6 @@
             </div>
           {% endif %}
         </form>
-        <details{% if manual_editing %} open{% endif %}>
-          <summary class="cursor-pointer">Adaptar CV manualmente</summary>
-        <form method="post" action="#cv" class="criteria-form space-y-3">
-          {% csrf_token %}
-          {{ draft_form.as_div }}
-          <div class="flex flex-wrap gap-3">
-            <button type="submit" name="action" value="preview_cv" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Actualizar vista previa</button>
-            <button type="submit" name="action" value="save_prepared_cv" class="cursor-pointer rounded-md border border-emerald-800 bg-emerald-800 px-4 py-2 font-semibold text-white hover:bg-emerald-900">Guardar CV</button>
-          </div>
-        </form>
-        </details>
         {% if show_preview %}{% include "offers/cv_sheet.html" %}{% endif %}
       {% else %}
         <p><a href="{% url 'cv_profile' %}" class="underline underline-offset-4">Completa tu perfil de CV</a> para adaptarlo a esta oferta.</p>

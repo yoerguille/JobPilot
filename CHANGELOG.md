@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Centralized the candidate background in a single editable Profile with free-text context and technical project details. Pending offer details now generate an editable AI CV with a preview and provide a PDF after saving.
+
 - Defined the MVP scope for finding junior backend jobs in Spain, using Python, Django, HTML templates, and SQLite for the local app.
 - Implemented stage one with editable, persistent search criteria, public Greenhouse boards for Typeform, Grafana Labs, and Elastic, per-company error messages, and links to the original postings. Remote listings with unclear geographic eligibility are marked as pending confirmation.
 - Added this changelog and updated `AGENTS.md` to require a changelog entry for every project change.

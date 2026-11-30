@@ -54,6 +54,9 @@ class CVProfileTests(TestCase):
             "projects-TOTAL_FORMS": "1",
             "projects-INITIAL_FORMS": "0",
             "projects-0-name": "Example API",
+            "projects-0-period": "2026",
+            "projects-0-contribution": "Implemented the permissions endpoints.",
+            "projects-0-technologies": "Python and Django",
             "education-TOTAL_FORMS": "1",
             "education-INITIAL_FORMS": "0",
             "education-0-qualification": "Software Development",
@@ -71,7 +74,11 @@ class CVProfileTests(TestCase):
             self.assertEqual(getattr(profile, field), data[field])
             self.assertEqual(response.context["form"][field].value(), data[field])
         self.assertEqual(profile.experience.get().role, "Backend Developer")
-        self.assertEqual(profile.projects.get().name, "Example API")
+        project = profile.projects.get()
+        self.assertEqual(project.name, "Example API")
+        self.assertEqual(project.period, data["projects-0-period"])
+        self.assertEqual(project.contribution, data["projects-0-contribution"])
+        self.assertEqual(project.technologies, data["projects-0-technologies"])
         self.assertEqual(profile.education.get().institution, "Example School")
         update = data | {
             "full_name": "Updated Name",
@@ -100,6 +107,7 @@ class CVProfileTests(TestCase):
         self.assertRedirects(self.client.post(url, update), f"{url}?guardado=1")
         profile.refresh_from_db()
         self.assertEqual(profile.full_name, "Updated Name")
+        self.assertEqual(CVProfile.objects.count(), 1)
         self.assertEqual(list(profile.experience.order_by("pk").values_list("role", flat=True)), [
             "Python Developer", "API Developer",
         ])
@@ -149,6 +157,13 @@ class ApplicationTrackingTests(TestCase):
             additional_context="Hands-on integrations", languages="English B2",
         )
         detail_url = reverse("application_detail", args=[application.pk])
+        profile.projects.create(
+            name="API project", contribution="Implemented authentication.", technologies="Django",
+        )
+        initial = self.client.get(detail_url)
+        self.assertContains(initial, "Adaptar CV a la oferta")
+        self.assertNotContains(initial, "Descargar PDF")
+        self.assertEqual(initial.context["generation_form"]["language"].value(), "es")
         generated = dict.fromkeys(SECTION_TITLES, "") | {
             "headline": "Python Developer", "summary": "Generated summary", "languages": "English B2",
         }
@@ -172,6 +187,7 @@ class ApplicationTrackingTests(TestCase):
         self.assertEqual(source_data["language"], "Inglés")
         self.assertEqual(source_data["vacancy"]["description"], "Build Python APIs.")
         self.assertEqual(source_data["candidate"]["additional_context"], "Hands-on integrations")
+        self.assertEqual(source_data["candidate"]["projects"][0]["contribution"], "Implemented authentication.")
         for contact in (profile.full_name, profile.email, profile.linkedin_url):
             self.assertNotIn(contact, request_data["input"])
 
@@ -564,17 +580,20 @@ class MultiSourceSearchTests(TestCase):
         self.assertContains(detail, application.offer_snapshot["modality"])
         self.assertContains(detail, "Completa tu perfil de CV")
         profile = CVProfile.objects.create(pk=1, full_name="Example Candidate", skills="Python\nSQL")
-        prepared_data = {"summary": "CV for this vacancy", "skills": ["Python"]}
-        preview = self.client.post(detail_url, {"action": "preview_cv", **prepared_data})
+        self.assertNotContains(self.client.get(detail_url), "Adaptar CV manualmente")
+        prepared_data = {"summary": "CV for this vacancy", "skills": "Python", "cv_language": "es"}
+        with patch("offers.views.generate_cv_text", return_value=dict.fromkeys(SECTION_TITLES, "") | prepared_data) as generate:
+            preview = self.client.post(detail_url, {"action": "generate_ai_cv", "language": "es"})
+            generate.assert_called_once_with(profile, application, "es")
         self.assertContains(preview, '<article class="cv-sheet mt-3">')
         self.assertFalse(CVVersion.objects.exists())
         self.assertRedirects(self.client.post(detail_url, {
-            "action": "save_prepared_cv", **prepared_data,
+            "action": "save_ai_cv", **prepared_data,
         }), detail_url + "#cv")
         application.refresh_from_db()
         prepared = application.prepared_cv_version
-        self.assertEqual(prepared.content["profile"]["summary"], "CV for this vacancy")
-        self.assertEqual(prepared.content["skills"], ["Python"])
+        self.assertEqual(prepared.content["text_sections"]["summary"], "CV for this vacancy")
+        self.assertEqual(prepared.content["text_sections"]["skills"], "Python")
         self.assertIsNone(application.sent_cv_version_id)
         pdf_url = reverse("download_cv_version", args=[prepared.pk])
         self.assertContains(self.client.get(detail_url), pdf_url)

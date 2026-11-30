@@ -14,13 +14,13 @@ from .applications import (
 )
 from .connectors import greenhouse, lever
 from .connectors.common import BoardError
-from .cv import CVOfferDraftForm, get_or_create_cv_version
-from .cv_ai import CVGenerationError, CVGenerationForm, CVTextForm, generate_cv_text, text_sections
+from .cv import get_or_create_cv_version
+from .cv_ai import CVGenerationError, CVGenerationForm, CVTextForm, cv_text_content, generate_cv_text, text_sections
 from .forms import ApplicationStatusForm, CriteriaForm, SentCVVersionForm
 from .history import save_search
 from .matching import find_matches, posting_identity
 from .models import (
-    Application, ApplicationPosting, ApplicationStatus, Criteria, CVOfferDraft, CVProfile, CVVersion, SearchSnapshot,
+    Application, ApplicationPosting, ApplicationStatus, Criteria, CVProfile, CVVersion, SearchSnapshot,
 )
 
 
@@ -177,19 +177,19 @@ def pending_application_detail(request, application, post_data, action):
         mark_application_submitted(application.pk)
         return redirect("application_detail", pk=application.pk)
 
-    snapshot = application.offer_snapshot
     profile = CVProfile.objects.filter(pk=1).first()
     context = {"application": application, "pending": True}
     if profile is not None:
-        prepared = None
-        if application.prepared_cv_version_id:
-            prepared = CVVersion.objects.only("content").get(pk=application.prepared_cv_version_id).content
+        prepared = (
+            CVVersion.objects.values_list("content", flat=True).get(pk=application.prepared_cv_version_id)
+            if application.prepared_cv_version_id else None
+        )
         ai_content = prepared if prepared and "text_sections" in prepared else None
         generation = CVGenerationForm(
             post_data if action == "generate_ai_cv" else None,
             initial={"language": (
-                post_data.get("language") if action in {"preview_ai_cv", "save_ai_cv"}
-                else ai_content["language"] if ai_content else ""
+                post_data.get("cv_language") if action in {"preview_ai_cv", "save_ai_cv"}
+                else ai_content["language"] if ai_content else "es"
             )},
         )
         context["generation_form"] = generation
@@ -215,27 +215,9 @@ def pending_application_detail(request, application, post_data, action):
                     generation.add_error(None, str(error))
                 else:
                     editor = CVTextForm(initial=generated)
+                    content = cv_text_content(profile, generated)
+                    context.update(content, cv_sections=text_sections(content), show_preview=True)
         context["text_form"] = editor
-
-        editing = action in {"preview_cv", "save_prepared_cv"}
-        draft_form = CVOfferDraftForm(
-            post_data if editing else None, profile, {"title": application.title, **snapshot},
-        )
-        if prepared and not ai_content:
-            draft_form.load_selection(prepared)
-        elif not prepared:
-            draft = CVOfferDraft.objects.filter(pk=snapshot["posting_key"]).first()
-            if draft:
-                draft_form.load_selection(draft.content)
-        selection = draft_form.initial
-        if draft_form.is_valid():
-            selection = draft_form.cleaned_data
-            if action == "save_prepared_cv":
-                return save_prepared_cv(application, draft_form.content(profile, selection))
-        context["draft_form"] = draft_form
-        context["manual_editing"] = editing
-        if action == "preview_cv" and not draft_form.errors:
-            context.update(draft_form.content(profile, selection), show_preview=True)
     return render(request, "offers/application_detail.html", context)
 
 

@@ -13,7 +13,7 @@
       <nav class="mt-2 flex flex-wrap gap-4" aria-label="Navegación">
         <a href="{% url 'pending_applications' %}" class="font-semibold underline underline-offset-4">Pendientes de aplicar</a>
         <a href="{% url 'application_list' %}" class="font-semibold underline underline-offset-4">Mis candidaturas</a>
-        <a href="{% url 'cv_profile' %}" class="font-semibold underline underline-offset-4">Perfil de CV</a>
+        <a href="{% url 'cv_profile' %}" class="font-semibold underline underline-offset-4">Perfil</a>
       </nav>
       {% for source, companies in source_companies.items %}<p class="mt-1 text-sm text-emerald-800">{{ source }} · {{ companies|join:", " }}</p>{% endfor %}
     </header>

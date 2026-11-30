@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JobPilot · Perfil de CV</title>
+  <title>JobPilot · Perfil</title>
   <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
   <script src="{% static 'offers/cv_profile.js' %}" defer></script>
 </head>
@@ -13,20 +13,24 @@
       <a href="{% url 'search' %}" class="underline underline-offset-4">Volver a la búsqueda</a>
       <a href="{% url 'pending_applications' %}" class="underline underline-offset-4">Pendientes de aplicar</a>
     </nav>
-    <h1 class="mt-6 text-4xl font-bold tracking-tight">Perfil de CV</h1>
+    <h1 class="mt-6 text-4xl font-bold tracking-tight">Perfil</h1>
     <p class="mt-2"><a href="{% url 'cv_versions' %}" class="font-semibold underline underline-offset-4">Versiones guardadas</a></p>
     {% if has_profile %}<p class="mt-2"><a href="{% url 'cv_preview' %}" class="font-semibold underline underline-offset-4">Ver vista previa del CV</a></p>{% endif %}
     {% if saved %}<p class="mt-2 font-semibold" role="status">Perfil guardado.</p>{% endif %}
     <form method="post" class="criteria-form mt-6 space-y-4">
       {% csrf_token %}
+      {{ form.non_field_errors }}
+      <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="additional-context-heading">
+        <h2 id="additional-context-heading" class="text-xl font-semibold">Tu trayectoria en texto libre</h2>
+        <div>{{ form.additional_context.as_field_group }}</div>
+      </section>
+      <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="contact-heading">
+        <h2 id="contact-heading" class="text-xl font-semibold">Datos de contacto</h2>
+        {% for field in contact_fields %}<div>{{ field.as_field_group }}</div>{% endfor %}
+      </section>
       <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="cv-profile-heading">
         <h2 id="cv-profile-heading" class="text-xl font-semibold">Datos profesionales</h2>
-        {{ form.non_field_errors }}
-        {% for field in form %}
-          {% if field.name != "languages" and field.name != "additional_context" %}
-            <div>{{ field.as_field_group }}</div>
-          {% endif %}
-        {% endfor %}
+        {% for field in professional_fields %}<div>{{ field.as_field_group }}</div>{% endfor %}
       </section>
       {% for title, formset in sections %}
         <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="heading-{{ formset.prefix }}" data-cv-section="{{ formset.prefix }}">
@@ -47,10 +51,6 @@
       <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="languages-heading">
         <h2 id="languages-heading" class="text-xl font-semibold">Idiomas</h2>
         <div>{{ form.languages.as_field_group }}</div>
-      </section>
-      <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="additional-context-heading">
-        <h2 id="additional-context-heading" class="text-xl font-semibold">Información adicional para la IA</h2>
-        <div>{{ form.additional_context.as_field_group }}</div>
       </section>
       <button type="submit" class="cursor-pointer rounded-md border border-emerald-800 bg-emerald-800 px-4 py-2 font-semibold text-white hover:bg-emerald-900">Guardar perfil</button>
     </form>
