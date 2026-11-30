@@ -7,6 +7,14 @@ API_HOSTS = {"global": "api.lever.co", "eu": "api.eu.lever.co"}
 WORKPLACE_TYPES = {"on-site": "onsite", "remote": "remote", "hybrid": "hybrid"}
 
 
+def section_text(section):
+    heading = html_to_text(section.get("text")).strip()
+    content = " ".join(html_to_text(section.get("content")).split())
+    if heading and content:
+        return f"{heading.rstrip(':')}: {content}"
+    return heading or content
+
+
 def fetch_board(token, company, region, timeout):
     endpoint = f"https://{API_HOSTS[region]}/v0/postings/{quote(token, safe='')}?mode=json"
     jobs = validate_postings(fetch_json(endpoint, timeout))
@@ -25,9 +33,9 @@ def fetch_board(token, company, region, timeout):
 
         sections = job.get("lists")
         sections = sections if isinstance(sections, list) else []
-        description = " ".join(filter(None, [
+        description = "\n\n".join(filter(None, [
             as_text(job.get("descriptionPlain")) or html_to_text(job.get("description")),
-            *(html_to_text(section.get("content")) for section in sections if isinstance(section, dict)),
+            *(section_text(section) for section in sections if isinstance(section, dict)),
             as_text(job.get("additionalPlain")) or html_to_text(job.get("additional")),
         ]))
         offers.append(Offer(
