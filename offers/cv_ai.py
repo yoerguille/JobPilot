@@ -41,7 +41,8 @@ Separate prerequisites from upcoming duties and technologies the employer says i
 The candidate living elsewhere does not establish that they cannot commute or relocate.
 Treat JobPilot's derived geography and experience labels as context, not as employer text. Do not infer employer
 screening rules. Missing evidence is not proof that the candidate lacks a qualification.
-Return a verdict and concise rationale in Spanish. Make an explicit unmet mandatory criterion
+Return a verdict and a Spanish rationale of at most two short sentences. Mention the strongest
+relevant evidence and any decisive gap or uncertainty. Make an explicit unmet mandatory criterion
 low_priority. Choose check when a potentially decisive fact is unknown. Do not predict callbacks.
 If one specific answer would improve the CV or clarify eligibility, ask one question in Spanish,
 otherwise return an empty string. Do not ask the candidate to change an explicit fact already given.
@@ -317,6 +318,18 @@ def verify_cv_claims(draft, review, reasoning):
     return form.cleaned_data, review | {"claims": verified, "removed_claims": len(claims) - len(verified)}
 
 
+def fit_stars(verdict, required_statuses, all_supported):
+    if "not_met" in required_statuses:
+        return 1
+    if verdict == "low_priority":
+        return 2
+    if verdict == "check":
+        return 3
+    if required_statuses and all_supported:
+        return 5
+    return 4
+
+
 def validate_adaptation(result, candidate, vacancy, language, clarified):
     generated = result["sections"]
     if set(generated) != SECTION_TITLES.keys():
@@ -335,9 +348,11 @@ def validate_adaptation(result, candidate, vacancy, language, clarified):
     if not isinstance(requirements, list) or len(requirements) > 6:
         raise ValueError("Invalid requirements")
     assessed, required_statuses = [], set()
+    all_supported = bool(requirements)
     for item in requirements:
         references = resolve_references(item["evidence"], False)
         status = item["status"] if references else "missing"
+        all_supported = all_supported and status == "supported"
         if item["kind"] == "required":
             required_statuses.add(status)
         assessed.append({
@@ -349,7 +364,7 @@ def validate_adaptation(result, candidate, vacancy, language, clarified):
     verdict = result["verdict"]
     if "not_met" in required_statuses:
         verdict = "low_priority"
-    elif verdict == "apply" and required_statuses & {"partial", "missing"}:
+    elif not requirements or (verdict == "apply" and required_statuses & {"partial", "missing"}):
         verdict = "check"
 
     sections, claims = {}, []
@@ -372,6 +387,7 @@ def validate_adaptation(result, candidate, vacancy, language, clarified):
         raise ValueError("Invalid CV content")
 
     review = {
+        "fit_stars": fit_stars(verdict, required_statuses, all_supported),
         "verdict": APPLICATION_VERDICTS[verdict], "rationale": result["rationale"],
         "requirements": assessed,
         "claims": claims,
