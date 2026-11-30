@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JobPilot · Vista previa del CV</title>
+  <script src="{% static 'offers/theme.js' %}"></script>
   <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
 </head>
 <body class="min-h-screen bg-emerald-50 font-sans text-emerald-950">
   <main class="mx-auto max-w-4xl px-5 py-10">
+    {% include "offers/theme_toggle.html" %}
     <a href="{% url 'cv_profile' %}" class="underline underline-offset-4">Volver al perfil de CV</a>
     {% if target %}
       <h1 class="mt-6 text-xl font-semibold">{% if version %}Versión guardada{% elif approved %}Borrador aprobado{% else %}Adaptar CV a la oferta{% endif %}</h1>
