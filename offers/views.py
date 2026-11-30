@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 
 from django.conf import settings
+from django.core import signing
 from django.db import transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -185,14 +186,26 @@ def pending_application_detail(request, application, post_data, action):
             if application.prepared_cv_version_id else None
         )
         ai_content = prepared if prepared and "text_sections" in prepared else None
+        generating = action in {"generate_ai_cv", "clarify_ai_cv"}
         generation = CVGenerationForm(
-            post_data if action == "generate_ai_cv" else None,
-            initial={"language": (
-                post_data.get("cv_language") if action in {"preview_ai_cv", "save_ai_cv"}
-                else ai_content["language"] if ai_content else "es"
-            )},
+            post_data if generating else None,
+            initial={
+                "language": (
+                    post_data.get("cv_language") if action in {"preview_ai_cv", "save_ai_cv"}
+                    else ai_content["language"] if ai_content else "es"
+                ),
+                "answer": post_data.get("answer", "") if post_data is not None else "",
+            },
         )
         context["generation_form"] = generation
+        review_token = post_data.get("review_token", "") if post_data is not None else ""
+        review_salt = f"cv-adaptation:{application.pk}"
+        review = None
+        if review_token:
+            try:
+                review = signing.loads(review_token, salt=review_salt)
+            except signing.BadSignature:
+                review_token = ""
         editor = None
         if action in {"preview_ai_cv", "save_ai_cv"}:
             editor = CVTextForm(post_data)
@@ -205,19 +218,32 @@ def pending_application_detail(request, application, post_data, action):
             editor = CVTextForm(initial=ai_content["text_sections"] | {
                 "headline": ai_content["profile"]["headline"], "cv_language": ai_content["language"],
             })
-        if action == "generate_ai_cv":
+        if generating:
             if post_data.get("cv_language"):
                 editor = CVTextForm(post_data)
             if generation.is_valid():
-                try:
-                    generated = generate_cv_text(profile, application, generation.cleaned_data["language"])
-                except CVGenerationError as error:
-                    generation.add_error(None, str(error))
-                else:
-                    editor = CVTextForm(initial=generated)
-                    content = cv_text_content(profile, generated)
-                    context.update(content, cv_sections=text_sections(content), show_preview=True)
-        context["text_form"] = editor
+                clarification = None
+                if action == "clarify_ai_cv":
+                    answer = generation.cleaned_data["answer"]
+                    if not review or not review["question"]:
+                        generation.add_error(None, "Vuelve a adaptar el CV para recuperar la pregunta.")
+                    elif not answer:
+                        generation.add_error("answer", "Responde a la pregunta del borrador para actualizarlo.")
+                    else:
+                        clarification = {"question": review["question"], "answer": answer}
+                if not generation.errors:
+                    try:
+                        generated, review = generate_cv_text(
+                            profile, application, generation.cleaned_data["language"], clarification=clarification,
+                        )
+                    except CVGenerationError as error:
+                        generation.add_error(None, str(error))
+                    else:
+                        review_token = signing.dumps(review, salt=review_salt, compress=True)
+                        editor = CVTextForm(initial=generated)
+                        content = cv_text_content(profile, generated)
+                        context.update(content, cv_sections=text_sections(content), show_preview=True)
+        context.update(text_form=editor, adaptation_review=review, review_token=review_token)
     return render(request, "offers/application_detail.html", context)
 
 

@@ -1,0 +1,31 @@
+<section class="space-y-3" aria-labelledby="adaptation-heading">
+  <h3 id="adaptation-heading" class="text-lg font-semibold">Encaje con la oferta</h3>
+  <p><strong>{{ adaptation_review.verdict }}</strong> · {{ adaptation_review.rationale }}</p>
+  {% if adaptation_review.requirements %}
+    <ul class="space-y-3">
+      {% for requirement in adaptation_review.requirements %}
+        <li>
+          <p><strong>{{ requirement.kind }} · {{ requirement.status }}</strong></p>
+          <p>«{{ requirement.excerpt }}»</p>
+          {% if requirement.explanation %}<p>{{ requirement.explanation }}</p>{% endif %}
+          {% for reference in requirement.evidence %}
+            <p>{% if reference.source == "offer_clarification" %}Tu respuesta{% else %}Tu perfil{% endif %} · «{{ reference.excerpt }}»</p>
+          {% endfor %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <details>
+    <summary class="cursor-pointer font-semibold">Qué respalda cada afirmación del borrador</summary>
+    <p>Comprueba que cada cita respalda la afirmación antes de guardar. Las citas corresponden al texto generado.</p>
+    {% if adaptation_review.removed_claims %}<p>La revisión descartó afirmaciones cuya evidencia era insuficiente.</p>{% endif %}
+    <ul class="space-y-3">
+      {% for claim in adaptation_review.claims %}
+        <li>
+          <p><strong>{{ claim.label }}</strong> · {{ claim.line }}</p>
+          {% for reference in claim.evidence %}<p>«{{ reference.excerpt }}»</p>{% endfor %}
+        </li>
+      {% endfor %}
+    </ul>
+  </details>
+</section>

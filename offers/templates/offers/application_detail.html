@@ -41,12 +41,24 @@
       {% if generation_form %}
         <form method="post" action="#cv" class="criteria-form space-y-3">
           {% csrf_token %}
+          {% if review_token %}<input type="hidden" name="review_token" value="{{ review_token }}">{% endif %}
           {{ generation_form.non_field_errors }}
           <button type="submit" name="action" value="generate_ai_cv" formnovalidate class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Adaptar CV a la oferta</button>
           <details{% if generation_form.language.errors %} open{% endif %}>
             <summary class="cursor-pointer">Idioma del CV</summary>
             <div>{{ generation_form.language.as_field_group }}</div>
           </details>
+          {% if adaptation_review %}
+            {% include "offers/cv_adaptation_review.html" %}
+            {% if adaptation_review.question %}
+              <div class="space-y-2">
+                <p id="clarification-question">{{ adaptation_review.question }}</p>
+                {{ generation_form.answer.as_field_group }}
+                <button type="submit" name="action" value="clarify_ai_cv" formnovalidate class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Actualizar borrador con mi respuesta</button>
+                <p>Enviar la respuesta genera un nuevo borrador para esta oferta. También puedes editar el actual directamente.</p>
+              </div>
+            {% endif %}
+          {% endif %}
           {% if text_form %}
             <h3 class="text-lg font-semibold">Editar borrador</h3>
             {% if text_form.language_label %}<p>Idioma del borrador: {{ text_form.language_label }}</p>{% endif %}
