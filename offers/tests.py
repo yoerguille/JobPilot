@@ -935,3 +935,25 @@ class LoginTests(TestCase):
         write_url = reverse("mark_application", args=["example"])
         self.assertRedirects(self.client.post(write_url), f"{login}?next={write_url}")
         self.assertEqual(self.client.get(reverse("admin:login")).status_code, 200)
+
+
+class TechnologyDashboardTests(AuthenticatedTestCase):
+    def test_staff_queue_publication_badge_and_clear(self):
+        from .models import TechnologyNote
+
+        url = reverse("technology_dashboard")
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(get_user_model().objects.create_superuser("staff-reviewer"))
+        first = TechnologyNote.objects.create(name="Kafka")
+        second = TechnologyNote.objects.create(name="RabbitMQ")
+        self.assertContains(self.client.get(reverse("search")), "2 tecnologías pendientes")
+        self.assertContains(self.client.get(url), "Copiar lista")
+        self.client.post(reverse("technology_edit", args=[first.pk]), {
+            "tasks": "Consumir eventos.", "source": "https://kafka.apache.org/", "published": "on",
+        })
+        self.client.post(url, {"pending_id": [first.pk, second.pk]})
+        self.assertTrue(TechnologyNote.objects.filter(pk=second.pk).exists())
+        self.client.post(url, {"confirm": "clear", "pending_id": [first.pk, second.pk]})
+        self.assertTrue(TechnologyNote.objects.get(pk=first.pk).published)
+        self.assertNotContains(self.client.get(url), "Copiar lista")
+        self.assertNotContains(self.client.get(reverse("search")), "🔔")

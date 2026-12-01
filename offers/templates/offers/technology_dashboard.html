@@ -1,0 +1,60 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administración · JobPilot</title>
+  <script src="{% static 'offers/theme.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
+  <script defer src="{% static 'offers/technology_dashboard.js' %}"></script>
+</head>
+<body class="min-h-screen bg-emerald-50 font-sans text-emerald-950">
+<main class="mx-auto max-w-4xl px-5 py-10 space-y-4">
+  {% include "offers/theme_toggle.html" %}
+  <a href="{% url 'search' %}" class="font-semibold underline">Volver a JobPilot</a>
+  {% if form %}
+    <h1 class="text-4xl font-bold">{{ note.name }}</h1>
+    <form method="post" class="criteria-form space-y-4 rounded-xl border border-emerald-200 bg-white p-5">
+      {% csrf_token %}{{ form.as_p }}
+      <button class="rounded-md bg-emerald-800 px-4 py-2 text-white">Guardar ficha</button>
+      <a href="{% url 'technology_dashboard' %}" class="underline">Cancelar</a>
+    </form>
+  {% else %}
+    <h1 class="text-4xl font-bold">Administración</h1>
+    <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-5">
+      <h2 class="text-xl font-semibold">Tecnologías pendientes ({{ pending|length }})</h2>
+      {% if pending %}
+        <ul class="space-y-3">
+          {% for item in pending %}
+            <li><strong data-technology>{{ item.name }}</strong>
+              {% if item.first_offer %} · {{ item.first_offer }}{% endif %}
+              {% if perms.offers.change_technologynote %}<a class="underline" href="{% url 'technology_edit' item.pk %}">Completar ficha</a>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        <button id="copy-list" class="rounded-md border px-3 py-2">Copiar lista</button>
+        <span id="copy-status" role="status"></span>
+        {% if perms.offers.delete_technologynote %}
+          <details>
+            <summary class="cursor-pointer underline">Vaciar lista</summary>
+            <form method="post" class="mt-2">{% csrf_token %}
+              {% for item in pending %}<input type="hidden" name="pending_id" value="{{ item.pk }}">{% endfor %}
+              <p>Se eliminarán las fichas pendientes de esta lista, incluidos sus borradores.</p>
+              <button name="confirm" value="clear" class="rounded-md border px-3 py-2">Confirmar vaciado</button>
+            </form>
+          </details>
+        {% endif %}
+      {% else %}<p>No hay tecnologías pendientes.</p>{% endif %}
+    </section>
+    <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-5">
+      <h2 class="text-xl font-semibold">Fichas publicadas</h2>
+      <ul>{% for item in published %}
+        <li><details><summary class="cursor-pointer">{{ item.name }}</summary><p>{{ item.tasks|linebreaksbr }}</p>
+          <a class="underline" href="{{ item.source }}">Fuente</a>
+          {% if perms.offers.change_technologynote %}<a class="underline" href="{% url 'technology_edit' item.pk %}">Editar ficha</a>{% endif %}
+        </details></li>
+      {% empty %}<li>Todavía no hay fichas publicadas desde la cola.</li>{% endfor %}</ul>
+    </section>
+  {% endif %}
+</main>
+</body></html>

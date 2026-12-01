@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a staff technology dashboard with pending notifications, clipboard export, confirmed clearing and note publication.
+
 - Require authentication by default across application views, including CV downloads and application updates.
 
 - Added Spanish sign-in and sign-out flows and linked the staff administration site from search.

@@ -21,7 +21,7 @@ from .forms import ApplicationStatusForm, CriteriaForm, SentCVVersionForm
 from .history import save_search
 from .matching import find_matches, posting_identity
 from .models import (
-    Application, ApplicationPosting, ApplicationStatus, Criteria, CVProfile, CVVersion, SearchSnapshot,
+    Application, ApplicationPosting, ApplicationStatus, Criteria, CVProfile, CVVersion, SearchSnapshot, TechnologyNote,
 )
 
 
@@ -39,6 +39,9 @@ def search(request):
     for source, company, _ in boards:
         source_companies.setdefault(source, []).append(company)
     context = {"form": form, "source_companies": source_companies}
+
+    if request.user.is_staff and request.user.has_perm("offers.view_technologynote"):
+        context["pending_technology_count"] = TechnologyNote.objects.filter(published=False).count()
 
     if request.method != "POST":
         snapshot = SearchSnapshot.objects.filter(pk=1).first()
