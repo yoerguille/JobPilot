@@ -1,12 +1,15 @@
 <section class="space-y-3" aria-labelledby="adaptation-heading">
   <h3 id="adaptation-heading" class="text-lg font-semibold">Encaje con la oferta</h3>
+  <p><strong>{{ adaptation_review.verdict }}</strong></p>
+  <p>{{ adaptation_review.rationale }}</p>
   {% if adaptation_review.fit_stars %}
-    <p class="text-xl font-semibold">
+    <p class="text-sm">
       <span aria-hidden="true">{% for star in "12345" %}{% if forloop.counter <= adaptation_review.fit_stars %}★{% else %}☆{% endif %}{% endfor %}</span>
       <span class="sr-only">{{ adaptation_review.fit_stars }} de 5 estrellas</span>
     </p>
   {% endif %}
-  <p><strong>{{ adaptation_review.verdict }}</strong> · {{ adaptation_review.rationale }}</p>
+  <details>
+    <summary class="cursor-pointer font-semibold">Ver motivos</summary>
   {% if adaptation_review.requirements %}
     <ul class="space-y-3">
       {% for requirement in adaptation_review.requirements %}
@@ -33,5 +36,6 @@
         </li>
       {% endfor %}
     </ul>
+  </details>
   </details>
 </section>

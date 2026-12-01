@@ -128,3 +128,26 @@ class CVVersion(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["posting_key", "fingerprint"], name="unique_cv_version_content"),
         ]
+
+
+class TechnologyNote(models.Model):
+    name = models.CharField("Tecnología", max_length=100, unique=True, db_collation="nocase")
+    first_offer = models.CharField("Primera oferta", max_length=250, blank=True)
+    tasks = models.TextField("Contexto y tareas", blank=True)
+    source = models.URLField("Fuente", blank=True)
+    published = models.BooleanField("Publicada", default=False)
+
+    class Meta:
+        ordering = ["published", "name"]
+        verbose_name = "ficha tecnológica"
+        verbose_name_plural = "fichas tecnológicas"
+
+    def __str__(self):
+        return self.name
+
+    def clean(self):
+        super().clean()
+        if self.published and not (self.tasks.strip() and self.source):
+            from django.core.exceptions import ValidationError
+
+            raise ValidationError("Añade el contexto y una fuente antes de publicar.")
