@@ -16,6 +16,12 @@
         <a href="{% url 'pending_applications' %}" class="font-semibold underline underline-offset-4">Pendientes de aplicar</a>
         <a href="{% url 'application_list' %}" class="font-semibold underline underline-offset-4">Mis candidaturas</a>
         <a href="{% url 'cv_profile' %}" class="font-semibold underline underline-offset-4">Perfil</a>
+        <a href="{% url 'admin:index' %}" class="font-semibold underline underline-offset-4">Administración</a>
+        {% if user.is_authenticated %}
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="font-semibold underline">Cerrar sesión</button></form>
+        {% else %}
+          <a href="{% url 'login' %}" class="font-semibold underline">Iniciar sesión</a>
+        {% endif %}
       </nav>
       {% for source, companies in source_companies.items %}<p class="mt-1 text-sm text-emerald-800">{{ source }} · {{ companies|join:", " }}</p>{% endfor %}
     </header>
@@ -50,7 +56,13 @@
             <a href="?resultados=todas" class="underline underline-offset-4" {% if result_filter == "todas" %}aria-current="page"{% endif %}>Todas ({{ total_count }})</a>
             <a href="?resultados=nuevas" class="underline underline-offset-4" {% if result_filter == "nuevas" %}aria-current="page"{% endif %}>Nuevas ({{ new_count }})</a>
             <a href="?resultados=anteriores" class="underline underline-offset-4" {% if result_filter == "anteriores" %}aria-current="page"{% endif %}>Anteriores ({{ previous_count }})</a>
-          </nav>
+            <a href="{% url 'admin:index' %}" class="font-semibold underline underline-offset-4">Administración</a>
+        {% if user.is_authenticated %}
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="font-semibold underline">Cerrar sesión</button></form>
+        {% else %}
+          <a href="{% url 'login' %}" class="font-semibold underline">Iniciar sesión</a>
+        {% endif %}
+      </nav>
         {% endif %}
         {% if failures %}
           <p>Bolsas que no se pudieron consultar</p>
