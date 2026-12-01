@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Require authentication by default across application views, including CV downloads and application updates.
+
+- Added Spanish sign-in and sign-out flows and linked the staff administration site from search.
+
 - Queue uncatalogued technologies mentioned in CV adaptation vacancies and let staff publish sourced task notes through Django admin.
 
 - Added occupational context for 23 role titles and 38 technologies, selecting relevant notes for each vacancy.

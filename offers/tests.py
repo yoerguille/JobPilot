@@ -3,6 +3,7 @@ import json
 from unittest.mock import patch
 from urllib.error import HTTPError
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -30,7 +31,19 @@ class CVFitRatingTests(TestCase):
                 self.assertEqual(fit_stars(verdict, required, supported), expected)
 
 
-class CVProfileTests(TestCase):
+class AuthenticatedTestCase(TestCase):
+    def setUp(self):
+        super().setUp()
+        self.user = get_user_model().objects.create_user("test-candidate")
+        self.client.force_login(self.user)
+
+    def new_signed_in_client(self):
+        client = self.client_class()
+        client.force_login(self.user)
+        return client
+
+
+class CVProfileTests(AuthenticatedTestCase):
     def test_preview_skips_empty_sections_and_prompts_for_a_missing_profile(self):
         url = reverse("cv_preview")
         self.assertContains(self.client.get(url), "Guarda tu perfil de CV")
@@ -156,7 +169,7 @@ class CVProfileTests(TestCase):
         self.assertEqual(dict(self.client.get(url).context["sections"])["Proyectos"].total_form_count(), 1)
 
 
-class ApplicationTrackingTests(TestCase):
+class ApplicationTrackingTests(AuthenticatedTestCase):
     @override_settings(OPENAI_API_KEY="test-key", OPENAI_CV_MODEL="test-model")
     @patch("offers.cv_ai.urlopen")
     def test_ai_cv_is_editable_and_only_saves_after_review(self, openai_request):
@@ -458,8 +471,9 @@ class ApplicationTrackingTests(TestCase):
 
 
 @override_settings(GREENHOUSE_BOARDS={"example": "Ejemplo", "unavailable": "Sin conexión"}, LEVER_BOARDS={})
-class SearchTests(TestCase):
+class SearchTests(AuthenticatedTestCase):
     def setUp(self):
+        super().setUp()
         self.url = reverse("search")
         self.criteria = {"keywords": "Python, API", "location": "España", "modality": "all"}
 
@@ -472,7 +486,7 @@ class SearchTests(TestCase):
             self.assertRedirects(self.client.post(self.url, criteria | {"action": "save"}), self.url)
             fetch.assert_not_called()
         self.assertEqual(Criteria.objects.count(), 1)
-        self.assertEqual(self.client_class().get(self.url).context["form"].initial, criteria)
+        self.assertEqual(self.new_signed_in_client().get(self.url).context["form"].initial, criteria)
 
     def test_search_normalizes_matches_and_keeps_results_on_partial_failure(self):
         url = "https://job-boards.greenhouse.io/example/jobs/42"
@@ -536,12 +550,13 @@ class SearchTests(TestCase):
         self.assertContains(response, "Introduce al menos un término")
 
 @override_settings(GREENHOUSE_BOARDS={"example": "Company A"}, LEVER_BOARDS={"example": ("Company B", "eu")})
-class MultiSourceSearchTests(TestCase):
+class MultiSourceSearchTests(AuthenticatedTestCase):
     greenhouse_url = "https://boards-api.greenhouse.io/v1/boards/example/jobs?content=true"
     lever_url = "https://api.eu.lever.co/v0/postings/example?mode=json"
     posting_url = "https://careers.example.org/jobs?id=42"
 
     def setUp(self):
+        super().setUp()
         self.criteria = {"keywords": "Python", "location": "España", "modality": "remote", "action": "search"}
         self.greenhouse_job = {
             "title": "Python Engineer",
@@ -773,7 +788,7 @@ class MultiSourceSearchTests(TestCase):
         self.assertEqual(Application.objects.count(), 1)
 
         self.run_search(greenhouse=[], lever=[])
-        next_visit = self.client_class()
+        next_visit = self.new_signed_in_client()
         applications = next_visit.get(reverse("application_list"), {"estado": "interview"})
         self.assertContains(applications, detail_url)
         detail = next_visit.get(detail_url)
@@ -813,7 +828,7 @@ class MultiSourceSearchTests(TestCase):
         self.assertContains(resumed, "Vista por primera vez")
 
         with patch("offers.connectors.common.urlopen") as fetch:
-            fresh_client = self.client_class()
+            fresh_client = self.new_signed_in_client()
             new = fresh_client.get(reverse("search"), {"resultados": "nuevas"})
             previous = fresh_client.get(reverse("search"), {"resultados": "anteriores"})
             refreshed = fresh_client.get(reverse("search"))
@@ -897,3 +912,26 @@ class TechnologyReviewTests(TestCase):
         response = self.client.post(url, fields | {"source": "https://kafka.apache.org/documentation/"})
         self.assertEqual(response.status_code, 302)
         self.assertIn("Kafka", context_names())
+
+
+class LoginTests(TestCase):
+    def test_login_redirect_and_logout(self):
+        from django.contrib.auth import get_user_model
+
+        get_user_model().objects.create_user("candidate", password="test-only-password")
+        login = reverse("login")
+        self.assertContains(self.client.get(login), "Iniciar sesión")
+        self.assertTrue(self.client.post(login, {"username": "candidate", "password": "wrong"}).context["form"].errors)
+        signed_in = self.client.post(login, {
+            "username": "candidate", "password": "test-only-password", "next": reverse("cv_profile"),
+        })
+        self.assertRedirects(signed_in, reverse("cv_profile"))
+        self.assertContains(self.client.get(reverse("search")), "Cerrar sesión")
+        self.assertRedirects(self.client.post(reverse("logout")), login)
+        for url in (reverse("search"), reverse("cv_profile"), reverse("application_list"),
+                    reverse("download_cv_version", args=[1])):
+            with self.subTest(url=url):
+                self.assertRedirects(self.client.get(url), f"{login}?next={url}")
+        write_url = reverse("mark_application", args=["example"])
+        self.assertRedirects(self.client.post(write_url), f"{login}?next={write_url}")
+        self.assertEqual(self.client.get(reverse("admin:login")).status_code, 200)
