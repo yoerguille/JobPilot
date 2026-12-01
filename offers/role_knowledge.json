@@ -371,6 +371,91 @@
       "aliases": [],
       "tasks": "Connect trigger and action nodes, map fields between steps and inspect failed executions. Distinguish workflow configuration from custom code.",
       "source": "https://docs.n8n.io/workflows/"
+    },
+    {
+      "name": "Cloudflare",
+      "aliases": [],
+      "tasks": "Configure DNS and proxy traffic to an origin, or deploy code with Workers when the vacancy specifies edge computing. Check which service the candidate actually configured.",
+      "source": "https://developers.cloudflare.com/fundamentals/"
+    },
+    {
+      "name": "Datadog",
+      "aliases": [],
+      "tasks": "Trace a slow request across services, correlate latency with logs and metrics, and configure an alert. Reading an existing dashboard and instrumenting a service demonstrate different responsibilities.",
+      "source": "https://docs.datadoghq.com/getting_started/"
+    },
+    {
+      "name": "DNS",
+      "aliases": [
+        "Domain Name System",
+        "Sistema de nombres de dominio"
+      ],
+      "tasks": "Publish records that point names to services and diagnose lookup failures. Changing a record and operating an authoritative name server are different scopes.",
+      "source": "https://www.rfc-editor.org/rfc/rfc1034"
+    },
+    {
+      "name": "Kafka",
+      "aliases": [
+        "Apache Kafka"
+      ],
+      "tasks": "Publish domain events to topics and track consumer offsets so processing can resume or replay. A producer or consumer project is application evidence; cluster operation needs separate evidence.",
+      "source": "https://kafka.apache.org/intro"
+    },
+    {
+      "name": "Kubernetes",
+      "aliases": [
+        "K8s"
+      ],
+      "tasks": "Describe how containers run using Deployments and Services, observe pod health and debug a failed rollout. Deploying a workload differs from administering the cluster.",
+      "source": "https://kubernetes.io/docs/concepts/overview/"
+    },
+    {
+      "name": "MLOps",
+      "aliases": [
+        "ML Ops",
+        "Machine Learning Operations"
+      ],
+      "tasks": "Automate data validation, training, model evaluation and deployment. Check whether the role owns the pipeline or only consumes predictions from a hosted model.",
+      "source": "https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning"
+    },
+    {
+      "name": "Networking",
+      "aliases": [
+        "computer networking",
+        "redes de computadores"
+      ],
+      "tasks": "Trace connectivity between a client and a service through addressing, routing and transport. In a vacancy, distinguish computer networks from professional networking or community outreach.",
+      "source": "https://www.rfc-editor.org/rfc/rfc1122"
+    },
+    {
+      "name": "Pulumi",
+      "aliases": [],
+      "tasks": "Describe infrastructure resources in code, inspect a preview and apply changes using a stack. Identify which resources and environment the candidate personally provisioned.",
+      "source": "https://www.pulumi.com/docs/iac/"
+    },
+    {
+      "name": "PySpark",
+      "aliases": [
+        "Apache PySpark"
+      ],
+      "tasks": "Read large datasets into distributed DataFrames, transform and join records, and write outputs. Local Python or pandas work can show transformation skills but does not establish distributed execution experience.",
+      "source": "https://spark.apache.org/docs/latest/api/python/getting_started/index.html"
+    },
+    {
+      "name": "RabbitMQ",
+      "aliases": [
+        "Rabbit MQ"
+      ],
+      "tasks": "Publish jobs to a queue and process them with workers. Use acknowledgements and plan for redelivery when a worker stops before completing a job.",
+      "source": "https://www.rabbitmq.com/tutorials/tutorial-two-python"
+    },
+    {
+      "name": "Terraform",
+      "aliases": [
+        "HashiCorp Terraform"
+      ],
+      "tasks": "Declare provider resources, inspect a plan and apply infrastructure changes. Distinguish editing an existing module from designing infrastructure and managing its state.",
+      "source": "https://developer.hashicorp.com/terraform/intro"
     }
   ]
 }

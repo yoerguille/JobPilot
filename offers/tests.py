@@ -895,23 +895,23 @@ class TechnologyReviewTests(TestCase):
         from .models import TechnologyNote
         from .role_context import record_unknown_technologies, vacancy_context
 
-        description = "Deliver events with Kafka and Python."
-        record_unknown_technologies(["Kafka", "Python", "Redis", "Java"], "Backend", description)
-        record_unknown_technologies(["KAFKA"], "Backend", description)
+        description = "Deliver events with NATS and Python."
+        record_unknown_technologies(["NATS", "Python", "Redis", "Java"], "Backend", description)
+        record_unknown_technologies(["NATS"], "Backend", description)
         note = TechnologyNote.objects.get()
-        self.assertEqual(note.name, "Kafka")
+        self.assertEqual(note.name, "NATS")
         def context_names():
             return [item["name"] for item in vacancy_context("Backend", description)["technologies"]]
 
-        self.assertNotIn("Kafka", context_names())
+        self.assertNotIn("NATS", context_names())
         url = reverse("admin:offers_technologynote_change", args=[note.pk])
         self.assertEqual(self.client.get(url).status_code, 302)
         self.client.force_login(get_user_model().objects.create_superuser("reviewer"))
-        fields = {"name": "Kafka", "tasks": "Consume events.", "published": "on"}
+        fields = {"name": "NATS", "tasks": "Consume events.", "published": "on"}
         self.assertContains(self.client.post(url, fields), "Añade el contexto")
-        response = self.client.post(url, fields | {"source": "https://kafka.apache.org/documentation/"})
+        response = self.client.post(url, fields | {"source": "https://docs.nats.io/"})
         self.assertEqual(response.status_code, 302)
-        self.assertIn("Kafka", context_names())
+        self.assertIn("NATS", context_names())
 
 
 class LoginTests(TestCase):

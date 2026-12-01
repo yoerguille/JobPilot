@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added sourced task notes for eleven infrastructure, networking, data and observability technologies.
+
 - Added a staff technology dashboard with pending notifications, clipboard export, confirmed clearing and note publication.
 
 - Require authentication by default across application views, including CV downloads and application updates.
