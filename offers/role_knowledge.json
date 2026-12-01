@@ -1,0 +1,376 @@
+{
+  "role_sources": [
+    "https://understand-digital-data-roles-skills.service.gov.uk/role/software-developer/",
+    "https://handbook.gitlab.com/job-description-library/engineering/development/backend/"
+  ],
+  "roles": [
+    {
+      "name": "Junior Backend Developer",
+      "tasks": "Implement a small server feature and test its success and failure paths with review."
+    },
+    {
+      "name": "Junior Python Developer",
+      "tasks": "Modify a Python module, handle malformed input and write a regression test. Check whether the employer builds services, scripts or data tools."
+    },
+    {
+      "name": "Junior Django Developer",
+      "tasks": "Trace a request through a URL, view and model. A working form or endpoint backed by a migration demonstrates a complete change."
+    },
+    {
+      "name": "Junior Backend Engineer",
+      "tasks": "Reproduce a service bug, trace the failing request and deliver a tested fix with guidance."
+    },
+    {
+      "name": "Python Backend Developer",
+      "tasks": "Implement business rules in Python services and persist results. Look for evidence of handling errors at service boundaries."
+    },
+    {
+      "name": "Python/Django Developer",
+      "tasks": "Deliver a Django feature across models, migrations and views. Check whether clients use HTML forms or a JSON API."
+    },
+    {
+      "name": "Junior Software Developer",
+      "tasks": "Turn a small user request into a change with tests and review. Use the vacancy to identify the application domain."
+    },
+    {
+      "name": "Junior Software Engineer",
+      "tasks": "Break down a scoped feature, debug existing code and explain design choices during review."
+    },
+    {
+      "name": "Backend Developer",
+      "tasks": "Maintain server-side rules and data access. A tool list alone gives little evidence about traffic, on-call work or ownership."
+    },
+    {
+      "name": "Python Developer",
+      "tasks": "Build or maintain Python programs. Distinguish automation, web and data work using the outputs the employer describes."
+    },
+    {
+      "name": "Software Engineer (Python)",
+      "tasks": "Design and test Python components against requirements. Assess the system being built before interpreting library names."
+    },
+    {
+      "name": "API Developer",
+      "tasks": "Define request and response contracts, validate payloads and handle errors. Look for evidence of building endpoints."
+    },
+    {
+      "name": "API Integration Developer",
+      "tasks": "Connect existing systems, map fields and handle authentication, pagination and repeat deliveries. Consuming an API differs from designing one."
+    },
+    {
+      "name": "Python Integration Developer",
+      "tasks": "Write Python adapters that transform external records, recover from failed requests and verify the resulting state."
+    },
+    {
+      "name": "Junior Full Stack Developer",
+      "tasks": "Deliver a small user flow from the form through the endpoint to storage. Determine which side dominates from advertised duties."
+    },
+    {
+      "name": "Software Engineer Intern",
+      "tasks": "Complete a bounded engineering assignment with feedback. A personally explained coursework contribution can demonstrate readiness."
+    },
+    {
+      "name": "Backend Developer Intern",
+      "tasks": "Investigate a server issue or implement a small endpoint under review. Assess projects for request handling and data access."
+    },
+    {
+      "name": "Python Developer Intern",
+      "tasks": "Implement and test a small Python script or module. A repeatable script that solves a real task provides relevant evidence."
+    },
+    {
+      "name": "Software Development Intern",
+      "tasks": "Learn the repository, reproduce issues and deliver reviewed fixes. Verify enrolment conditions against the actual posting."
+    },
+    {
+      "name": "Graduate Software Engineer",
+      "tasks": "Apply engineering fundamentals to tested changes on a product team. Check any explicit graduation window separately."
+    },
+    {
+      "name": "Graduate Developer",
+      "tasks": "Translate a feature request into working code while learning the stack. Look for practical project evidence and explicit programme eligibility."
+    },
+    {
+      "name": "Trainee Software Developer",
+      "tasks": "Practise implementation, debugging and testing with supervision. Distinguish training content from entry requirements."
+    },
+    {
+      "name": "Associate Software Engineer",
+      "tasks": "Contribute scoped changes, tests and review follow-ups. Autonomy and level vary across employers."
+    }
+  ],
+  "technologies": [
+    {
+      "name": "Python",
+      "aliases": [],
+      "tasks": "Implement modules, transform records and handle exceptions. A script demonstrates automation only to the extent its inputs and outputs are explained.",
+      "source": "https://docs.python.org/3/tutorial/"
+    },
+    {
+      "name": "Django",
+      "aliases": [],
+      "tasks": "Route requests to views and coordinate forms, models and responses. A database-backed feature demonstrates more than installing the framework.",
+      "source": "https://docs.djangoproject.com/en/stable/intro/tutorial01/"
+    },
+    {
+      "name": "Django REST Framework",
+      "aliases": [
+        "DRF"
+      ],
+      "tasks": "Serialize records, configure viewsets and permissions, paginate and test endpoints.",
+      "source": "https://www.django-rest-framework.org/tutorial/quickstart/"
+    },
+    {
+      "name": "FastAPI",
+      "aliases": [],
+      "tasks": "Declare typed request models, validate input and expose documented endpoints. Async syntax alone says little about concurrency needs.",
+      "source": "https://fastapi.tiangolo.com/tutorial/"
+    },
+    {
+      "name": "SQL",
+      "aliases": [],
+      "tasks": "Join related records, group results and update data. Ask what business question the query answers.",
+      "source": "https://www.postgresql.org/docs/current/tutorial-sql.html"
+    },
+    {
+      "name": "PostgreSQL",
+      "aliases": [
+        "Postgres"
+      ],
+      "tasks": "Use constraints and transactions to keep related writes consistent. Application querying and database administration are separate scopes.",
+      "source": "https://www.postgresql.org/docs/current/tutorial.html"
+    },
+    {
+      "name": "MySQL",
+      "aliases": [],
+      "tasks": "Model related tables and query or update them from an application. General SQL transfers; engine-specific tuning needs separate evidence.",
+      "source": "https://dev.mysql.com/doc/refman/8.4/en/tutorial.html"
+    },
+    {
+      "name": "SQLite",
+      "aliases": [],
+      "tasks": "Persist local application data in a file and query it with SQL. Local database experience does not establish distributed deployment experience.",
+      "source": "https://www.sqlite.org/whentouse.html"
+    },
+    {
+      "name": "REST APIs",
+      "aliases": [
+        "REST API",
+        "RESTful",
+        "API REST",
+        "APIs REST"
+      ],
+      "tasks": "Expose or consume resources through HTTP operations. Check which side owns validation, pagination and the contract.",
+      "source": "https://www.django-rest-framework.org/tutorial/quickstart/"
+    },
+    {
+      "name": "HTTP",
+      "aliases": [],
+      "tasks": "Interpret methods, headers and status codes to diagnose client-server failures. A response status and body help locate the problem.",
+      "source": "https://www.rfc-editor.org/rfc/rfc9110"
+    },
+    {
+      "name": "JSON",
+      "aliases": [],
+      "tasks": "Exchange structured payloads and preserve types, nesting and null values when mapping external records.",
+      "source": "https://www.rfc-editor.org/rfc/rfc8259"
+    },
+    {
+      "name": "Git",
+      "aliases": [],
+      "tasks": "Track coherent changes, branch, merge and resolve conflicts. Look for evidence of explaining or reviewing a diff.",
+      "source": "https://git-scm.com/book/en/v2"
+    },
+    {
+      "name": "GitHub",
+      "aliases": [],
+      "tasks": "Collaborate through pull requests, reviews and issues. Hosting a repository alone does not demonstrate team review experience.",
+      "source": "https://docs.github.com/en/pull-requests"
+    },
+    {
+      "name": "Docker",
+      "aliases": [],
+      "tasks": "Package an application into an image and run it with ports, volumes and configuration. Separate local container use from orchestration.",
+      "source": "https://docs.docker.com/get-started/"
+    },
+    {
+      "name": "Linux",
+      "aliases": [],
+      "tasks": "Inspect permissions, processes, logs and network configuration when diagnosing application failures.",
+      "source": "https://man7.org/linux/man-pages/"
+    },
+    {
+      "name": "Bash",
+      "aliases": [],
+      "tasks": "Automate repeatable commands using quoting, pipelines and exit codes. Look for scripts that handle failure.",
+      "source": "https://www.gnu.org/software/bash/manual/bash.html"
+    },
+    {
+      "name": "Visual Studio Code",
+      "aliases": [
+        "VS Code",
+        "VSCode"
+      ],
+      "tasks": "Use breakpoints and inspect state to trace a bug. Editor familiarity is usually portable.",
+      "source": "https://code.visualstudio.com/docs/debugtest/debugging"
+    },
+    {
+      "name": "Postman",
+      "aliases": [],
+      "tasks": "Exercise endpoints with headers, authentication and payloads; use collections to reproduce and check responses.",
+      "source": "https://learning.postman.com/docs/getting-started/overview/"
+    },
+    {
+      "name": "pytest",
+      "aliases": [],
+      "tasks": "Write assertions, share setup with fixtures and exercise multiple inputs through parametrization.",
+      "source": "https://docs.pytest.org/en/stable/"
+    },
+    {
+      "name": "Unit Testing",
+      "aliases": [
+        "unit tests",
+        "pruebas unitarias"
+      ],
+      "tasks": "Exercise one behaviour in isolation, including boundary values and failures. Check what the test actually verifies.",
+      "source": "https://docs.python.org/3/library/unittest.html"
+    },
+    {
+      "name": "Integration Testing",
+      "aliases": [
+        "integration tests",
+        "pruebas de integración"
+      ],
+      "tasks": "Test interactions across boundaries such as a view and database. Distinguish a mocked provider from a live provider check.",
+      "source": "https://docs.djangoproject.com/en/stable/topics/testing/tools/"
+    },
+    {
+      "name": "Object-Oriented Programming",
+      "aliases": [
+        "OOP",
+        "POO"
+      ],
+      "tasks": "Encapsulate state and behaviour in classes. Look for a concrete responsibility or interface design decision.",
+      "source": "https://docs.python.org/3/tutorial/classes.html"
+    },
+    {
+      "name": "Django ORM",
+      "aliases": [
+        "QuerySet",
+        "QuerySets"
+      ],
+      "tasks": "Express filters and joins with QuerySets, traverse relations and inspect unnecessary queries.",
+      "source": "https://docs.djangoproject.com/en/stable/topics/db/queries/"
+    },
+    {
+      "name": "HTML5",
+      "aliases": [
+        "HTML"
+      ],
+      "tasks": "Build semantic forms and accessible document structure; connect named inputs to submitted data.",
+      "source": "https://html.spec.whatwg.org/multipage/"
+    },
+    {
+      "name": "CSS3",
+      "aliases": [
+        "CSS"
+      ],
+      "tasks": "Lay out responsive screens and diagnose cascade and sizing issues.",
+      "source": "https://developer.mozilla.org/en-US/docs/Web/CSS"
+    },
+    {
+      "name": "JavaScript",
+      "aliases": [
+        "JS"
+      ],
+      "tasks": "Handle browser events and asynchronous requests; update UI state after success or failure.",
+      "source": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide"
+    },
+    {
+      "name": "TypeScript",
+      "aliases": [],
+      "tasks": "Model data shapes and narrow uncertain types. Static types do not validate incoming JSON at runtime.",
+      "source": "https://www.typescriptlang.org/docs/handbook/intro.html"
+    },
+    {
+      "name": "React",
+      "aliases": [
+        "ReactJS"
+      ],
+      "tasks": "Compose components and manage form and request state. Identify which component owns changing data.",
+      "source": "https://react.dev/learn"
+    },
+    {
+      "name": "Tailwind CSS",
+      "aliases": [
+        "Tailwind"
+      ],
+      "tasks": "Implement responsive layouts using utility classes and state variants. Assess the resulting interface.",
+      "source": "https://tailwindcss.com/docs/styling-with-utility-classes"
+    },
+    {
+      "name": "Redis",
+      "aliases": [],
+      "tasks": "Cache values with expiry or maintain fast counters. Identify invalidation rules and whether another store is authoritative.",
+      "source": "https://redis.io/docs/latest/develop/data-types/"
+    },
+    {
+      "name": "Celery",
+      "aliases": [],
+      "tasks": "Move slow work into queued tasks and account for retries. Repeated execution should leave application data consistent.",
+      "source": "https://docs.celeryq.dev/en/stable/userguide/tasks.html"
+    },
+    {
+      "name": "CI/CD",
+      "aliases": [
+        "continuous integration",
+        "continuous delivery"
+      ],
+      "tasks": "Automate tests, builds and delivery steps. Distinguish a test workflow from a production deployment.",
+      "source": "https://docs.github.com/en/actions/about-github-actions/understanding-github-actions"
+    },
+    {
+      "name": "GitHub Actions",
+      "aliases": [],
+      "tasks": "Define event-triggered jobs and inspect failed steps. A pull-request test job is concrete evidence of CI.",
+      "source": "https://docs.github.com/en/actions/writing-workflows"
+    },
+    {
+      "name": "AWS",
+      "aliases": [
+        "Amazon Web Services"
+      ],
+      "tasks": "Identify the service and operation: deploying a function, storing an object and managing IAM permissions are distinct tasks.",
+      "source": "https://docs.aws.amazon.com/"
+    },
+    {
+      "name": "Microsoft Azure",
+      "aliases": [
+        "Azure"
+      ],
+      "tasks": "Distinguish deploying an App Service, storing blobs and configuring identity. Match only workloads named by the employer.",
+      "source": "https://learn.microsoft.com/en-us/azure/"
+    },
+    {
+      "name": "Webhooks",
+      "aliases": [
+        "webhook"
+      ],
+      "tasks": "Receive event deliveries and update another system. Consider duplicate deliveries and distinguish callbacks from polling.",
+      "source": "https://docs.github.com/en/webhooks/about-webhooks"
+    },
+    {
+      "name": "API Integration",
+      "aliases": [
+        "API integrations",
+        "integración de APIs"
+      ],
+      "tasks": "Authenticate outbound requests, map payloads and handle pagination, rate limits and failures.",
+      "source": "https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api"
+    },
+    {
+      "name": "n8n",
+      "aliases": [],
+      "tasks": "Connect trigger and action nodes, map fields between steps and inspect failed executions. Distinguish workflow configuration from custom code.",
+      "source": "https://docs.n8n.io/workflows/"
+    }
+  ]
+}

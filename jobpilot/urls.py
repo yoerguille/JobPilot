@@ -1,9 +1,11 @@
+from django.contrib import admin
 from django.urls import path
 
 from offers.cv import cv_offer_draft, cv_preview, cv_profile, cv_version, cv_versions, download_cv_version, save_cv_version
 from offers.views import application_detail, application_list, mark_application, pending_applications, save_interested_offer, search
 
 urlpatterns = [
+    path("admin/", admin.site.urls),
     path("", search, name="search"),
     path("perfil/", cv_profile, name="cv_profile"),
     path("perfil-cv/", cv_profile),

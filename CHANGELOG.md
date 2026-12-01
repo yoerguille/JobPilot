@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Queue uncatalogued technologies mentioned in CV adaptation vacancies and let staff publish sourced task notes through Django admin.
+
+- Added occupational context for 23 role titles and 38 technologies, selecting relevant notes for each vacancy.
+
+- Lead CV fit reviews with actionable recommendations grounded in core duties and sourced backend task notes. Reserve hard exclusions for confirmed eligibility conflicts and collapse supporting evidence.
+
 - Restyled newly generated CV PDFs with the compact single-column A4 layout, navy headings, aligned dates, and selectable text.
 
 - Added a dark mode toggle across the local app that follows the system theme until the user saves a preference.

@@ -23,7 +23,7 @@ class CVFitRatingTests(TestCase):
             ("low_priority", {"partial"}, False, 2),
             ("check", {"missing"}, False, 3),
             ("apply", {"supported"}, False, 4),
-            ("apply", set(), True, 4),
+            ("apply", set(), True, 5),
             ("apply", {"supported"}, True, 5),
         ]:
             with self.subTest(expected=expected, required=required):
@@ -188,7 +188,7 @@ class ApplicationTrackingTests(TestCase):
                 "summary": [{"text": generated["summary"], "evidence": ["additional_context"]}],
                 "languages": [{"text": "English B2", "evidence": ["languages"]}],
             },
-            "verdict": "check", "rationale": "Hay evidencia de Python.",
+            "unknown_technologies": [], "verdict": "check", "rationale": "Hay evidencia de Python.",
             "question": "¿Qué endpoints implementaste tú?",
             "requirements": [{
                 "source": "description", "kind": "required", "status": "partial",
@@ -253,13 +253,26 @@ class ApplicationTrackingTests(TestCase):
         self.assertContains(invalid_review, "OpenAI no devolvió un borrador completo y válido.")
         self.assertContains(invalid_review, "Reviewed &amp; edited text")
 
-        unmet = response["requirements"][0] | {"status": "not_met"}
+        unmet = response["requirements"][0] | {"kind": "gate", "status": "not_met"}
         draft_response = response | {"verdict": "apply", "requirements": [unmet]}
         blocked = self.client.post(detail_url, edited | {"action": "generate_ai_cv"})
-        self.assertContains(blocked, "Candidatura de baja prioridad")
+        self.assertContains(blocked, "Yo pasaría")
         self.assertContains(blocked, "No cumple")
         self.assertContains(blocked, "★☆☆☆☆")
         self.assertContains(blocked, "1 de 5 estrellas")
+
+        for scenario, kind, status, verdict, label in [
+            ("One year building APIs against two requested", "required", "partial", "apply", "Yo aplicaría"),
+            ("Relevant personal project without employment", "required", "supported", "apply", "Yo aplicaría"),
+            ("Tool overlap without the main duty", "required", "missing", "low_priority", "Poco probable"),
+            ("Unconfirmed eligibility", "gate", "missing", "apply", "Tienes opciones"),
+        ]:
+            with self.subTest(scenario=scenario):
+                item = response["requirements"][0] | {"kind": kind, "status": status}
+                draft_response = response | {"verdict": verdict, "requirements": [item]}
+                reviewed = self.client.post(detail_url, edited | {"action": "generate_ai_cv"})
+                self.assertContains(reviewed, label)
+                self.assertContains(reviewed, "Ver motivos")
 
         draft_response = response | {"question": ""}
         clarified = self.client.post(detail_url, clarification)
@@ -860,3 +873,27 @@ class MultiSourceSearchTests(TestCase):
             with self.subTest(description=description):
                 result = experience_of(normalize(description))
                 self.assertEqual((result.label, result.preferred_range), (expected, preferred))
+
+class TechnologyReviewTests(TestCase):
+    def test_staff_can_publish_a_detected_technology(self):
+        from django.contrib.auth import get_user_model
+        from .models import TechnologyNote
+        from .role_context import record_unknown_technologies, vacancy_context
+
+        description = "Deliver events with Kafka and Python."
+        record_unknown_technologies(["Kafka", "Python", "Redis", "Java"], "Backend", description)
+        record_unknown_technologies(["KAFKA"], "Backend", description)
+        note = TechnologyNote.objects.get()
+        self.assertEqual(note.name, "Kafka")
+        def context_names():
+            return [item["name"] for item in vacancy_context("Backend", description)["technologies"]]
+
+        self.assertNotIn("Kafka", context_names())
+        url = reverse("admin:offers_technologynote_change", args=[note.pk])
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.client.force_login(get_user_model().objects.create_superuser("reviewer"))
+        fields = {"name": "Kafka", "tasks": "Consume events.", "published": "on"}
+        self.assertContains(self.client.post(url, fields), "Añade el contexto")
+        response = self.client.post(url, fields | {"source": "https://kafka.apache.org/documentation/"})
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("Kafka", context_names())
