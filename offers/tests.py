@@ -13,7 +13,7 @@ from .connectors.greenhouse import fetch_board
 from .cv_ai import SECTION_TITLES, fit_stars
 from .experience import experience_of
 from .matching import normalize, posting_identity
-from .models import Application, Criteria, CVProfile, CVVersion, SeenPosting
+from .models import Application, Criteria, CVProfile, CVVersion, SearchSnapshot, SeenPosting, TechnologyNote
 from .offer import Offer
 
 
@@ -677,6 +677,91 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
                 self.assertEqual(response.context["consulted"], 1)
                 self.assertEqual(response.context["matches"][0]["sources"], [remaining])
                 self.assertContains(response, f"{provider} · {company}. El servicio respondió con HTTP 503.")
+
+    @override_settings(OPENAI_API_KEY="test-key")
+    @patch("offers.offer_fit.request_cv_response")
+    def test_search_fit_is_reused_and_saved_with_the_application(self, request_fit):
+        profile = CVProfile.objects.create(pk=1, full_name="Candidate", skills="Python")
+        posting = posting_identity(self.posting_url)
+        fit_url = reverse("search_offer_fit", args=[posting], query={"resultados": "nuevas"})
+        interest_url = reverse("save_interested_offer", args=[posting])
+        recommendation = {
+            "verdict": "apply",
+            "rationale": "Mantendrías APIs en Python. Tu proyecto demuestra experiencia relevante.",
+        }
+        request_fit.return_value = recommendation
+
+        self.assertContains(self.run_search(), "Ver encaje")
+        self.assertContains(self.client.get(fit_url), "Analizar encaje")
+        request_fit.assert_not_called()
+        self.assertRedirects(self.client.post(fit_url), fit_url)
+        result = self.client.get(fit_url)
+        self.assertContains(result, "Yo aplicaría")
+        self.assertContains(result, recommendation["rationale"])
+        self.assertContains(result, interest_url)
+        self.assertContains(result, reverse("search", query={"resultados": "nuevas"}))
+        schema = request_fit.call_args.args[0]["text"]["format"]["schema"]
+        self.assertEqual(set(schema["properties"]), {"verdict", "rationale"})
+        self.assertFalse(Application.objects.exists())
+        self.assertFalse(CVVersion.objects.exists())
+
+        self.run_search()
+        self.assertRedirects(self.client.post(fit_url), fit_url)
+        request_fit.assert_called_once()
+
+        profile.skills = "Python and REST"
+        profile.save(update_fields=["skills"])
+        self.assertContains(self.client.get(fit_url), "Analizar encaje")
+        self.assertRedirects(self.client.post(fit_url), fit_url)
+        self.assertEqual(request_fit.call_count, 2)
+
+        snapshot = SearchSnapshot.objects.get(pk=1)
+        snapshot.data["matches"][0]["offer"]["description"] += " Updated requirements."
+        snapshot.save(update_fields=["data"])
+        self.assertRedirects(self.client.post(fit_url), fit_url)
+        self.assertEqual(request_fit.call_count, 3)
+
+        TechnologyNote.objects.create(
+            name="Python", tasks="Maintain backend integrations.", published=True,
+        )
+        self.assertRedirects(self.client.post(fit_url), fit_url)
+        self.assertEqual(request_fit.call_count, 4)
+
+        self.assertRedirects(self.client.post(interest_url), reverse("pending_applications"))
+        application = Application.objects.get()
+        self.assertEqual(application.fit_review, recommendation)
+        saved_match = SearchSnapshot.objects.get(pk=1).data["matches"][0]
+        record_application(saved_match, interested=True, fit_review={
+            "verdict": "check", "rationale": "Una valoración posterior.",
+        })
+        application.refresh_from_db()
+        self.assertEqual(application.fit_review, recommendation)
+        self.assertEqual(request_fit.call_count, 4)
+
+        self.run_search(greenhouse=[], lever=[])
+        self.assertEqual(self.client.get(fit_url).status_code, 404)
+        detail = self.client.get(reverse("application_detail", args=[application.pk]))
+        self.assertContains(detail, "Encaje al guardar la oferta")
+        self.assertContains(detail, recommendation["rationale"])
+
+    @override_settings(OPENAI_API_KEY="test-key")
+    @patch("offers.offer_fit.request_cv_response")
+    def test_fit_failure_leaves_the_offer_available_to_save_and_retry(self, request_fit):
+        self.run_search()
+        posting = posting_identity(self.posting_url)
+        fit_url = reverse("search_offer_fit", args=[posting])
+        response = self.client.post(fit_url)
+        self.assertContains(response, "Añade algún proyecto")
+        request_fit.assert_not_called()
+
+        CVProfile.objects.create(pk=1, full_name="Candidate", skills="Python")
+        request_fit.return_value = {"verdict": "unknown", "rationale": "Resultado inválido."}
+        response = self.client.post(fit_url)
+        self.assertContains(response, "no devolvió un análisis de encaje válido")
+        self.assertContains(response, "Reintentar análisis")
+        self.assertContains(response, reverse("save_interested_offer", args=[posting]))
+        self.assertFalse(Application.objects.exists())
+        self.assertContains(self.client.get(fit_url), "Analizar encaje")
 
     def test_prepare_and_submit_a_saved_offer(self):
         response = self.run_search()

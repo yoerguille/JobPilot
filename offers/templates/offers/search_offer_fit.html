@@ -1,0 +1,47 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobPilot · Encaje con la oferta</title>
+  <script src="{% static 'offers/theme.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
+</head>
+<body class="min-h-screen bg-emerald-50 font-sans text-emerald-950">
+  <main class="mx-auto max-w-4xl px-5 py-10">
+    {% include "offers/theme_toggle.html" %}
+    <nav aria-label="Navegación">
+      <a href="{{ search_url }}" class="underline underline-offset-4">Volver a la búsqueda</a>
+    </nav>
+    <article class="mt-6 space-y-3 rounded-xl border border-emerald-200 bg-white p-5">
+      <h1 class="text-xl font-semibold">{{ match.offer.title }}</h1>
+      <p>{{ match.offer.company }} · {{ match.offer.location|default:"Ubicación sin indicar" }}</p>
+      <a href="{{ match.offer.url }}" target="_blank" rel="noopener" class="underline underline-offset-4">Ver anuncio original<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
+      <section class="mt-6 space-y-3" aria-labelledby="fit-heading">
+        <h2 id="fit-heading" class="text-lg font-semibold">Encaje con tu perfil</h2>
+        {% if review %}
+          <p><strong>{{ verdict }}</strong></p>
+          <p>{{ review.rationale }}</p>
+        {% else %}
+          {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+          <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">{% if error %}Reintentar análisis{% else %}Analizar encaje{% endif %}</button>
+            <a href="{% url 'cv_profile' %}" class="underline underline-offset-4">Editar perfil</a>
+          </form>
+        {% endif %}
+      </section>
+      {% if application_ids %}
+        {% for application_id in application_ids %}
+          <a href="{% url 'application_detail' application_id %}" class="underline underline-offset-4">Ver candidatura{% if application_ids|length > 1 %} {{ forloop.counter }}{% endif %}</a>
+        {% endfor %}
+      {% else %}
+        <form method="post" action="{% url 'save_interested_offer' posting %}">
+          {% csrf_token %}
+          <button type="submit" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Me interesa</button>
+        </form>
+      {% endif %}
+    </article>
+  </main>
+</body>
+</html>
