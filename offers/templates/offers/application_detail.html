@@ -31,6 +31,13 @@
         {% endfor %}
       </ul>
     </article>
+    {% if application.fit_verdict %}
+    <section class="mt-6 space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="fit-heading">
+      <h2 id="fit-heading" class="text-lg font-semibold">Encaje al guardar la oferta</h2>
+      <p><strong>{{ application.fit_verdict }}</strong></p>
+      <p>{{ application.fit_review.rationale }}</p>
+    </section>
+    {% endif %}
     {% if pending %}
     <section id="cv" class="mt-6 space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="cv-heading">
       <h2 id="cv-heading" class="text-lg font-semibold">Adaptar CV</h2>

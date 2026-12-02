@@ -16,7 +16,7 @@ def application_links(match):
 
 
 @transaction.atomic
-def record_application(match, *, interested=False):
+def record_application(match, *, interested=False, fit_review=None):
     """Save a posting from a search snapshot and register all known URLs."""
     offer = match["offer"]
     links = application_links(match)
@@ -42,6 +42,9 @@ def record_application(match, *, interested=False):
         if not application.offer_snapshot:
             application.offer_snapshot = snapshot
             application.save(update_fields=["offer_snapshot"])
+        if fit_review and not application.fit_review:
+            application.fit_review = fit_review
+            application.save(update_fields=["fit_review"])
     else:
         application = Application.objects.create(
             title=offer["title"],
@@ -49,6 +52,7 @@ def record_application(match, *, interested=False):
             location=offer["location"],
             original_links=links,
             offer_snapshot=snapshot,
+            fit_review=fit_review or {},
             status=ApplicationStatus.INTERESTED if interested else ApplicationStatus.APPLIED,
             applied_at=None if interested else timezone.now(),
         )

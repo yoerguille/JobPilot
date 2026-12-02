@@ -23,6 +23,11 @@ class SearchSnapshot(models.Model):
     data = models.JSONField()
 
 
+class OfferFitReview(models.Model):
+    fingerprint = models.CharField(max_length=64, primary_key=True)
+    review = models.JSONField()
+
+
 class ApplicationStatus(models.TextChoices):
     INTERESTED = "interested", "Pendiente de aplicar"
     APPLIED = "applied", "Aplicada · Pendiente de respuesta"
@@ -43,6 +48,7 @@ class Application(models.Model):
     location = models.TextField(blank=True)
     original_links = models.JSONField()
     offer_snapshot = models.JSONField(default=dict, blank=True)
+    fit_review = models.JSONField(default=dict, blank=True)
     applied_at = models.DateTimeField(default=timezone.now, null=True, blank=True)
     status = models.CharField(
         max_length=24, choices=ApplicationStatus.choices, default=ApplicationStatus.APPLIED,

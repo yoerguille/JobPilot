@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Preserve the original saved fit assessment on repeated application saves and prioritize confirmed eligibility conflicts in fit guidance.
+
+- Added on-demand fit reviews from search results. Reviews are reused while their inputs stay the same and saved with the application.
+
 - Added sourced task notes for eleven infrastructure, networking, data and observability technologies.
 
 - Added a staff technology dashboard with pending notifications, clipboard export, confirmed clearing and note publication.

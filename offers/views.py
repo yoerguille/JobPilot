@@ -7,7 +7,7 @@ from django.db import transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_http_methods
 
 from .applications import (
     ConflictingApplications, application_links, change_application_status, mark_application_submitted,
@@ -16,13 +16,14 @@ from .applications import (
 from .connectors import greenhouse, lever
 from .connectors.common import BoardError
 from .cv import get_or_create_cv_version
-from .cv_ai import CVGenerationError, CVGenerationForm, CVTextForm, cv_text_content, generate_cv_text, text_sections
+from .cv_ai import APPLICATION_VERDICTS, CVGenerationError, CVGenerationForm, CVTextForm, cv_text_content, generate_cv_text, text_sections
 from .forms import ApplicationStatusForm, CriteriaForm, SentCVVersionForm
 from .history import save_search
 from .matching import find_matches, posting_identity
 from .models import (
     Application, ApplicationPosting, ApplicationStatus, Criteria, CVProfile, CVVersion, SearchSnapshot, TechnologyNote,
 )
+from .offer_fit import get_offer_fit
 
 
 def search(request):
@@ -103,18 +104,57 @@ def save_interested_offer(request, posting):
     return save_search_application(posting, interested=True)
 
 
-def save_search_application(posting, *, interested):
+def search_match(posting):
     snapshot = get_object_or_404(SearchSnapshot, pk=1)
     for match in snapshot.data["matches"]:
         if posting_identity(match["offer"]["url"]) == posting:
-            try:
-                application = record_application(match, interested=interested)
-            except ConflictingApplications:
-                return HttpResponse("Esta vacante coincide con varias candidaturas guardadas.", status=409)
-            if interested and application.status == ApplicationStatus.INTERESTED:
-                return redirect("pending_applications")
-            return redirect("application_detail", pk=application.pk)
+            return match
     raise Http404("La oferta ya no está en los resultados de la última búsqueda.")
+
+
+@require_http_methods(["GET", "POST"])
+def search_offer_fit(request, posting):
+    match = search_match(posting)
+    profile = CVProfile.objects.filter(pk=1).first()
+    result_filter = request.GET.get("resultados", "")
+    query = {"resultados": result_filter} if result_filter in {"nuevas", "anteriores"} else None
+    error = ""
+    review = None
+    try:
+        review = get_offer_fit(profile, match, generate=request.method == "POST")
+    except CVGenerationError as exc:
+        error = str(exc)
+    if review and request.method == "POST":
+        return redirect(reverse("search_offer_fit", args=[posting], query=query))
+
+    keys = {posting_identity(url) for _, url in application_links(match)}
+    return render(request, "offers/search_offer_fit.html", {
+        "match": match,
+        "posting": posting,
+        "review": review,
+        "verdict": APPLICATION_VERDICTS[review["verdict"]] if review else "",
+        "error": error,
+        "search_url": reverse("search", query=query),
+        "application_ids": sorted(set(
+            ApplicationPosting.objects.filter(pk__in=keys).values_list("application_id", flat=True),
+        )),
+    })
+
+
+def save_search_application(posting, *, interested):
+    match = search_match(posting)
+    profile = CVProfile.objects.filter(pk=1).first()
+    try:
+        fit_review = get_offer_fit(profile, match)
+    except CVGenerationError:
+        fit_review = None
+    try:
+        application = record_application(match, interested=interested, fit_review=fit_review)
+    except ConflictingApplications:
+        return HttpResponse("Esta vacante coincide con varias candidaturas guardadas.", status=409)
+    if interested and application.status == ApplicationStatus.INTERESTED:
+        return redirect("pending_applications")
+    return redirect("application_detail", pk=application.pk)
 
 
 def application_list(request):
@@ -141,6 +181,7 @@ def pending_applications(request):
 
 def application_detail(request, pk):
     application = get_object_or_404(Application, pk=pk)
+    application.fit_verdict = APPLICATION_VERDICTS.get(application.fit_review.get("verdict"), "")
     post_data = request.POST if request.method == "POST" else None
     action = post_data.get("action") if post_data is not None else None
     if application.status == ApplicationStatus.INTERESTED:
