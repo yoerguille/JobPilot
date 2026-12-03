@@ -17,6 +17,28 @@ def research_key(title, description):
     return hashlib.sha256(json.dumps([title, description], ensure_ascii=False).encode()).hexdigest()
 
 
+def validated_card(fields, properties, sources, vacancy):
+    if not isinstance(fields, dict) or set(fields) != set(properties):
+        raise ValueError("La ficha no contiene los campos esperados.")
+    for name, value in fields.items():
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"El campo {name} está vacío o tiene un formato incorrecto.")
+    if not mentioned(fields["technology"], vacancy):
+        raise ValueError(f"La tecnología «{fields['technology'][:150]}» no aparece en la oferta.")
+    if fields["source"] not in sources or not fields["source"].startswith("https://"):
+        raise ValueError(f"Referencia HTTPS sin verificar: {fields['source'][:300]}")
+    card = TechnologyTask(**fields, enabled=True)
+    try:
+        card.full_clean(validate_unique=False, validate_constraints=False)
+    except ValidationError as error:
+        details = [
+            f"{name} ({str(fields.get(name, ''))[:250]}): {', '.join(messages)}"
+            for name, messages in error.message_dict.items()
+        ]
+        raise ValueError(" · ".join(details)) from error
+    return card
+
+
 def enrich_learning(title, description):
     if not description.strip() or not settings.OPENAI_API_KEY:
         return
@@ -49,7 +71,10 @@ def enrich_learning(title, description):
             "when the duty is covered. For missing duties research official vendor documentation or "
             "standards using web search. Generate at most six reusable task cards in Spanish. "
             "The technology must be an exact name appearing in the vacancy. Never invent duties from "
-            "a tool name alone. Each card needs a source URL actually consulted that supports the task "
+            "a tool name alone. Keep the technology name separate from the task. Related products "
+            "from documentation are background only, never additional vacancy requirements. "
+            "Keep task within 250 characters, ecosystem within 150 and source within 200. "
+            "Each card needs a source URL actually consulted that supports the task "
             "and prerequisites. Difficulty is an editorial estimate of effort to achieve autonomy, "
             "not a fact asserted by the source: explicitly say so in rationale. Describe evidence of "
             "prior tasks that transfers and its limits, not mere ecosystem overlap. "
@@ -76,22 +101,22 @@ def enrich_learning(title, description):
         if any(not isinstance(item, str) or len(item) > 1000 for item in missing):
             raise ValueError("Invalid missing information")
         validated = []
-        for fields in cards:
-            if not isinstance(fields, dict) or set(fields) != set(card_schema["properties"]):
-                raise ValueError("Invalid task fields")
-            if any(not isinstance(value, str) or not value.strip() for value in fields.values()):
-                raise ValueError("Empty task fields")
-            if fields["source"] not in sources or not fields["source"].startswith("https://"):
-                raise ValueError("Unverified source")
-            if not mentioned(fields["technology"], title + " " + description):
-                raise ValueError("Technology absent from vacancy")
-            card = TechnologyTask(**fields, enabled=True)
-            card.full_clean(validate_unique=False, validate_constraints=False)
-            validated.append(card)
+        rejected = []
+        for index, fields in enumerate(cards, start=1):
+            try:
+                validated.append(validated_card(fields, card_schema["properties"], sources, f"{title} {description}"))
+            except ValueError as error:
+                rejected.append(f"Ficha {index}: {error}")
+        if rejected:
+            missing.append("Quedan fichas de aprendizaje pendientes de verificar.")
+        status = "complete"
+        if missing:
+            status = "partial" if validated else ("failed" if rejected else "pending")
         with transaction.atomic():
             # A stale worker must never publish over a newer attempt.
             owned = LearningResearch.objects.filter(pk=key, status="running", updated_at=now).update(
-                status="pending" if missing else "complete", missing=missing,
+                status=status, missing=missing, error="\n".join(rejected),
+                has_rejected_cards=bool(rejected),
                 retry_at=now + (timedelta(hours=1) if missing else timedelta(days=30)),
             )
             if not owned:

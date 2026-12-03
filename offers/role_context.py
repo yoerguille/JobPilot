@@ -45,8 +45,11 @@ def vacancy_context(title, description):
     uncertainty = research.missing if research else []
     if research and research.status in {"running", "failed"} and not uncertainty:
         uncertainty = ["Información de aprendizaje pendiente de confirmar."]
-    return {"roles": roles, "technologies": technologies, "learning_tasks": learning_tasks,
-            "learning_uncertainty": uncertainty}
+    context = {"roles": roles, "technologies": technologies, "learning_tasks": learning_tasks,
+               "learning_uncertainty": uncertainty}
+    if research and research.has_rejected_cards:
+        context["has_rejected_cards"] = True
+    return context
 
 
 def mentioned(name, text):

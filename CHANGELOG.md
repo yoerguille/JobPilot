@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Show a technical context warning alongside fit verdicts generated with rejected learning cards and preserve the warning with saved applications.
+
+- Preserve verified learning cards from partially successful research and show individual rejection reasons in administration.
+
 - Automatically research missing task knowledge during fit and CV generation using web sources, retain reusable cards, and expose research status in administration. Failed or incomplete research retries on a later analysis after one hour; successful research is reused for thirty days.
 
 - Added editable task learning cards with baseline difficulty, prerequisites and transferable experience. Fit and CV assessments use relevant enabled cards to weigh candidate-specific gaps without double-counting related tools. Seeded three revisable cards for Agile delivery, Kubernetes application deployment and AWS production operations.

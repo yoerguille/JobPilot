@@ -197,11 +197,13 @@ class LearningResearch(models.Model):
     title = models.CharField("Oferta", max_length=250)
     status = models.CharField("Estado", max_length=12, default="pending", choices=[
         ("pending", "Pendiente"), ("running", "Consultando"),
+        ("partial", "Parcial"),
         ("complete", "Completada"), ("failed", "Pendiente de reintento"),
     ])
     retry_at = models.DateTimeField("Próximo intento", default=timezone.now)
     updated_at = models.DateTimeField("Última actualización", default=timezone.now)
     missing = models.JSONField("Información pendiente", default=list)
+    has_rejected_cards = models.BooleanField("Hay fichas rechazadas", default=False)
     error = models.TextField("Incidencia", blank=True)
 
     class Meta:

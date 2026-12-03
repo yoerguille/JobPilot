@@ -77,7 +77,12 @@ def get_offer_fit(profile, match, *, generate=False):
     except (AttributeError, KeyError, TypeError, ValueError) as error:
         raise CVGenerationError("OpenAI no devolvió un análisis de encaje válido. Inténtalo de nuevo.") from error
 
-    cached, _ = OfferFitReview.objects.get_or_create(
-        pk=fingerprint, defaults={"review": {"verdict": verdict, "rationale": rationale}},
-    )
+    review = {"verdict": verdict, "rationale": rationale}
+    context = json.loads(payload["input"])["backend_task_notes"]
+    if context.get("has_rejected_cards"):
+        review["context_warning"] = (
+            "Contexto técnico incompleto. Al valorar esta oferta, JobPilot descartó "
+            "al menos una ficha técnica porque no superó la validación."
+        )
+    cached, _ = OfferFitReview.objects.get_or_create(pk=fingerprint, defaults={"review": review})
     return cached.review

@@ -1133,6 +1133,20 @@ class AutomaticLearningTests(TestCase):
         self.assertEqual(TechnologyTask.objects.filter(technology="NATS").count(), 1)
 
     @patch("offers.cv_ai.request_cv_response")
+    def test_partial_research_keeps_valid_cards_and_identifies_rejection(self, request):
+        from .learning import enrich_learning
+        from .models import LearningResearch, TechnologyTask
+
+        cards = [self.card, dict(self.card, technology="NATS JetStream"), dict(self.card, task="Retry events")]
+        request.return_value = ({"cards": cards, "missing": []}, {self.card["source"]})
+        enrich_learning("Backend", "Consume NATS events.")
+        research = LearningResearch.objects.get()
+        self.assertEqual(research.status, "partial")
+        self.assertIn("Ficha 2", research.error)
+        self.assertIn("NATS JetStream", research.error)
+        self.assertEqual(TechnologyTask.objects.filter(technology="NATS").count(), 2)
+
+    @patch("offers.cv_ai.request_cv_response")
     def test_unverified_source_leaves_retryable_uncertainty(self, request):
         from .learning import enrich_learning
         from .models import LearningResearch, TechnologyTask
@@ -1148,6 +1162,20 @@ class AutomaticLearningTests(TestCase):
 
     @patch("offers.cv_ai.request_cv_response")
     @patch("offers.offer_fit.request_cv_response")
+    def test_fit_snapshots_rejected_card_warning(self, fit_request, research_request):
+        from .offer_fit import get_offer_fit
+
+        research_request.return_value = ({"cards": [self.card], "missing": []}, set())
+        fit_request.return_value = {"verdict": "check", "rationale": "Conviene revisar las tareas."}
+        profile = CVProfile.objects.create(skills="Python")
+        match = {"offer": {"title": "Backend", "description": "Consume NATS events.",
+                           "location": "Spain", "company": "Example", "url": "https://example.com/nats"}}
+        review = get_offer_fit(profile, match, generate=True)
+        self.assertIn("Contexto técnico incompleto", review["context_warning"])
+        self.assertEqual(get_offer_fit(profile, match), review)
+
+    @patch("offers.cv_ai.request_cv_response")
+    @patch("offers.offer_fit.request_cv_response")
     def test_fit_entry_point_uses_new_cards_without_candidate_in_research(self, fit_request, research_request):
         from .offer_fit import get_offer_fit
 
@@ -1156,7 +1184,7 @@ class AutomaticLearningTests(TestCase):
         profile = CVProfile.objects.create(pk=1, full_name="Private name", skills="Private skills")
         match = {"offer": {"title": "Backend", "description": "Consume NATS events.",
                           "location": "Spain", "company": "Example", "url": "https://example.com/nats"}}
-        get_offer_fit(profile, match, generate=True)
+        self.assertNotIn("context_warning", get_offer_fit(profile, match, generate=True))
         research_payload = research_request.call_args.args[0]
         self.assertNotIn("Private", research_payload["input"])
         fit_payload = json.loads(fit_request.call_args.args[0]["input"])

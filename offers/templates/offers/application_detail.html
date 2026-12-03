@@ -36,6 +36,7 @@
       <h2 id="fit-heading" class="text-lg font-semibold">Encaje al guardar la oferta</h2>
       <p><strong>{{ application.fit_verdict }}</strong></p>
       <p>{{ application.fit_review.rationale }}</p>
+      {% if application.fit_review.context_warning %}<p>{{ application.fit_review.context_warning }}</p>{% endif %}
     </section>
     {% endif %}
     {% if pending %}
