@@ -1,0 +1,7 @@
+{% if review.clarification %}
+  <p><strong>Veredicto anterior · {{ review.clarification.previous_verdict }}</strong></p>
+  <p>{{ review.clarification.previous_rationale }}</p>
+  <p>{{ review.clarification.question }}</p>
+  <p>Tu respuesta · {{ review.clarification.answer }}</p>
+  <h3 class="font-semibold">Veredicto revisado</h3>
+{% endif %}

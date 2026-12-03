@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Allow an optional clarification on a search fit review and show the original verdict alongside the revised assessment and the candidate's answer.
+
 - Ground search fit verdicts in the core duty, expected autonomy and demonstrated transferable work. Ask a focused question when a missing fact could change the verdict.
 
 - Show a technical context warning alongside fit verdicts generated with rejected learning cards and preserve the warning with saved applications.

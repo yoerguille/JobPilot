@@ -683,6 +683,36 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
 
     @override_settings(OPENAI_API_KEY="test-key")
     @patch("offers.offer_fit.request_cv_response")
+    def test_clarify_fit_once_and_keep_original_verdict(self, request_fit):
+        CVProfile.objects.create(pk=1, skills="Python")
+        self.run_search()
+        posting = posting_identity(self.posting_url)
+        url = reverse("search_offer_fit", args=[posting])
+        request_fit.return_value = {"verdict": "check", "rationale": "Falta conocer tu autonomía.",
+                                    "question": "¿Has mantenido una API en producción?"}
+        self.client.post(url)
+        baseline = self.client.get(url).context["review"]
+        response = {"question_id": baseline["question_id"], "answer": "Mantuve una API de pedidos."}
+        self.assertContains(self.client.post(url, dict(response, answer=" ")), "2000 caracteres")
+        request_fit.assert_called_once()
+        request_fit.return_value = {"verdict": "apply", "rationale": "Tu respuesta acredita mantenimiento de APIs.",
+                                    "question": ""}
+        self.assertRedirects(self.client.post(url, response), url)
+        detail = self.client.get(url)
+        self.assertContains(detail, "Veredicto anterior · Tienes opciones")
+        self.assertContains(detail, "Yo aplicaría")
+        self.assertContains(detail, response["answer"])
+        self.assertNotContains(detail, "Revisar encaje con mi respuesta")
+        self.assertEqual(json.loads(request_fit.call_args.args[0]["input"])["clarification"]["answer"],
+                         response["answer"])
+        self.client.post(url, response)
+        self.assertEqual(request_fit.call_count, 2)
+        self.client.post(reverse("save_interested_offer", args=[posting]))
+        self.assertContains(self.client.get(reverse("application_detail", args=[Application.objects.get().pk])),
+                            "Veredicto anterior · Tienes opciones")
+
+    @override_settings(OPENAI_API_KEY="test-key")
+    @patch("offers.offer_fit.request_cv_response")
     def test_search_fit_is_reused_and_saved_with_the_application(self, request_fit):
         profile = CVProfile.objects.create(pk=1, full_name="Candidate", skills="Python")
         posting = posting_identity(self.posting_url)
@@ -704,7 +734,7 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
         self.assertContains(result, interest_url)
         self.assertContains(result, reverse("search", query={"resultados": "nuevas"}))
         schema = request_fit.call_args.args[0]["text"]["format"]["schema"]
-        self.assertEqual(set(schema["properties"]), {"core_duty_evidence", "verdict", "rationale"})
+        self.assertEqual(set(schema["properties"]), {"core_duty_evidence", "verdict", "rationale", "question"})
         self.assertFalse(Application.objects.exists())
         self.assertFalse(CVVersion.objects.exists())
 
