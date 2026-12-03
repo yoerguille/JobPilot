@@ -47,6 +47,13 @@ def offer_fit_payload(profile, match):
     offer = match["offer"]
     title = offer["title"]
     description = offer.get("description", "")
+    payload = build_fit_payload(candidate, match, vacancy_context(title, description))
+    cache_key = json.dumps([posting_identity(offer["url"]), payload], sort_keys=True)
+    return hashlib.sha256(cache_key.encode()).hexdigest(), payload
+
+
+def build_fit_payload(candidate, match, task_notes):
+    offer = match["offer"]
     payload = {
         "model": settings.OPENAI_CV_MODEL,
         "store": False,
@@ -55,10 +62,10 @@ def offer_fit_payload(profile, match):
         "input": json.dumps({
             "candidate": candidate,
             "vacancy": {
-                "title": title, "description": description,
+                "title": offer["title"], "description": offer.get("description", ""),
                 "company": offer["company"], "location": offer["location"],
             },
-            "backend_task_notes": vacancy_context(title, description),
+            "backend_task_notes": task_notes,
             "jobpilot_context": {
                 key: match.get(key, "") for key in ("modality", "geography", "experience")
             },
@@ -91,8 +98,18 @@ def offer_fit_payload(profile, match):
     if payload["model"] == "gpt-5-mini" or payload["model"].startswith("gpt-5-mini-"):
         payload["reasoning"] = {"effort": "low"}
 
-    cache_key = json.dumps([posting_identity(offer["url"]), payload], sort_keys=True)
-    return hashlib.sha256(cache_key.encode()).hexdigest(), payload
+    return payload
+
+
+def add_fit_answer(payload, baseline, answer):
+    data = json.loads(payload["input"])
+    data["clarification"] = {"question": baseline["question"], "answer": answer.strip(),
+                             "original_review": baseline["rationale"], "original_verdict": baseline["verdict"]}
+    payload["input"] = json.dumps(data, ensure_ascii=False)
+    payload["instructions"] += (
+        "\nUse this offer-specific answer as candidate evidence. Return an empty question. "
+        "In the rationale explain what the answer establishes and why the verdict changes or holds."
+    )
 
 
 def get_offer_fit(profile, match, *, generate=False, answer=None, question_id=None):
@@ -111,20 +128,21 @@ def get_offer_fit(profile, match, *, generate=False, answer=None, question_id=No
         question = cached.review.get("question")
         if not question or not answer.strip() or len(answer) > 2000:
             raise CVGenerationError("Responde a la pregunta con entre 1 y 2000 caracteres.")
-        data = json.loads(payload["input"])
-        data["clarification"] = {"question": question, "answer": answer.strip(),
-                                 "original_review": cached.review["rationale"],
-                                 "original_verdict": cached.review["verdict"]}
-        payload["input"] = json.dumps(data, ensure_ascii=False)
-        payload["instructions"] += (
-            "\nUse this offer-specific answer as candidate evidence. Return an empty question. "
-            "In the rationale explain what the answer establishes and why the verdict changes or holds."
-        )
+        add_fit_answer(payload, cached.review, answer)
     elif cached or not generate:
         return cached.review if cached else None
     if not settings.OPENAI_API_KEY:
         raise CVGenerationError("Configura OPENAI_API_KEY en el servidor para valorar el encaje.")
 
+    review = request_fit_review(payload)
+    if answer is None and review.get("question"):
+        review["question_id"] = fingerprint
+    else:
+        review.pop("question", None)
+    return save_fit_review(fingerprint, cached, review, answer)
+
+
+def request_fit_review(payload):
     try:
         result = request_cv_response(payload)
         verdict = result["verdict"]
@@ -141,17 +159,21 @@ def get_offer_fit(profile, match, *, generate=False, answer=None, question_id=No
         raise CVGenerationError("OpenAI no devolvió un análisis de encaje válido. Inténtalo de nuevo.") from error
 
     review = {"verdict": verdict, "rationale": rationale}
-    if answer is None and result.get("question", "").strip():
-        review.update(question=result["question"].strip(), question_id=fingerprint)
+    if result.get("question", "").strip():
+        review["question"] = result["question"].strip()
     context = json.loads(payload["input"])["backend_task_notes"]
     if context.get("has_rejected_cards"):
         review["context_warning"] = (
             "Contexto técnico incompleto. Al valorar esta oferta, JobPilot descartó "
             "al menos una ficha técnica porque no superó la validación."
         )
+    return review
+
+
+def save_fit_review(fingerprint, cached, review, answer):
     if answer is not None:
         review["clarification"] = {
-            "question": question, "answer": answer.strip(),
+            "question": cached.review["question"], "answer": answer.strip(),
             "previous_verdict": APPLICATION_VERDICTS[cached.review["verdict"]],
             "previous_rationale": cached.review["rationale"],
         }
