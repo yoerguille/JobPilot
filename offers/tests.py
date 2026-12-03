@@ -34,6 +34,9 @@ class CVFitRatingTests(TestCase):
 class AuthenticatedTestCase(TestCase):
     def setUp(self):
         super().setUp()
+        research = patch("offers.learning.enrich_learning")
+        research.start()
+        self.addCleanup(research.stop)
         self.user = get_user_model().objects.create_user("test-candidate")
         self.client.force_login(self.user)
 
@@ -1042,3 +1045,137 @@ class TechnologyDashboardTests(AuthenticatedTestCase):
         self.assertTrue(TechnologyNote.objects.get(pk=first.pk).published)
         self.assertNotContains(self.client.get(url), "Copiar lista")
         self.assertNotContains(self.client.get(reverse("search")), "🔔")
+
+
+class TaskLearningTests(AuthenticatedTestCase):
+    def test_relevant_enabled_cards_change_fit_cache(self):
+        from .models import TechnologyTask
+        from .offer_fit import offer_fit_payload
+        from .role_context import vacancy_context
+
+        profile = CVProfile.objects.create(pk=1, full_name="Candidate", skills="Python")
+        match = {"offer": {
+            "title": "Backend engineer", "description": "Deploy using K8s.",
+            "company": "Example", "location": "Spain", "url": "https://example.com/job",
+        }}
+        card = TechnologyTask.objects.get(technology="Kubernetes")
+        context = vacancy_context("Backend engineer", "Deploy using K8s.")
+        self.assertEqual([task["technology"] for task in context["learning_tasks"]], ["Kubernetes"])
+        first, payload = offer_fit_payload(profile, match)
+        self.assertIn("learning_tasks", json.loads(payload["input"])["backend_task_notes"])
+        card.transferable_experience = "Container deployment with monitoring."
+        card.save()
+        changed, _ = offer_fit_payload(profile, match)
+        self.assertNotEqual(first, changed)
+        card.enabled = False
+        card.save()
+        disabled, _ = offer_fit_payload(profile, match)
+        self.assertNotEqual(changed, disabled)
+        self.assertEqual(vacancy_context("Backend", "Deploy using K8s.")["learning_tasks"], [])
+        self.assertEqual(vacancy_context("Backend", "Python APIs.")["learning_tasks"], [])
+
+    def test_staff_can_edit_learning_cards_in_admin(self):
+        from .models import TechnologyTask
+        self.user.is_staff = True
+        self.user.is_superuser = True
+        self.user.save()
+        card = TechnologyTask.objects.get(technology="Agile")
+        url = reverse("admin:offers_technologytask_change", args=[card.pk])
+        self.assertContains(self.client.get(url), "Dificultad base")
+        fields = {
+            field: getattr(card, field)
+            for field in ("technology", "aliases", "task", "ecosystem", "difficulty",
+                          "prerequisites", "transferable_experience", "rationale", "source")
+        }
+        fields.update(difficulty="medium", enabled="on", _save="Guardar")
+        self.assertEqual(self.client.post(url, fields).status_code, 302)
+        card.refresh_from_db()
+        self.assertEqual(card.difficulty, "medium")
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
+
+
+@override_settings(OPENAI_API_KEY="test-key")
+class AutomaticLearningTests(TestCase):
+    def setUp(self):
+        self.card = {
+            "technology": "NATS", "task": "Consume events",
+            "ecosystem": "Backend", "difficulty": "medium",
+            "prerequisites": "Messaging and retries",
+            "transferable_experience": "Operating message consumers helps.",
+            "rationale": "Editorial estimate for reliable consumers.",
+            "source": "https://docs.nats.io/",
+        }
+
+    @patch("offers.cv_ai.request_cv_response")
+    def test_publishes_reuses_and_retries_without_overwriting_edits(self, request):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .learning import enrich_learning
+        from .models import LearningResearch, TechnologyTask
+        from .role_context import vacancy_context
+
+        request.return_value = ({"cards": [self.card], "missing": []}, {self.card["source"]})
+        enrich_learning("Backend", "Consume NATS events.")
+        card = TechnologyTask.objects.get(technology="NATS")
+        self.assertTrue(card.enabled)
+        self.assertEqual(LearningResearch.objects.get().status, "complete")
+        self.assertEqual(vacancy_context("Backend", "Consume NATS events.")["learning_tasks"][0]["task"],
+                         "Consume events")
+        enrich_learning("Backend", "Consume NATS events.")
+        request.assert_called_once()
+        card.difficulty = "hard"
+        card.save()
+        LearningResearch.objects.update(retry_at=timezone.now() - timedelta(seconds=1))
+        enrich_learning("Backend", "Consume NATS events.")
+        card.refresh_from_db()
+        self.assertEqual(card.difficulty, "hard")
+        self.assertEqual(TechnologyTask.objects.filter(technology="NATS").count(), 1)
+
+    @patch("offers.cv_ai.request_cv_response")
+    def test_unverified_source_leaves_retryable_uncertainty(self, request):
+        from .learning import enrich_learning
+        from .models import LearningResearch, TechnologyTask
+        from .role_context import vacancy_context
+
+        request.return_value = ({"cards": [self.card], "missing": []}, set())
+        enrich_learning("Backend", "Consume NATS events.")
+        self.assertFalse(TechnologyTask.objects.filter(technology="NATS").exists())
+        self.assertEqual(LearningResearch.objects.get().status, "failed")
+        self.assertTrue(vacancy_context("Backend", "Consume NATS events.")["learning_uncertainty"])
+        enrich_learning("Backend", "Consume NATS events.")
+        request.assert_called_once()
+
+    @patch("offers.cv_ai.request_cv_response")
+    @patch("offers.offer_fit.request_cv_response")
+    def test_fit_entry_point_uses_new_cards_without_candidate_in_research(self, fit_request, research_request):
+        from .offer_fit import get_offer_fit
+
+        research_request.return_value = ({"cards": [self.card], "missing": []}, {self.card["source"]})
+        fit_request.return_value = {"verdict": "check", "rationale": "Experiencia transferible por confirmar."}
+        profile = CVProfile.objects.create(pk=1, full_name="Private name", skills="Private skills")
+        match = {"offer": {"title": "Backend", "description": "Consume NATS events.",
+                          "location": "Spain", "company": "Example", "url": "https://example.com/nats"}}
+        get_offer_fit(profile, match, generate=True)
+        research_payload = research_request.call_args.args[0]
+        self.assertNotIn("Private", research_payload["input"])
+        fit_payload = json.loads(fit_request.call_args.args[0]["input"])
+        self.assertEqual(fit_payload["backend_task_notes"]["learning_tasks"][0]["technology"], "NATS")
+        get_offer_fit(profile, match, generate=True)
+        research_request.assert_called_once()
+        fit_request.assert_called_once()
+
+    @patch("offers.learning.enrich_learning")
+    @patch("offers.cv_ai.request_cv_response")
+    def test_cv_entry_point_starts_research(self, request, enrich):
+        from .cv_ai import CVGenerationError, generate_cv_text
+
+        profile = CVProfile.objects.create(pk=1, full_name="Candidate", skills="Python")
+        application = Application.objects.create(
+            title="Backend", company="Example", original_links=[],
+            offer_snapshot={"description": "Consume NATS events."},
+        )
+        request.side_effect = CVGenerationError("Simulated CV failure")
+        with self.assertRaises(CVGenerationError):
+            generate_cv_text(profile, application, "es")
+        enrich.assert_called_once_with("Backend", "Consume NATS events.")

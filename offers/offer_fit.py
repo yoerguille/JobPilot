@@ -54,7 +54,12 @@ def offer_fit_payload(profile, match):
 
 
 def get_offer_fit(profile, match, *, generate=False):
+    # Validate the profile before starting external research.
     fingerprint, payload = offer_fit_payload(profile, match)
+    if generate and settings.OPENAI_API_KEY:
+        from .learning import enrich_learning
+        enrich_learning(match["offer"]["title"], match["offer"].get("description", ""))
+        fingerprint, payload = offer_fit_payload(profile, match)
     cached = OfferFitReview.objects.filter(pk=fingerprint).first()
     if cached or not generate:
         return cached.review if cached else None

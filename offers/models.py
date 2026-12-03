@@ -157,3 +157,53 @@ class TechnologyNote(models.Model):
             from django.core.exceptions import ValidationError
 
             raise ValidationError("Añade el contexto y una fuente antes de publicar.")
+
+
+class TechnologyTask(models.Model):
+    technology = models.CharField("Tecnología o práctica", max_length=100)
+    aliases = models.CharField("Alias", max_length=250, blank=True, help_text="Separados por comas.")
+    task = models.CharField("Tarea", max_length=250)
+    ecosystem = models.CharField("Ecosistema", max_length=150)
+    difficulty = models.CharField("Dificultad base", max_length=10, choices=[
+        ("easy", "Fácil"), ("medium", "Media"), ("hard", "Difícil"),
+    ])
+    prerequisites = models.TextField("Conocimientos previos")
+    transferable_experience = models.TextField(
+        "Experiencia transferible",
+        help_text="Indica qué tareas previas ayudarían y qué límites tiene esa transferencia.",
+    )
+    rationale = models.TextField(
+        "Justificación de la dificultad",
+        help_text="Estimación editorial revisable para alcanzar autonomía en esta tarea.",
+    )
+    source = models.URLField("Referencia de la tarea", blank=True)
+    enabled = models.BooleanField("Usar en las valoraciones", default=False)
+    updated_at = models.DateTimeField("Última revisión", auto_now=True)
+
+    class Meta:
+        ordering = ["technology", "task"]
+        verbose_name = "ficha de aprendizaje"
+        verbose_name_plural = "fichas de aprendizaje"
+        constraints = [
+            models.UniqueConstraint(fields=["technology", "task"], name="unique_technology_task"),
+        ]
+
+    def __str__(self):
+        return f"{self.technology} · {self.task}"
+
+
+class LearningResearch(models.Model):
+    fingerprint = models.CharField(max_length=64, primary_key=True)
+    title = models.CharField("Oferta", max_length=250)
+    status = models.CharField("Estado", max_length=12, default="pending", choices=[
+        ("pending", "Pendiente"), ("running", "Consultando"),
+        ("complete", "Completada"), ("failed", "Pendiente de reintento"),
+    ])
+    retry_at = models.DateTimeField("Próximo intento", default=timezone.now)
+    updated_at = models.DateTimeField("Última actualización", default=timezone.now)
+    missing = models.JSONField("Información pendiente", default=list)
+    error = models.TextField("Incidencia", blank=True)
+
+    class Meta:
+        verbose_name = "consulta de aprendizaje"
+        verbose_name_plural = "consultas de aprendizaje"
