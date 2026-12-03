@@ -121,10 +121,15 @@ def search_offer_fit(request, posting):
     error = ""
     review = None
     try:
-        review = get_offer_fit(profile, match, generate=request.method == "POST")
+        if request.method == "POST" and "answer" in request.POST:
+            review = get_offer_fit(profile, match)
+            review = get_offer_fit(profile, match, answer=request.POST["answer"],
+                                   question_id=request.POST.get("question_id"))
+        else:
+            review = get_offer_fit(profile, match, generate=request.method == "POST")
     except CVGenerationError as exc:
         error = str(exc)
-    if review and request.method == "POST":
+    if review and not error and request.method == "POST":
         return redirect(reverse("search_offer_fit", args=[posting], query=query))
 
     keys = {posting_identity(url) for _, url in application_links(match)}

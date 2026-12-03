@@ -25,7 +25,8 @@ Choose check when concrete past work covers a meaningful part of the central dut
 or autonomy remains uncertain. Choose apply when the central work is demonstrated and the
 remaining gap is minor or reasonably learnable on the job. Respect confirmed eligibility conflicts.
 If one unanswered fact about the candidate could realistically change the verdict, ask one
-specific question in the rationale. Avoid routine questions and tool inventories.
+specific question in the question field. Otherwise return an empty question. Write in Spanish.
+Avoid routine questions and tool inventories.
 Rate the documented profile first. A hypothetical positive answer cannot upgrade today's verdict.
 When all examples are adjacent to the primary duty and none demonstrate its essential operating
 responsibility, treat that as a substantial gap even if you ask about undocumented experience.
@@ -83,6 +84,7 @@ def offer_fit_payload(profile, match):
                 },
                 verdict={"type": "string", "enum": list(APPLICATION_VERDICTS)},
                 rationale={"type": "string"},
+                question={"type": "string"},
             ),
         }},
     }
@@ -93,15 +95,32 @@ def offer_fit_payload(profile, match):
     return hashlib.sha256(cache_key.encode()).hexdigest(), payload
 
 
-def get_offer_fit(profile, match, *, generate=False):
+def get_offer_fit(profile, match, *, generate=False, answer=None, question_id=None):
     # Validate the profile before starting external research.
     fingerprint, payload = offer_fit_payload(profile, match)
-    if generate and settings.OPENAI_API_KEY:
+    if generate and answer is None and settings.OPENAI_API_KEY:
         from .learning import enrich_learning
         enrich_learning(match["offer"]["title"], match["offer"].get("description", ""))
         fingerprint, payload = offer_fit_payload(profile, match)
     cached = OfferFitReview.objects.filter(pk=fingerprint).first()
-    if cached or not generate:
+    if answer is not None:
+        if not cached or question_id != fingerprint:
+            raise CVGenerationError("La valoración ha cambiado. Revisa la pregunta actual.")
+        if "clarification" in cached.review:
+            return cached.review
+        question = cached.review.get("question")
+        if not question or not answer.strip() or len(answer) > 2000:
+            raise CVGenerationError("Responde a la pregunta con entre 1 y 2000 caracteres.")
+        data = json.loads(payload["input"])
+        data["clarification"] = {"question": question, "answer": answer.strip(),
+                                 "original_review": cached.review["rationale"],
+                                 "original_verdict": cached.review["verdict"]}
+        payload["input"] = json.dumps(data, ensure_ascii=False)
+        payload["instructions"] += (
+            "\nUse this offer-specific answer as candidate evidence. Return an empty question. "
+            "In the rationale explain what the answer establishes and why the verdict changes or holds."
+        )
+    elif cached or not generate:
         return cached.review if cached else None
     if not settings.OPENAI_API_KEY:
         raise CVGenerationError("Configura OPENAI_API_KEY en el servidor para valorar el encaje.")
@@ -122,11 +141,23 @@ def get_offer_fit(profile, match, *, generate=False):
         raise CVGenerationError("OpenAI no devolvió un análisis de encaje válido. Inténtalo de nuevo.") from error
 
     review = {"verdict": verdict, "rationale": rationale}
+    if answer is None and result.get("question", "").strip():
+        review.update(question=result["question"].strip(), question_id=fingerprint)
     context = json.loads(payload["input"])["backend_task_notes"]
     if context.get("has_rejected_cards"):
         review["context_warning"] = (
             "Contexto técnico incompleto. Al valorar esta oferta, JobPilot descartó "
             "al menos una ficha técnica porque no superó la validación."
         )
-    cached, _ = OfferFitReview.objects.get_or_create(pk=fingerprint, defaults={"review": review})
+    if answer is not None:
+        review["clarification"] = {
+            "question": question, "answer": answer.strip(),
+            "previous_verdict": APPLICATION_VERDICTS[cached.review["verdict"]],
+            "previous_rationale": cached.review["rationale"],
+        }
+        # Only the first successful answer may replace this baseline.
+        OfferFitReview.objects.filter(pk=fingerprint, review=cached.review).update(review=review)
+        cached.refresh_from_db()
+    else:
+        cached, _ = OfferFitReview.objects.get_or_create(pk=fingerprint, defaults={"review": review})
     return cached.review

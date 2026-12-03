@@ -19,12 +19,22 @@
       <a href="{{ match.offer.url }}" target="_blank" rel="noopener" class="underline underline-offset-4">Ver anuncio original<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
       <section class="mt-6 space-y-3" aria-labelledby="fit-heading">
         <h2 id="fit-heading" class="text-lg font-semibold">Encaje con tu perfil</h2>
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
         {% if review %}
+          {% include "offers/fit_clarification.html" %}
           <p><strong>{{ verdict }}</strong></p>
           <p>{{ review.rationale }}</p>
           {% if review.context_warning %}<p>{{ review.context_warning }}</p>{% endif %}
+          {% if review.question %}
+            <form method="post" class="space-y-3">
+              {% csrf_token %}
+              <input type="hidden" name="question_id" value="{{ review.question_id }}">
+              <label for="fit-answer">{{ review.question }} (Opcional)</label>
+              <textarea id="fit-answer" name="answer" required maxlength="2000" rows="3" class="block w-full rounded-md border p-2">{{ request.POST.answer }}</textarea>
+              <button type="submit" class="rounded-md border px-4 py-2 font-semibold">Revisar encaje con mi respuesta</button>
+            </form>
+          {% endif %}
         {% else %}
-          {% if error %}<p role="alert">{{ error }}</p>{% endif %}
           <form method="post">
             {% csrf_token %}
             <button type="submit" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">{% if error %}Reintentar análisis{% else %}Analizar encaje{% endif %}</button>
