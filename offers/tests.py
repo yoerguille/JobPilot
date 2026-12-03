@@ -704,7 +704,7 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
         self.assertContains(result, interest_url)
         self.assertContains(result, reverse("search", query={"resultados": "nuevas"}))
         schema = request_fit.call_args.args[0]["text"]["format"]["schema"]
-        self.assertEqual(set(schema["properties"]), {"verdict", "rationale"})
+        self.assertEqual(set(schema["properties"]), {"core_duty_evidence", "verdict", "rationale"})
         self.assertFalse(Application.objects.exists())
         self.assertFalse(CVVersion.objects.exists())
 

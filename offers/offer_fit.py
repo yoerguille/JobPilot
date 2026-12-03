@@ -12,6 +12,30 @@ from .models import OfferFitReview
 from .role_context import vacancy_context
 
 
+OFFER_FIT_INSTRUCTIONS = FIT_INSTRUCTIONS + """
+
+Anchor the verdict to the employer's main deliverable and the autonomy expected on arrival.
+Determine importance from the vacancy. Use the learning notes to estimate the distance from
+the candidate's demonstrated work to that deliverable. A preferred technology, even a difficult
+one, cannot by itself lower the verdict. Never promote background tools from research to requirements.
+When independent ownership is essential and the profile shows only adjacent tasks, choose
+low_priority if the remaining gap is substantial. State what the profile demonstrates and
+what evidence is missing. Do not equate missing evidence with proven inability.
+Choose check when concrete past work covers a meaningful part of the central duty but scope
+or autonomy remains uncertain. Choose apply when the central work is demonstrated and the
+remaining gap is minor or reasonably learnable on the job. Respect confirmed eligibility conflicts.
+If one unanswered fact about the candidate could realistically change the verdict, ask one
+specific question in the rationale. Avoid routine questions and tool inventories.
+Rate the documented profile first. A hypothetical positive answer cannot upgrade today's verdict.
+When all examples are adjacent to the primary duty and none demonstrate its essential operating
+responsibility, treat that as a substantial gap even if you ask about undocumented experience.
+When asking about autonomy, focus on comparable responsibilities in any relevant setting;
+never require a preferred tool or specialization as the proof. Name a concrete project
+or action from the profile instead of listing the candidate's tools.
+Aim for 30 Spanish words total, including any question, so the review fits the 45-word limit.
+"""
+
+
 def offer_fit_payload(profile, match):
     candidate = candidate_evidence(profile) if profile else {}
     if not candidate:
@@ -26,7 +50,7 @@ def offer_fit_payload(profile, match):
         "model": settings.OPENAI_CV_MODEL,
         "store": False,
         "max_output_tokens": 2000,
-        "instructions": FIT_INSTRUCTIONS,
+        "instructions": OFFER_FIT_INSTRUCTIONS,
         "input": json.dumps({
             "candidate": candidate,
             "vacancy": {
@@ -41,6 +65,22 @@ def offer_fit_payload(profile, match):
         "text": {"format": {
             "type": "json_schema", "name": "offer_fit", "strict": True,
             "schema": _object_schema(
+                core_duty_evidence={
+                    "type": "string",
+                    "enum": ["unsupported", "transferable", "other"],
+                    "description": (
+                        "Choose unsupported if the advertised main responsibility requires independent practice "
+                        "and the profile contains no project or work example performing that kind "
+                        "of responsibility. Compare the work itself across domains: building and "
+                        "maintaining APIs remains service development regardless of what the APIs "
+                        "serve. Operating infrastructure and resolving production incidents is "
+                        "a different responsibility from building applications. Choose transferable if a "
+                        "project delivers a meaningful portion of the primary work at smaller scale "
+                        "and the outstanding uncertainty is scope or autonomy. Choose other for "
+                        "a confirmed eligibility conflict, a fully demonstrated duty, or any other case. "
+                        "Similar tools alone do not count. Ignore preferred extras."
+                    ),
+                },
                 verdict={"type": "string", "enum": list(APPLICATION_VERDICTS)},
                 rationale={"type": "string"},
             ),
@@ -72,6 +112,10 @@ def get_offer_fit(profile, match, *, generate=False):
         rationale = " ".join(result["rationale"].split())
         if verdict not in APPLICATION_VERDICTS or not 1 <= len(rationale.split()) <= 45:
             raise ValueError("Invalid fit review")
+        if result.get("core_duty_evidence") == "unsupported":
+            verdict = "low_priority"
+        elif result.get("core_duty_evidence") == "transferable":
+            verdict = "check"
     except CVGenerationError as error:
         raise CVGenerationError("No se pudo analizar el encaje con OpenAI. " + str(error)) from error
     except (AttributeError, KeyError, TypeError, ValueError) as error:
