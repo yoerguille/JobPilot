@@ -1,0 +1,79 @@
+"""Evaluate real fit responses against a fixed synthetic profile and vacancies."""
+
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
+
+from offers.cv_ai import APPLICATION_VERDICTS, CVGenerationError
+from offers.offer_fit import add_fit_answer, build_fit_payload, request_fit_review
+
+
+CANDIDATE = {"projects.1.contribution": (
+    "Diseñé, implementé y probé una API de cobros con Django REST Framework y PostgreSQL. "
+    "Automaticé los recordatorios con webhooks y empaqueté la aplicación con Docker."
+)}
+TASK_NOTES = {"roles": [], "technologies": [], "learning_tasks": [], "learning_uncertainty": []}
+CASES = (
+    ("DevOps Engineer",
+     "Own AWS infrastructure and Kubernetes availability from day one. Lead on-call incidents, "
+     "implement changes with Terraform and automate in Python.",
+     "low_priority", "Distingue desarrollar una aplicación de operar infraestructura y liderar incidentes."),
+    ("Software Engineer – AI/ML Platform",
+     "Design, test and operate shared Python APIs for an ML platform. Own services end to end. "
+     "We hire mid-level and senior engineers. ML orchestration, Kubernetes and LLM tooling are nice to have.",
+     "check", "Relaciona la API del proyecto con el puesto. La duda es la autonomía a escala. "
+     "Kubernetes y la especialización en ML son deseables."),
+    ("Junior Python Backend Developer",
+     "Build and test Django REST endpoints backed by PostgreSQL under guidance. "
+     "Personal projects count. We teach our internal deployment tooling during onboarding.",
+     "apply", "Reconoce la API y las pruebas como evidencia directa. El despliegue se aprende al incorporarse."),
+    ("Backend Integration Developer",
+     "Maintain payment APIs and personally handle failed webhook deliveries. Personal projects count. "
+     "Hands-on experience diagnosing and safely replaying failed deliveries is decisive. "
+     "Production scale and formal on-call experience are optional.",
+     "check", "Reconoce la integración previa y pregunta por diagnóstico y repetición segura de entregas."),
+)
+ANSWER = ("En mi proyecto diagnostiqué entregas fallidas con los registros de eventos. "
+          "Implementé reintentos y una clave de idempotencia, y probé que repetir una entrega no duplicaba el cobro.")
+
+
+class Command(BaseCommand):
+    help = "Compara Ver encaje con cuatro ofertas y un perfil ficticios mediante la API configurada."
+
+    def handle(self, *args, **options):
+        if not settings.OPENAI_API_KEY:
+            raise CommandError("Configura OPENAI_API_KEY para ejecutar la evaluación.")
+        failures = []
+
+        def compare(payload, label, expected, criterion):
+            self.stdout.write(f"\n{label} · Esperado: {APPLICATION_VERDICTS[expected]}\nCriterio: {criterion}")
+            try:
+                review = request_fit_review(payload)
+            except CVGenerationError as error:
+                self.stderr.write(str(error))
+                failures.append(label)
+                return None
+            self.stdout.write(f"Obtenido: {APPLICATION_VERDICTS[review['verdict']]}\n{review['rationale']}")
+            if review.get("question"):
+                self.stdout.write(review["question"])
+            if review["verdict"] != expected:
+                failures.append(label)
+            return review
+
+        for title, description, expected, criterion in CASES:
+            match = {"offer": {"title": title, "description": description,
+                               "company": "Empresa de ejemplo", "location": "España"}}
+            payload = build_fit_payload(CANDIDATE, match, TASK_NOTES)
+            review = compare(payload, title, expected, criterion)
+            if title == "Backend Integration Developer":
+                if not review or not review.get("question"):
+                    failures.append("Aclaración sin pregunta inicial")
+                    continue
+                self.stdout.write(f"Respuesta de referencia: {ANSWER}")
+                add_fit_answer(payload, review, ANSWER)
+                revised = compare(payload, "Tras la aclaración", "apply",
+                                  "Explica cómo el diagnóstico y la idempotencia acreditan la tarea decisiva.")
+                if revised and revised.get("question"):
+                    failures.append("Segunda pregunta tras la aclaración")
+        self.stdout.write("Contrasta cada explicación con su criterio, incluso cuando coincide el veredicto.")
+        if failures:
+            raise CommandError("Discrepancias: " + ", ".join(failures))
