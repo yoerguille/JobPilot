@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ground search fit verdicts in the core duty, expected autonomy and demonstrated transferable work. Ask a focused question when a missing fact could change the verdict.
+
 - Show a technical context warning alongside fit verdicts generated with rejected learning cards and preserve the warning with saved applications.
 
 - Preserve verified learning cards from partially successful research and show individual rejection reasons in administration.
