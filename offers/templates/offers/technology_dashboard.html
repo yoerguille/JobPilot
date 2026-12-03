@@ -21,6 +21,12 @@
     </form>
   {% else %}
     <h1 class="text-4xl font-bold">Administración</h1>
+    {% if perms.offers.view_learningresearch %}
+      <a href="{% url 'admin:offers_learningresearch_changelist' %}" class="underline">Consultas automáticas y fichas por completar</a>
+    {% endif %}
+    {% if perms.offers.view_technologytask %}
+      <a href="{% url 'admin:offers_technologytask_changelist' %}" class="underline">Fichas de aprendizaje por tarea</a>
+    {% endif %}
     <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-5">
       <h2 class="text-xl font-semibold">Tecnologías pendientes ({{ pending|length }})</h2>
       {% if pending %}

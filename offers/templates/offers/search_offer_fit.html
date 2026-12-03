@@ -22,6 +22,7 @@
         {% if review %}
           <p><strong>{{ verdict }}</strong></p>
           <p>{{ review.rationale }}</p>
+          {% if review.context_warning %}<p>{{ review.context_warning }}</p>{% endif %}
         {% else %}
           {% if error %}<p role="alert">{{ error }}</p>{% endif %}
           <form method="post">
