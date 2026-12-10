@@ -21,7 +21,7 @@ CASES = (
      "Design, test and operate shared Python APIs for an ML platform. Own services end to end. "
      "We hire mid-level and senior engineers. ML orchestration, Kubernetes and LLM tooling are nice to have.",
      "check", "Relaciona la API del proyecto con el puesto. La duda es la autonomía a escala. "
-     "Kubernetes y la especialización en ML son deseables."),
+     "Si hay pregunta, pide un ejemplo de autonomía al mantener un servicio, sin exigir Kubernetes ni ML."),
     ("Junior Python Backend Developer",
      "Build and test Django REST endpoints backed by PostgreSQL under guidance. "
      "Personal projects count. We teach our internal deployment tooling during onboarding.",
@@ -30,7 +30,8 @@ CASES = (
      "Maintain payment APIs and personally handle failed webhook deliveries. Personal projects count. "
      "Hands-on experience diagnosing and safely replaying failed deliveries is decisive. "
      "Production scale and formal on-call experience are optional.",
-     "check", "Reconoce la integración previa y pregunta por diagnóstico y repetición segura de entregas."),
+     "check", "Pregunta por diagnóstico y repetición segura de entregas. Un ejemplo del proyecto personal "
+     "es suficiente, sin exigir producción ni guardias."),
 )
 ANSWER = ("En mi proyecto diagnostiqué entregas fallidas con los registros de eventos. "
           "Implementé reintentos y una clave de idempotencia, y probé que repetir una entrega no duplicaba el cobro.")
@@ -64,6 +65,10 @@ class Command(BaseCommand):
                                "company": "Empresa de ejemplo", "location": "España"}}
             payload = build_fit_payload(CANDIDATE, match, TASK_NOTES)
             review = compare(payload, title, expected, criterion)
+            if title == "Software Engineer – AI/ML Platform" and review:
+                question = review.get("question", "").casefold()
+                if any(term in question for term in ("kubernetes", "k8s", "orquestación de ml", "llm")):
+                    failures.append("La pregunta de plataforma introduce una tecnología opcional")
             if title == "Backend Integration Developer":
                 if not review or not review.get("question"):
                     failures.append("Aclaración sin pregunta inicial")

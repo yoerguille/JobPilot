@@ -9,7 +9,7 @@ from .cv_ai import (
 )
 from .matching import posting_identity
 from .models import OfferFitReview
-from .role_context import vacancy_context
+from .role_context import mentioned, vacancy_context
 
 
 OFFER_FIT_INSTRUCTIONS = FIT_INSTRUCTIONS + """
@@ -30,8 +30,12 @@ Avoid routine questions and tool inventories.
 Rate the documented profile first. A hypothetical positive answer cannot upgrade today's verdict.
 When all examples are adjacent to the primary duty and none demonstrate its essential operating
 responsibility, treat that as a substantial gap even if you ask about undocumented experience.
-When asking about autonomy, focus on comparable responsibilities in any relevant setting;
-never require a preferred tool or specialization as the proof. Name a concrete project
+Ask for the smallest example that would establish the missing duty or eligibility fact.
+For each qualifier in the question (tool, environment, scale, team, years or paid experience),
+keep it only if the employer explicitly requires that qualifier for this duty. Omit desirable
+skills and tools taught during onboarding from the question. When personal projects count,
+invite an example from the candidate's project. A responsibility in the future job does not
+by itself require previous experience in the same setting. Name a concrete project
 or action from the profile instead of listing the candidate's tools.
 Aim for 30 Spanish words total, including any question, so the review fits the 45-word limit.
 """
@@ -91,7 +95,29 @@ def build_fit_payload(candidate, match, task_notes):
                 },
                 verdict={"type": "string", "enum": list(APPLICATION_VERDICTS)},
                 rationale={"type": "string"},
-                question={"type": "string"},
+                optional_tools={
+                    "type": "array", "items": {"type": "string"},
+                    "description": "List the names and common aliases of optional technologies in the vacancy, "
+                                   "including nice-to-haves and tools taught during onboarding.",
+                },
+                question_duty={
+                    "type": "string",
+                    "description": "For a clarification, copy the shortest verbatim phrase from the vacancy "
+                                   "describing the decisive required duty or condition. Exclude optional extras. "
+                                   "Otherwise leave empty.",
+                },
+                question={
+                    "type": "string",
+                    "description": (
+                        "Ask one short Spanish question about the unresolved task itself. "
+                        "Imagine a candidate who did the task using a different tool: they must "
+                        "be able to answer with that example whenever the employer accepts it. "
+                        "Remove all references to optional technologies, even as examples or "
+                        "alternatives. Ask what the candidate personally did and what happened. "
+                        "Mention a particular tool only when the posting requires that tool for "
+                        "the task. Leave empty when no clarification is needed or one was answered."
+                    ),
+                },
             ),
         }},
     }
@@ -159,9 +185,20 @@ def request_fit_review(payload):
         raise CVGenerationError("OpenAI no devolvió un análisis de encaje válido. Inténtalo de nuevo.") from error
 
     review = {"verdict": verdict, "rationale": rationale}
-    if result.get("question", "").strip():
-        review["question"] = result["question"].strip()
-    context = json.loads(payload["input"])["backend_task_notes"]
+    data = json.loads(payload["input"])
+    question = result.get("question", "").strip()
+    optional_tools = [tool.strip() for tool in result.get("optional_tools", []) if tool.strip()]
+    if question and any(mentioned(tool, question) for tool in optional_tools):
+        duty = result.get("question_duty", "").strip()
+        if duty and duty in data["vacancy"]["description"] and not any(
+            mentioned(tool, duty) for tool in optional_tools
+        ):
+            question = f"La oferta menciona «{duty}». ¿Qué hiciste tú en una tarea similar?"
+        else:
+            question = ""
+    if question:
+        review["question"] = question
+    context = data["backend_task_notes"]
     if context.get("has_rejected_cards"):
         review["context_warning"] = (
             "Contexto técnico incompleto. Al valorar esta oferta, JobPilot descartó "

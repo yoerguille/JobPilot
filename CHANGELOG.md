@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Scope fit clarification questions to the evidence the vacancy requires and accept relevant personal project examples.
+- Check the platform reference question for optional tools even when the predicted verdict matches.
+
 - Add a live fit evaluation with four fixed synthetic vacancies, expected verdicts, explanation criteria and an offer-specific clarification.
 
 - Allow an optional clarification on a search fit review and show the original verdict alongside the revised assessment and the candidate's answer.
