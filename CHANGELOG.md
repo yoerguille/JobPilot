@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Automatically shorten fit explanations over 45 words while keeping the assessed verdict and clarification question.
+
 - Scope fit clarification questions to the evidence the vacancy requires and accept relevant personal project examples.
 - Check the platform reference question for optional tools even when the predicted verdict matches.
 

@@ -781,6 +781,27 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
 
     @override_settings(OPENAI_API_KEY="test-key")
     @patch("offers.offer_fit.request_cv_response")
+    def test_long_fit_rationale_is_shortened_and_cached_on_first_submit(self, request_fit):
+        self.run_search()
+        CVProfile.objects.create(pk=1, skills="Python")
+        url = reverse("search_offer_fit", args=[posting_identity(self.posting_url)])
+        question = "¿Qué parte de la API mantuviste?"
+        request_fit.side_effect = [
+            {"verdict": "apply", "core_duty_evidence": "transferable",
+             "rationale": " ".join(["evidencia"] * 46), "question": question},
+            {"rationale": "Tu proyecto demuestra experiencia con APIs. Falta confirmar la autonomía."},
+        ]
+        result = self.client.post(url, follow=True)
+        self.assertContains(result, "Tienes opciones")
+        self.assertContains(result, question)
+        self.assertContains(result, "Falta confirmar la autonomía.")
+        editor_input = json.loads(request_fit.call_args.args[0]["input"])
+        self.assertEqual(editor_input["verdict"], "Tienes opciones")
+        self.client.get(url)
+        self.assertEqual(request_fit.call_count, 2)
+
+    @override_settings(OPENAI_API_KEY="test-key")
+    @patch("offers.offer_fit.request_cv_response")
     def test_fit_failure_leaves_the_offer_available_to_save_and_retry(self, request_fit):
         self.run_search()
         posting = posting_identity(self.posting_url)
@@ -1129,6 +1150,20 @@ class TaskLearningTests(AuthenticatedTestCase):
 
 @override_settings(OPENAI_API_KEY="test-key")
 class AutomaticLearningTests(TestCase):
+    @patch("offers.offer_fit.request_cv_response")
+    def test_fit_summary_boundary_and_fallback(self, request):
+        from .cv_ai import CVGenerationError
+        from .offer_fit import shorten_fit_rationale
+
+        payload = {"model": "test", "max_output_tokens": 2000}
+        limit = " ".join(["palabra"] * 45)
+        self.assertEqual(shorten_fit_rationale(payload, "apply", limit), limit)
+        request.assert_not_called()
+        original = limit + " adicional"
+        request.side_effect = [CVGenerationError("Sin conexión"), {"rationale": original}]
+        for _ in range(2):
+            self.assertEqual(shorten_fit_rationale(payload, "apply", original), limit + "…")
+
     @patch("offers.offer_fit.request_cv_response")
     def test_clarification_uses_required_duty_when_draft_mentions_optional_tool(self, request):
         from .offer_fit import build_fit_payload, request_fit_review
