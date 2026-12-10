@@ -734,7 +734,9 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
         self.assertContains(result, interest_url)
         self.assertContains(result, reverse("search", query={"resultados": "nuevas"}))
         schema = request_fit.call_args.args[0]["text"]["format"]["schema"]
-        self.assertEqual(set(schema["properties"]), {"core_duty_evidence", "verdict", "rationale", "question"})
+        self.assertEqual(set(schema["properties"]), {
+            "core_duty_evidence", "verdict", "rationale", "question", "optional_tools", "question_duty",
+        })
         self.assertFalse(Application.objects.exists())
         self.assertFalse(CVVersion.objects.exists())
 
@@ -1127,6 +1129,23 @@ class TaskLearningTests(AuthenticatedTestCase):
 
 @override_settings(OPENAI_API_KEY="test-key")
 class AutomaticLearningTests(TestCase):
+    @patch("offers.offer_fit.request_cv_response")
+    def test_clarification_uses_required_duty_when_draft_mentions_optional_tool(self, request):
+        from .offer_fit import build_fit_payload, request_fit_review
+
+        match = {"offer": {"title": "Engineer", "company": "Example", "location": "Spain",
+                          "description": "Operate APIs. Kubernetes is nice to have."}}
+        payload = build_fit_payload({}, match, {})
+        request.return_value = {"verdict": "check", "rationale": "Falta confirmar autonomía.",
+                                "question": "¿Operaste APIs con K8s?", "optional_tools": ["Kubernetes", "K8s"],
+                                "question_duty": "Operate APIs"}
+        review = request_fit_review(payload)
+        self.assertIn("Operate APIs", review["question"])
+        self.assertNotIn("K8s", review["question"])
+        self.assertEqual(review["verdict"], "check")
+        request.return_value["question"] = "¿Cómo mantuviste la API?"
+        self.assertEqual(request_fit_review(payload)["question"], "¿Cómo mantuviste la API?")
+
     def setUp(self):
         self.card = {
             "technology": "NATS", "task": "Consume events",
