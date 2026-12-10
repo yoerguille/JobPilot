@@ -683,6 +683,33 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
 
     @override_settings(OPENAI_API_KEY="test-key")
     @patch("offers.offer_fit.request_cv_response")
+    def test_pending_list_tracks_analysis_and_answer_after_saving(self, request_fit):
+        CVProfile.objects.create(pk=1, skills="Python")
+        self.run_search()
+        posting = posting_identity(self.posting_url)
+        url = reverse("search_offer_fit", args=[posting])
+        pending = reverse("pending_applications")
+        self.client.post(reverse("save_interested_offer", args=[posting]))
+        first = self.client.get(pending)
+        self.assertContains(first, "Sin valorar")
+        self.assertNotContains(first, "Pregunta pendiente")
+        question = "¿Qué parte de la API mantuviste?"
+        request_fit.return_value = {"verdict": "check", "rationale": "Falta confirmar autonomía.", "question": question}
+        self.client.post(url)
+        second = self.client.get(pending)
+        self.assertContains(second, "Tienes opciones")
+        self.assertContains(second, "Pregunta pendiente")
+        self.assertContains(second, question)
+        baseline = self.client.get(url).context["review"]
+        request_fit.return_value = {"verdict": "apply", "rationale": "Mantuviste una API de pedidos."}
+        self.client.post(url, {"question_id": baseline["question_id"], "answer": "Mantuve la API de pedidos."})
+        final = self.client.get(pending)
+        self.assertContains(final, "Yo aplicaría")
+        self.assertNotContains(final, "Pregunta pendiente")
+        self.assertEqual(request_fit.call_count, 2)
+
+    @override_settings(OPENAI_API_KEY="test-key")
+    @patch("offers.offer_fit.request_cv_response")
     def test_clarify_fit_once_and_keep_original_verdict(self, request_fit):
         CVProfile.objects.create(pk=1, skills="Python")
         self.run_search()

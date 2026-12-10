@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show the latest available fit verdict and any unanswered clarification per pending application, including grouped postings and saved assessments.
+
 - Automatically shorten fit explanations over 45 words while keeping the assessed verdict and clarification question.
 
 - Scope fit clarification questions to the evidence the vacancy requires and accept relevant personal project examples.

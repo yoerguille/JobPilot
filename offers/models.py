@@ -28,6 +28,12 @@ class OfferFitReview(models.Model):
     review = models.JSONField()
 
 
+class LatestPostingFit(models.Model):
+    posting_key = models.CharField(max_length=64, primary_key=True)
+    review = models.ForeignKey(OfferFitReview, on_delete=models.CASCADE)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
 class ApplicationStatus(models.TextChoices):
     INTERESTED = "interested", "Pendiente de aplicar"
     APPLIED = "applied", "Aplicada · Pendiente de respuesta"
