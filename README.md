@@ -81,8 +81,9 @@ npm run build:css
 
 Run `.venv/bin/python manage.py evaluate_fit` to compare live fit responses with four
 fixed synthetic vacancies and a synthetic profile. It uses the configured OpenAI
-API key for up to five requests, including a clarification, with fixed empty task
-notes. It does not read candidate records or save reviews. The command exits with
+API key for up to five assessments, including a clarification, with fixed empty task
+notes. Each explanation over 45 words triggers one additional shortening request.
+It does not read candidate records or save reviews. The command exits with
 an error on verdict mismatches, invalid responses or a broken clarification flow.
 Compare each rationale with the printed criterion even when the verdict matches.
 Live results can vary between runs.
