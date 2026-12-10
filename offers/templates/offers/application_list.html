@@ -39,6 +39,8 @@
           <h2 class="text-lg font-semibold">{% if pending %}<a href="{% url 'application_detail' application.pk %}" class="underline underline-offset-4">{{ application.title }}</a>{% else %}{{ application.title }}{% endif %}</h2>
           <p>{{ application.company }} · {{ application.location|default:"Ubicación sin indicar" }}</p>
           {% if pending %}
+            <p>Encaje · <strong>{{ application.fit_verdict }}</strong></p>
+            {% if application.pending_question %}<p><strong>Pregunta pendiente</strong> · {{ application.pending_question }}</p>{% endif %}
             {% if application.offer_snapshot.modality %}<p>{{ application.offer_snapshot.modality }}</p>{% endif %}
             {% if application.prepared_cv_version_id %}<p>CV guardado</p>{% endif %}
           {% else %}

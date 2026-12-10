@@ -21,7 +21,8 @@ from .forms import ApplicationStatusForm, CriteriaForm, SentCVVersionForm
 from .history import save_search
 from .matching import find_matches, posting_identity
 from .models import (
-    Application, ApplicationPosting, ApplicationStatus, Criteria, CVProfile, CVVersion, SearchSnapshot, TechnologyNote,
+    Application, ApplicationPosting, ApplicationStatus, Criteria, CVProfile, CVVersion, LatestPostingFit,
+    OfferFitReview, SearchSnapshot, TechnologyNote,
 )
 from .offer_fit import get_offer_fit
 
@@ -178,8 +179,26 @@ def application_list(request):
 
 
 def pending_applications(request):
+    applications = list(Application.objects.filter(status=ApplicationStatus.INTERESTED).order_by("-pk"))
+    keys_by_application = {
+        app.pk: [posting_identity(url) for _, url in app.original_links] for app in applications
+    }
+    keys = {key for group in keys_by_application.values() for key in group}
+    latest = LatestPostingFit.objects.select_related("review").in_bulk(keys)
+    saved_questions = OfferFitReview.objects.in_bulk({
+        app.fit_review["question_id"] for app in applications if app.fit_review.get("question_id")
+    })
+    for app in applications:
+        linked = [latest[key] for key in keys_by_application[app.pk] if key in latest]
+        review = app.fit_review
+        if linked:
+            review = max(linked, key=lambda fit: fit.updated_at).review.review
+        elif review.get("question_id") in saved_questions:
+            review = saved_questions[review["question_id"]].review
+        app.fit_verdict = APPLICATION_VERDICTS.get(review.get("verdict"), "Sin valorar")
+        app.pending_question = review.get("question") if not review.get("clarification") else ""
     return render(request, "offers/application_list.html", {
-        "applications": Application.objects.filter(status=ApplicationStatus.INTERESTED).order_by("-pk"),
+        "applications": applications,
         "pending": True,
     })
 

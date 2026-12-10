@@ -2,13 +2,14 @@ import hashlib
 import json
 
 from django.conf import settings
+from django.db import transaction
 
 from .cv_ai import (
     APPLICATION_VERDICTS, FIT_INSTRUCTIONS, CVGenerationError, _object_schema,
     candidate_evidence, request_cv_response,
 )
 from .matching import posting_identity
-from .models import OfferFitReview
+from .models import LatestPostingFit, OfferFitReview
 from .role_context import mentioned, vacancy_context
 
 
@@ -156,6 +157,10 @@ def get_offer_fit(profile, match, *, generate=False, answer=None, question_id=No
             raise CVGenerationError("Responde a la pregunta con entre 1 y 2000 caracteres.")
         add_fit_answer(payload, cached.review, answer)
     elif cached or not generate:
+        if cached and generate:
+            LatestPostingFit.objects.update_or_create(
+                posting_key=posting_identity(match["offer"]["url"]), defaults={"review": cached},
+            )
         return cached.review if cached else None
     if not settings.OPENAI_API_KEY:
         raise CVGenerationError("Configura OPENAI_API_KEY en el servidor para valorar el encaje.")
@@ -165,7 +170,7 @@ def get_offer_fit(profile, match, *, generate=False, answer=None, question_id=No
         review["question_id"] = fingerprint
     else:
         review.pop("question", None)
-    return save_fit_review(fingerprint, cached, review, answer)
+    return save_fit_review(fingerprint, cached, review, answer, posting_identity(match["offer"]["url"]))
 
 
 MAX_RATIONALE_WORDS = 45
@@ -240,7 +245,8 @@ def request_fit_review(payload):
     return review
 
 
-def save_fit_review(fingerprint, cached, review, answer):
+@transaction.atomic
+def save_fit_review(fingerprint, cached, review, answer, posting_key):
     if answer is not None:
         review["clarification"] = {
             "question": cached.review["question"], "answer": answer.strip(),
@@ -252,4 +258,5 @@ def save_fit_review(fingerprint, cached, review, answer):
         cached.refresh_from_db()
     else:
         cached, _ = OfferFitReview.objects.get_or_create(pk=fingerprint, defaults={"review": review})
+    LatestPostingFit.objects.update_or_create(posting_key=posting_key, defaults={"review": cached})
     return cached.review
