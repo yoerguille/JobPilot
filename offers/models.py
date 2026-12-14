@@ -1,5 +1,40 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+
+
+class JobBoard(models.Model):
+    class Source(models.TextChoices):
+        GREENHOUSE = "Greenhouse"
+        LEVER = "Lever"
+        ASHBY = "Ashby"
+
+    company = models.CharField("Empresa", max_length=150)
+    source = models.CharField("Fuente", max_length=20, choices=Source.choices)
+    token = models.SlugField(
+        "Identificador de la bolsa", max_length=150,
+        help_text="El nombre de la bolsa en la URL pública. Por ejemplo, n8n en jobs.ashbyhq.com/n8n.",
+    )
+    region = models.CharField(
+        "Servidor de Lever", max_length=6, choices=[("global", "Global"), ("eu", "Europa")],
+        default="global", help_text="Elige Europa solo para bolsas de jobs.eu.lever.co.",
+    )
+    enabled = models.BooleanField("Activa", default=True)
+
+    class Meta:
+        ordering = ["source", "company"]
+        verbose_name = "bolsa de empleo"
+        verbose_name_plural = "bolsas de empleo"
+        constraints = [
+            models.UniqueConstraint(fields=["source", "token", "region"], name="unique_source_board"),
+        ]
+
+    def clean(self):
+        if self.source != self.Source.LEVER and self.region == "eu":
+            raise ValidationError({"region": "El servidor europeo solo se aplica a Lever."})
+
+    def __str__(self):
+        return f"{self.company} · {self.source}"
 
 
 class Criteria(models.Model):

@@ -1,6 +1,6 @@
 # JobPilot
 
-A local app for finding backend jobs on Greenhouse and Lever and opening the original postings. The job-search MVP is complete. It saves search criteria in SQLite, flags new matches, and groups clear duplicates while keeping their source links.
+A local app for finding backend jobs on Greenhouse, Lever and Ashby and opening the original postings. The job-search MVP is complete. It saves search criteria in SQLite, flags new matches, and groups clear duplicates while keeping their source links.
 
 ## Roadmap
 
@@ -27,9 +27,10 @@ Open [JobPilot](http://127.0.0.1:8000/). **Save criteria** (`Guardar criterios`)
 - The default search covers Spain and all work arrangements, using the terms backend, junior, Python, API, and integrations. You can change the location, work arrangement, and comma-separated search terms.
 - One whole-term match in the title or description is enough to pass the text filter. Postings with senior titles are excluded from every search. Results prioritize confirmed locations, relevant technical and title matches, junior titles, and clearly stated experience around two or three years. The result explains the matching terms and any ranking signals used.
 - For Spain, the app recognizes the country and a set of common cities and regions. Remote listings with broad locations such as “Remote” or “EMEA” are marked as pending confirmation. Selecting a specific work arrangement includes only postings where the app recognizes that arrangement. The app uses structured source data when available and falls back to free text, so coverage depends on the information each posting provides.
-- Edit `GREENHOUSE_BOARDS` in `jobpilot/settings.py` to change the set of companies. Each key is the public board identifier and each value is the name to display. The initial selection is Typeform, Grafana Labs, and Elastic. [Greenhouse Job Board API documentation](https://docs.greenhouse.io/job-board.html)
-- Edit `LEVER_BOARDS` in the same file to configure Lever. Each key is the public site identifier, and each value contains the company name and API region (`global` or `eu`). The initial boards are Lodgify (global) and Prima (EU). [Lever Postings API documentation](https://github.com/lever/postings-api)
-- Both sources use the same search criteria. Results sharing a canonical posting URL or a company and vacancy reference are grouped. Without a shared reference, postings from different sources must match on company, title, location, and known work arrangement and have closely matching descriptions (at least 30 words each and 97% word-sequence similarity). Conflicting references keep distinct URLs separate. Each group retains the original links and their sources.
+- Open **Administración → Gestionar bolsas de empleo** with staff permissions to add or edit a company, source and public board identifier, or toggle active boards. Changes apply on the next search. Migration 0019 imports the original Greenhouse and Lever settings once and adds seven boards. The standard catalog starts with twelve companies.
+- [Greenhouse](https://developers.greenhouse.io/job-board.html) uses the board token. [Lever](https://github.com/lever/postings-api) uses the site identifier and the European server for `jobs.eu.lever.co`, global otherwise. [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) uses the board name from `jobs.ashbyhq.com/{name}`. Only listed Ashby postings are shown.
+- **Cobertura de la última búsqueda** shows successful boards, postings received and matching groups per source. A shared vacancy counts once per contributing source and once in the combined results.
+- All sources use the same search criteria. Results sharing a canonical posting URL or a company and vacancy reference are grouped. Without a shared reference, postings from different sources must match on company, title, location, and known work arrangement and have closely matching descriptions (at least 30 words each and 97% word-sequence similarity). Conflicting references keep distinct URLs separate. Each group retains the original links and their sources.
 - Each board request uses a five-second network timeout by default. If a board fails, the app identifies its source and company and shows any matches from successful boards.
 
 ## New and previous results

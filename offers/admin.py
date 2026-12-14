@@ -1,6 +1,14 @@
 from django.contrib import admin
 
-from .models import LearningResearch, TechnologyNote, TechnologyTask
+from .models import JobBoard, LearningResearch, TechnologyNote, TechnologyTask
+
+
+@admin.register(JobBoard)
+class JobBoardAdmin(admin.ModelAdmin):
+    list_display = ("company", "source", "token", "region", "enabled")
+    list_editable = ("enabled",)
+    list_filter = ("source", "enabled")
+    search_fields = ("company", "token")
 
 
 @admin.register(TechnologyNote)

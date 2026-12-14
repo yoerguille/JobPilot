@@ -9,7 +9,7 @@ from .models import SearchSnapshot, SeenPosting
 
 
 @transaction.atomic
-def save_search(criteria, matches, failures, consulted):
+def save_search(criteria, matches, failures, consulted, source_stats):
     observed_at = timezone.now()
     search_id = uuid4()
     grouped_keys = [
@@ -47,6 +47,7 @@ def save_search(criteria, matches, failures, consulted):
         "matches": results,
         "failures": failures,
         "consulted": consulted,
+        "source_stats": source_stats,
     })
     SearchSnapshot.objects.bulk_create(
         [snapshot], update_conflicts=True, update_fields=["data"], unique_fields=["id"],

@@ -20,6 +20,8 @@
           <a href="{% url 'technology_dashboard' %}" class="font-semibold underline underline-offset-4">
             {% if pending_technology_count %}<sup aria-label="{{ pending_technology_count }} tecnologías pendientes">🔔 {{ pending_technology_count }}</sup>{% endif %}Administración
           </a>
+        {% elif user.is_staff and perms.offers.view_jobboard %}
+          <a href="{% url 'admin:offers_jobboard_changelist' %}" class="font-semibold underline underline-offset-4">Bolsas de empleo</a>
         {% endif %}
         {% if user.is_authenticated %}
           <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="font-semibold underline">Cerrar sesión</button></form>
@@ -27,7 +29,14 @@
           <a href="{% url 'login' %}" class="font-semibold underline">Iniciar sesión</a>
         {% endif %}
       </nav>
-      {% for source, companies in source_companies.items %}<p class="mt-1 text-sm text-emerald-800">{{ source }} · {{ companies|join:", " }}</p>{% endfor %}
+      {% if source_companies %}
+        <details class="mt-2 text-sm text-emerald-800">
+          <summary class="cursor-pointer">Empresas activas para la próxima búsqueda</summary>
+          {% for source, companies in source_companies.items %}<p class="mt-1">{{ source }} · {{ companies|join:", " }}</p>{% endfor %}
+        </details>
+      {% else %}
+        <p>Activa al menos una bolsa de empleo en Administración para buscar ofertas.</p>
+      {% endif %}
     </header>
     <section class="mt-6" aria-labelledby="criteria-heading">
       <h2 id="criteria-heading" class="mb-3 text-xl font-semibold">Criterios de búsqueda</h2>
@@ -55,6 +64,15 @@
     {% if searched %}
       <section class="mt-6 space-y-3" aria-labelledby="results-heading">
         <h2 id="results-heading" class="text-xl font-semibold">Resultados{% if consulted %} ({{ total_count }}){% endif %}</h2>
+        {% if source_stats %}
+          <details class="text-sm">
+            <summary class="cursor-pointer font-semibold">Cobertura de la última búsqueda</summary>
+            {% for source, stats in source_stats.items %}
+              <p class="mt-1"><strong>{{ source }}</strong> · Bolsas consultadas {{ stats.succeeded }}/{{ stats.boards }} · Ofertas recibidas {{ stats.offers }} · Coincidencias {{ stats.matches }}</p>
+            {% endfor %}
+            <p class="mt-1">Las ofertas compartidas cuentan en cada fuente y una sola vez en el total.</p>
+          </details>
+        {% endif %}
         {% if total_count %}
           <nav class="flex flex-wrap gap-4 text-sm font-semibold text-emerald-800" aria-label="Filtrar resultados por novedad">
             <a href="?resultados=todas" class="underline underline-offset-4" {% if result_filter == "todas" %}aria-current="page"{% endif %}>Todas ({{ total_count }})</a>
@@ -116,8 +134,6 @@
           {% endif %}
         {% elif consulted %}
           <p>Ninguna oferta de las empresas consultadas coincide con estos criterios. Prueba con otros términos o una modalidad más amplia.</p>
-        {% elif not failures %}
-          <p>Configura al menos una bolsa para buscar.</p>
         {% endif %}
       </section>
     {% endif %}
