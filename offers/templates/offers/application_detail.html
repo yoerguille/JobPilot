@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JobPilot · {{ application.title }}</title>
   <script src="{% static 'offers/theme.js' %}"></script>
+  <script defer src="{% static 'offers/assistant.js' %}"></script>
   <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
 </head>
 <body class="min-h-screen bg-emerald-50 font-sans text-emerald-950">
@@ -37,13 +38,21 @@
       </ul>
       {% if pending %}{% include "offers/pending_fit_button.html" %}{% endif %}
     </article>
-    {% if application.fit_verdict %}
+    {% if application.latest_review %}
     <section class="mt-6 space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="fit-heading">
-      <h2 id="fit-heading" class="text-lg font-semibold">Encaje al guardar la oferta</h2>
-      {% include "offers/fit_clarification.html" with review=application.fit_review %}
+      <h2 id="fit-heading" class="text-lg font-semibold">{% if application.latest_review == application.fit_review %}Encaje al guardar la oferta{% else %}Última valoración de encaje{% endif %}</h2>
+      {% include "offers/fit_clarification.html" with review=application.latest_review %}
       <p><strong>{{ application.fit_verdict }}</strong></p>
-      <p>{{ application.fit_review.rationale }}</p>
-      {% if application.fit_review.context_warning %}<p>{{ application.fit_review.context_warning }}</p>{% endif %}
+      <p>{{ application.latest_review.rationale }}</p>
+      {% if application.latest_review.context_warning %}<p>{{ application.latest_review.context_warning }}</p>{% endif %}
+      {% if application.saved_verdict and application.latest_review != application.fit_review %}
+        <details>
+          <summary class="cursor-pointer font-semibold">Encaje al guardar la oferta</summary>
+          <p>{{ application.saved_verdict }} · {{ application.fit_review.rationale }}</p>
+          {% if application.fit_review.context_warning %}<p>{{ application.fit_review.context_warning }}</p>{% endif %}
+        </details>
+      {% endif %}
+      {% if application.assistant %}{% include "offers/assistant.html" with assistant=application.assistant %}{% endif %}
     </section>
     {% endif %}
     {% if pending %}

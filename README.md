@@ -50,6 +50,12 @@ Use **All** (`Todas`), **New** (`Nuevas`), or **Previous** (`Anteriores`) to fil
 
 Experience labels distinguish explicit years and ranges, missing years, and ambiguous statements. A posting with conflicting or unclear numbers is flagged for confirmation. The labels reflect the wording recognized in the posting.
 
+## Ask about a reviewed posting
+
+After **Ver encaje**, use **Pregunta sobre esta oferta** under the verdict on the fit page or saved application detail. Type a question of up to 2,000 characters, or select a shortcut for terms, technologies, skill gaps or interview preparation. Follow-up questions work across these views. Chat does not change the fit verdict, answer a pending clarification, edit the CV or submit an application.
+
+Migration 0021 stores successful question and answer pairs in SQLite per signed-in user and canonical posting. Links grouped into one saved application share history. Opening the conversation makes no AI request. Each question sends the posting text, professional profile evidence, relevant local technical notes, fit review, clarification if available and up to eight recent exchanges to OpenAI. Structured contact fields are excluded. The assistant does not perform web searches. It is instructed to distinguish advertised conditions from inferences and flag missing information.
+
 ## Record an application
 
 Select **I'm interested** (`Me interesa`) on a search result to save it under **Pending applications** (`Pendientes de aplicar`). Open the offer there to see its saved summary, original links, and CV editor. Future results with a known posting link open the same record.

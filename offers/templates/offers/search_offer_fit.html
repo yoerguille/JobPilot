@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JobPilot · Encaje con la oferta</title>
   <script src="{% static 'offers/theme.js' %}"></script>
+  <script defer src="{% static 'offers/assistant.js' %}"></script>
   <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
 </head>
 <body class="min-h-screen bg-emerald-50 font-sans text-emerald-950">
@@ -42,6 +43,7 @@
           </form>
         {% endif %}
       </section>
+      {% if assistant %}{% include "offers/assistant.html" %}{% endif %}
       {% if application_ids %}
         {% for application_id in application_ids %}
           <a href="{% url 'application_detail' application_id %}" class="underline underline-offset-4">Ver candidatura{% if application_ids|length > 1 %} {{ forloop.counter }}{% endif %}</a>
