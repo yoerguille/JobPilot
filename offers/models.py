@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
@@ -74,6 +75,17 @@ class LatestPostingFit(models.Model):
     posting_key = models.CharField(max_length=64, primary_key=True)
     review = models.ForeignKey(OfferFitReview, on_delete=models.CASCADE)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class OfferExchange(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    posting_key = models.CharField(max_length=64)
+    question = models.TextField()
+    answer = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "posting_key", "id"], name="offer_chat_history")]
 
 
 class ApplicationStatus(models.TextChoices):

@@ -12,6 +12,7 @@ from .applications import (
     ConflictingApplications, application_links, change_application_status, mark_application_submitted,
     record_application, saved_match,
 )
+from .assistant import assistant_panel
 from .connectors import ashby, greenhouse, jobicy, lever, remotive, tecnoempleo
 from .connectors.common import BoardError
 from .cv import get_or_create_cv_version
@@ -176,12 +177,26 @@ def application_offer_fit(request, pk):
                               reverse("pending_applications"), pending=True)
 
 
+def assistant_response(request, panel, page_url):
+    if not panel:
+        return HttpResponse("Vuelve a abrir el encaje de esta oferta antes de preguntar.", status=409)
+    if request.headers.get("X-JobPilot-Panel") == "assistant":
+        return render(request, "offers/assistant.html", {"assistant": panel})
+    if panel["sent"]:
+        return redirect(page_url + "#asistente")
+    # A regular form submission with errors renders the whole page.
+    return None
+
+
 def offer_fit_response(request, match, fit_url, back_url, *, pending=False):
     profile = CVProfile.objects.filter(pk=1).first()
+    asking = request.POST.get("action") == "ask_assistant"
     error = ""
     review = None
     try:
-        if request.method == "POST" and "answer" in request.POST:
+        if asking:
+            review = get_offer_fit(profile, match)
+        elif request.method == "POST" and "answer" in request.POST:
             review = get_offer_fit(profile, match)
             review = get_offer_fit(profile, match, answer=request.POST["answer"],
                                    question_id=request.POST.get("question_id"))
@@ -189,14 +204,20 @@ def offer_fit_response(request, match, fit_url, back_url, *, pending=False):
             review = get_offer_fit(profile, match, generate=request.method == "POST")
     except CVGenerationError as exc:
         error = str(exc)
-    if review and not error and request.method == "POST":
+    if review and not error and request.method == "POST" and not asking:
         return redirect(fit_url)
 
+    assistant = assistant_panel(request, match, review)
+    if asking:
+        response = assistant_response(request, assistant, fit_url)
+        if response is not None:
+            return response
     keys = {posting_identity(url) for _, url in application_links(match)}
     return render(request, "offers/search_offer_fit.html", {
         "match": match,
         "posting": posting_identity(match["offer"]["url"]),
         "review": review,
+        "assistant": assistant,
         "verdict": APPLICATION_VERDICTS[review["verdict"]] if review else "",
         "error": error,
         "back_url": back_url,
@@ -238,8 +259,7 @@ def application_list(request):
     })
 
 
-def pending_applications(request):
-    applications = list(Application.objects.filter(status=ApplicationStatus.INTERESTED).order_by("-pk"))
+def attach_latest_reviews(applications):
     keys_by_application = {
         app.pk: [posting_identity(url) for _, url in app.original_links] for app in applications
     }
@@ -255,8 +275,14 @@ def pending_applications(request):
             review = max(linked, key=lambda fit: fit.updated_at).review.review
         elif review.get("question_id") in saved_questions:
             review = saved_questions[review["question_id"]].review
+        app.latest_review = review
         app.fit_verdict = APPLICATION_VERDICTS.get(review.get("verdict"), "Sin valorar")
         app.pending_question = review.get("question") if not review.get("clarification") else ""
+
+
+def pending_applications(request):
+    applications = list(Application.objects.filter(status=ApplicationStatus.INTERESTED).order_by("-pk"))
+    attach_latest_reviews(applications)
     return render(request, "offers/application_list.html", {
         "applications": applications,
         "pending": True,
@@ -265,9 +291,16 @@ def pending_applications(request):
 
 def application_detail(request, pk):
     application = get_object_or_404(Application, pk=pk)
-    application.fit_verdict = APPLICATION_VERDICTS.get(application.fit_review.get("verdict"), "")
+    attach_latest_reviews([application])
+    application.saved_verdict = APPLICATION_VERDICTS.get(application.fit_review.get("verdict"), "")
+    application.assistant = assistant_panel(request, saved_match(application), application.latest_review)
     post_data = request.POST if request.method == "POST" else None
     action = post_data.get("action") if post_data is not None else None
+    if action == "ask_assistant":
+        response = assistant_response(request, application.assistant, reverse("application_detail", args=[pk]))
+        if response is not None:
+            return response
+        post_data = None
     if application.status == ApplicationStatus.INTERESTED:
         return pending_application_detail(request, application, post_data, action)
 
