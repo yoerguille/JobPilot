@@ -11,12 +11,12 @@
   <main class="mx-auto max-w-4xl px-5 py-10">
     {% include "offers/theme_toggle.html" %}
     <nav aria-label="Navegación">
-      <a href="{{ search_url }}" class="underline underline-offset-4">Volver a la búsqueda</a>
+      <a href="{{ back_url }}" class="underline underline-offset-4">{% if pending %}Volver a pendientes de aplicar{% else %}Volver a la búsqueda{% endif %}</a>
     </nav>
     <article class="mt-6 space-y-3 rounded-xl border border-emerald-200 bg-white p-5">
       <h1 class="text-xl font-semibold">{{ match.offer.title }}</h1>
       <p>{{ match.offer.company }} · {{ match.offer.location|default:"Ubicación sin indicar" }}</p>
-      <a href="{{ match.offer.url }}" target="_blank" rel="noopener" class="underline underline-offset-4">Ver anuncio original<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
+      <a href="{{ match.offer.url }}" target="_blank" rel="noopener" class="underline underline-offset-4">Ver anuncio original en {{ match.offer.source }}<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
       <section class="mt-6 space-y-3" aria-labelledby="fit-heading">
         <h2 id="fit-heading" class="text-lg font-semibold">Encaje con tu perfil</h2>
         {% if error %}<p role="alert">{{ error }}</p>{% endif %}

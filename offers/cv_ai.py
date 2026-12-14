@@ -144,6 +144,14 @@ class CVGenerationError(Exception):
     pass
 
 
+def model_options():
+    model = settings.OPENAI_CV_MODEL
+    options = {"model": model}
+    if model == "gpt-6.1-terra" or model.startswith("gpt-6.1-terra-"):
+        options["reasoning"] = {"effort": "low"}
+    return options
+
+
 class CVGenerationForm(forms.Form):
     language = forms.ChoiceField(
         label="Idioma para generar el CV",
@@ -249,7 +257,7 @@ def generate_cv_text(profile, application, language, *, clarification=None):
     enrich_learning(vacancy["title"], vacancy["description"])
     vacancy_references = indexed_excerpts(vacancy)
     payload = {
-        "model": settings.OPENAI_CV_MODEL,
+        **model_options(),
         "store": False,
         "max_output_tokens": 9000,
         "instructions": INSTRUCTIONS,
@@ -269,8 +277,6 @@ def generate_cv_text(profile, application, language, *, clarification=None):
             "schema": _cv_schema(candidate, vacancy_references),
         }},
     }
-    if settings.OPENAI_CV_MODEL == "gpt-5-mini" or settings.OPENAI_CV_MODEL.startswith("gpt-5-mini-"):
-        payload["reasoning"] = {"effort": "low"}
     try:
         result = request_cv_response(payload)
         draft, review = validate_adaptation(result, candidate, vacancy_references, language, bool(clarification))
@@ -278,6 +284,27 @@ def generate_cv_text(profile, application, language, *, clarification=None):
         return verify_cv_claims(draft, review, payload.get("reasoning"))
     except (AttributeError, KeyError, TypeError, ValueError) as error:
         raise CVGenerationError("OpenAI no devolvió un borrador completo y válido. Inténtalo de nuevo.") from error
+
+
+def api_error_message(error, model):
+    # Never expose the provider's raw error text, which can include request data.
+    try:
+        code = json.loads(error.read(16384))["error"]["code"]
+    except (OSError, ValueError, TypeError, KeyError):
+        code = None
+    if code == "model_not_found":
+        return (
+            f"El modelo {model} no está disponible para esta clave. "
+            "Revisa JOBPILOT_OPENAI_MODEL y reinicia Django."
+        )
+    messages = {
+        401: "OpenAI rechazó la clave de API. Revisa la configuración del servidor.",
+        403: "OpenAI denegó el acceso. Revisa los permisos del proyecto y del modelo.",
+        429: "OpenAI ha limitado las solicitudes. Revisa la cuota o inténtalo de nuevo más tarde.",
+    }
+    if error.code >= 500:
+        return f"OpenAI tiene un problema temporal (HTTP {error.code}). Inténtalo de nuevo más tarde."
+    return messages.get(error.code, f"OpenAI rechazó la solicitud (HTTP {error.code}). Revisa la configuración.")
 
 
 def request_cv_response(payload, *, include_sources=False):
@@ -289,11 +316,7 @@ def request_cv_response(payload, *, include_sources=False):
         with urlopen(request, timeout=60) as response:
             result = json.load(response)
     except HTTPError as error:
-        messages = {
-            401: "OpenAI rechazó la clave de API. Revisa la configuración del servidor.",
-            429: "OpenAI ha limitado las solicitudes. Revisa la cuota o inténtalo de nuevo más tarde.",
-        }
-        raise CVGenerationError(messages.get(error.code, "OpenAI no pudo generar el borrador. Inténtalo de nuevo.")) from error
+        raise CVGenerationError(api_error_message(error, payload["model"])) from error
     except (URLError, TimeoutError, OSError) as error:
         raise CVGenerationError("No se pudo conectar con OpenAI. Inténtalo de nuevo.") from error
     except (ValueError, UnicodeError) as error:
@@ -321,7 +344,7 @@ def request_cv_response(payload, *, include_sources=False):
             return parsed, sources
         return parsed
     except (AttributeError, KeyError, TypeError, ValueError) as error:
-        raise CVGenerationError("OpenAI no devolvió un borrador completo y válido. Inténtalo de nuevo.") from error
+        raise CVGenerationError("OpenAI no devolvió una respuesta completa y válida. Inténtalo de nuevo.") from error
 
 
 def verify_cv_claims(draft, review, reasoning):

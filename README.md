@@ -1,13 +1,13 @@
 # JobPilot
 
-A local app for finding backend jobs on Greenhouse, Lever and Ashby and opening the original postings. The job-search MVP is complete. It saves search criteria in SQLite, flags new matches, and groups clear duplicates while keeping their source links.
+A local app for finding backend jobs on Greenhouse, Lever, Ashby, Jobicy, Remotive and Tecnoempleo. It saves search criteria in SQLite, flags new matches, and groups clear duplicates while keeping their source links. You can also add a posting from another site by pasting its URL and text.
 
 ## Roadmap
 
 1. **CV tailoring and generation.** The base profile, template preview, offer-specific drafts, saved versions, PDF export, and sent CV links on applications are available.
 2. **Hiring news.** Add a separate view for technology hiring announcements in Spain. Show the headline, date, source, short excerpt, and link to the original article. Mark new items and use a thumbnail when the source provides one for that use. Evaluate [Xataka's RSS](https://www.xataka.com/xataka/suscribete-a-xataka) and [RTVE's Economy RSS](https://www.rtve.es/rss/) first. [RTVE's employment portal](https://www.rtve.es/aqui-hay-trabajo/), [NoticiasTrabajo](https://www.noticiastrabajo.es/), and [Europa Press Economía](https://www.europapress.es/economia/) are candidates pending verification of a suitable feed or API. Link to the original company announcement when available.
 
-The InfoJobs integration is on hold while its developer portal is closed to new application registrations. Adzuna is a candidate for a search trial to assess Spanish coverage and the detail its API returns. Automated application submission remains outside the current roadmap.
+Automated searches on [InfoJobs](https://developer.infojobs.net/) and [Adzuna](https://developer.adzuna.com/overview) are pending developer credentials and a coverage trial. Both sites can be used through manual import. Automated application submission remains outside the current roadmap.
 
 ## Run locally
 
@@ -29,9 +29,18 @@ Open [JobPilot](http://127.0.0.1:8000/). **Save criteria** (`Guardar criterios`)
 - For Spain, the app recognizes the country and a set of common cities and regions. Remote listings with broad locations such as “Remote” or “EMEA” are marked as pending confirmation. Selecting a specific work arrangement includes only postings where the app recognizes that arrangement. The app uses structured source data when available and falls back to free text, so coverage depends on the information each posting provides.
 - Open **Administración → Gestionar bolsas de empleo** with staff permissions to add or edit a company, source and public board identifier, or toggle active boards. Changes apply on the next search. Migration 0019 imports the original Greenhouse and Lever settings once and adds seven boards. The standard catalog starts with twelve companies.
 - [Greenhouse](https://developers.greenhouse.io/job-board.html) uses the board token. [Lever](https://github.com/lever/postings-api) uses the site identifier and the European server for `jobs.eu.lever.co`, global otherwise. [Ashby](https://developers.ashbyhq.com/docs/public-job-posting-api) uses the board name from `jobs.ashbyhq.com/{name}`. Only listed Ashby postings are shown.
+- Migration 0020 adds three enabled public feeds to the same catalog. Each portal has a single board with token `public` and a coverage label. The employer comes from each posting. No API credentials are required.
+- [Jobicy](https://jobicy.com/jobs-rss-feed) supplies its Spain remote feed, with up to ten pages of 100 postings per search. [Remotive](https://remotive.com/remote-jobs/api) provides a public remote feed delayed by 24 hours. [Tecnoempleo](https://www.tecnoempleo.com/ofertas-empleo-rss.php) provides the latest postings via its [general RSS feed](https://www.tecnoempleo.com/alertas-empleo-rss.php). Feed coverage is limited to the listings the source returns. The location filter is applied locally and cannot expand a feed's coverage.
+- Successful feeds are cached before filtering for 15 minutes for Jobicy and Tecnoempleo and six hours for Remotive. The local process keeps this cache in memory. Restarting it clears the cache.
 - **Cobertura de la última búsqueda** shows successful boards, postings received and matching groups per source. A shared vacancy counts once per contributing source and once in the combined results.
 - All sources use the same search criteria. Results sharing a canonical posting URL or a company and vacancy reference are grouped. Without a shared reference, postings from different sources must match on company, title, location, and known work arrangement and have closely matching descriptions (at least 30 words each and 97% word-sequence similarity). Conflicting references keep distinct URLs separate. Each group retains the original links and their sources.
-- Each board request uses a five-second network timeout by default. If a board fails, the app identifies its source and company and shows any matches from successful boards.
+- Company board requests use a five-second timeout and public feeds use ten seconds per request. If a board fails, the app identifies the source and shows matches from successful boards.
+
+## Import a posting
+
+Select **Añadir oferta** from search or pending applications. Paste the original HTTP(S) URL and full posting text. JobPilot stores the link without fetching it. Fill in the job title and employer, plus the location and work arrangement when available. **Completar datos con IA** optionally sends only the pasted text to OpenAI to suggest missing fields for review. Manual entry works without an API key.
+
+**Guardar en pendientes** saves the posting regardless of current search filters. An existing canonical URL links back to the saved application and preserves its status and content. Importing leaves search history and the current results intact. Use **Ver encaje** in pending applications to assess the saved text and answer questions after subsequent searches. The application detail also supports CV tailoring.
 
 ## New and previous results
 
@@ -61,7 +70,7 @@ After saving, select **Preview CV** (`Ver vista previa del CV`) to see a single-
 
 Use **Tailor CV** (`Adaptar CV`) in a pending application. Review the suggested entries, edit the summary, and use **Update preview** (`Actualizar vista previa`) to review the result. **Save CV** (`Guardar CV`) stores the content and PDF and links the prepared version to the application automatically.
 
-To enable AI drafting, copy `.env.example` to `.env` in the project root, or open the existing `.env` file. Fill in `OPENAI_API_KEY=` with your key and restart Django. Git ignores `.env`. Values already set in the server environment take precedence over the file. The default model is `gpt-5-mini`. Set `JOBPILOT_OPENAI_MODEL` to override it with a Responses API model that supports Structured Outputs.
+To enable AI features, copy `.env.example` to `.env` in the project root, or open the existing `.env` file. Fill in `OPENAI_API_KEY=` with your key and restart Django. Git ignores `.env`. Values already set in the server environment take precedence over the file. Fit reviews, technical research, imports and CV drafting default to `gpt-6.1-terra` with low reasoning effort. To override it, set `JOBPILOT_OPENAI_MODEL` to an available Responses API model with Structured Outputs and web search support. If an old model is unavailable, remove the override or update it and restart Django.
 
 In a pending application, choose Spanish or English and select **Generate AI draft** (`Generar borrador con IA`). JobPilot sends professional profile text, additional notes, and the saved offer description to OpenAI. The structured contact and profile-link fields are added locally when building the preview and PDF.
 

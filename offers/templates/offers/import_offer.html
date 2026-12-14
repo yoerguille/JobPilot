@@ -1,0 +1,41 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobPilot · Añadir oferta</title>
+  <script src="{% static 'offers/theme.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
+</head>
+<body class="min-h-screen bg-emerald-50 font-sans text-emerald-950">
+  <main class="mx-auto max-w-4xl px-5 py-10">
+    {% include "offers/theme_toggle.html" %}
+    <nav class="flex flex-wrap gap-4" aria-label="Navegación">
+      <a href="{% url 'search' %}" class="underline underline-offset-4">Volver a la búsqueda</a>
+      <a href="{% url 'pending_applications' %}" class="underline underline-offset-4">Pendientes de aplicar</a>
+    </nav>
+    <h1 class="mt-6 text-4xl font-bold tracking-tight">Añadir oferta</h1>
+    <p class="mt-2">Pega el enlace y el anuncio completo, incluidos los requisitos. JobPilot conservará el enlace sin abrirlo.</p>
+    <form method="post" class="criteria-form mt-6 space-y-3 rounded-xl border border-emerald-200 bg-white p-5">
+      {% csrf_token %}
+      {% if existing_id %}
+        <p role="status">Ya tienes esta oferta guardada. <a class="font-semibold underline" href="{% url 'application_detail' existing_id %}">Ver candidatura</a></p>
+      {% endif %}
+      <div>{{ form.url.label_tag }}{{ form.url }}{{ form.url.errors }}</div>
+      <div>{{ form.description.label_tag }}{{ form.description }}{{ form.description.errors }}</div>
+      {{ form.non_field_errors }}
+      {% if suggested %}<p role="status">Revisa los datos y completa lo que falte antes de guardar.</p>{% endif %}
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>{{ form.title.label_tag }}{{ form.title }}{{ form.title.errors }}</div>
+        <div>{{ form.company.label_tag }}{{ form.company }}{{ form.company.errors }}</div>
+      </div>
+      <div>{{ form.location.label_tag }}{{ form.location }}{{ form.location.errors }}</div>
+      <p class="text-sm">Puedes rellenar los campos a mano o usar la IA. Si pulsas «Completar datos con IA», se enviará a OpenAI solo el texto de la oferta para rellenar los campos vacíos.</p>
+      <div class="flex flex-wrap gap-3">
+        <button type="submit" name="action" value="save" class="cursor-pointer rounded-md border border-emerald-800 bg-emerald-800 px-4 py-2 font-semibold text-white hover:bg-emerald-900">Guardar en pendientes</button>
+        <button type="submit" name="action" value="detect" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Completar datos con IA</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>
