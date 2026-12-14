@@ -13,7 +13,7 @@ from .connectors.greenhouse import fetch_board
 from .cv_ai import SECTION_TITLES, fit_stars
 from .experience import experience_of
 from .matching import normalize, posting_identity
-from .models import Application, Criteria, CVProfile, CVVersion, SearchSnapshot, SeenPosting, TechnologyNote
+from .models import Application, Criteria, CVProfile, CVVersion, JobBoard, SearchSnapshot, SeenPosting, TechnologyNote
 from .offer import Offer
 
 
@@ -473,10 +473,63 @@ class ApplicationTrackingTests(AuthenticatedTestCase):
         self.assertEqual(event.occurred_at, application.applied_at)
 
 
-@override_settings(GREENHOUSE_BOARDS={"example": "Ejemplo", "unavailable": "Sin conexión"}, LEVER_BOARDS={})
+class JobBoardTests(AuthenticatedTestCase):
+    def test_staff_can_manage_boards_and_disable_search(self):
+        url = reverse("admin:offers_jobboard_add")
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.user.is_staff = self.user.is_superuser = True
+        self.user.save()
+        self.assertContains(self.client.get(reverse("technology_dashboard")), "Gestionar bolsas de empleo")
+        fields = {"company": "Ejemplo", "source": "Ashby", "token": "example", "region": "eu", "enabled": "on"}
+        self.assertContains(self.client.post(url, fields), "El servidor europeo solo se aplica a Lever.")
+        fields["region"] = "global"
+        self.assertEqual(self.client.post(url, fields).status_code, 302)
+        board = JobBoard.objects.get(token="example")
+        self.assertTrue(board.enabled)
+        self.assertEqual(self.client.post(url, fields).status_code, 200)
+        fields.pop("enabled")
+        self.client.post(reverse("admin:offers_jobboard_change", args=[board.pk]), fields)
+        board.refresh_from_db()
+        self.assertFalse(board.enabled)
+        self.assertNotContains(self.client.get(reverse("search")), "Ejemplo")
+
+    def test_ashby_public_postings_and_statistics_survive_catalog_changes(self):
+        JobBoard.objects.all().update(enabled=False)
+        board = JobBoard.objects.create(company="Ejemplo", token="example", source="Ashby")
+        job = {
+            "title": "Python Developer", "jobUrl": "https://jobs.ashbyhq.com/example/1",
+            "location": "Germany", "workplaceType": "Hybrid", "isRemote": True, "isListed": True,
+            "secondaryLocations": [{"location": "Toledo", "address": {"postalAddress": {"addressCountry": "ES"}}}],
+            "descriptionPlain": "Build APIs.",
+        }
+        jobs = [job, dict(job, isListed=False, jobUrl=job["jobUrl"] + "2"),
+                dict(job, title="Senior Python Developer", jobUrl=job["jobUrl"] + "3")]
+        search_url = reverse("search")
+        criteria = {"keywords": "Python", "location": "España", "modality": "hybrid", "action": "search"}
+        with patch("offers.connectors.common.urlopen", return_value=io.BytesIO(json.dumps({"jobs": jobs}).encode())) as fetch:
+            response = self.client.post(search_url, criteria, follow=True)
+            self.assertEqual(fetch.call_args.args[0].full_url, "https://api.ashbyhq.com/posting-api/job-board/example")
+            self.assertEqual(response.context["total_count"], 1)
+            self.assertEqual(response.context["matches"][0]["offer"]["description"], "Build APIs.")
+            self.assertContains(response, "Toledo, Spain")
+            self.assertContains(response, 'href="https://jobs.ashbyhq.com/example/1"')
+            self.assertEqual(response.context["matches"][0]["sources"], ["Ashby"])
+            self.assertContains(response, "Cobertura de la última búsqueda")
+            board.enabled = False
+            board.save()
+            cached = self.client.get(search_url)
+            self.assertEqual(cached.context["source_stats"]["Ashby"],
+                             {"boards": 1, "succeeded": 1, "offers": 2, "matches": 1})
+            self.assertContains(cached, "Activa al menos una bolsa")
+            fetch.assert_called_once()
+
+
 class SearchTests(AuthenticatedTestCase):
     def setUp(self):
         super().setUp()
+        JobBoard.objects.all().delete()
+        JobBoard.objects.create(source="Greenhouse", token="example", company="Ejemplo")
+        JobBoard.objects.create(source="Greenhouse", token="unavailable", company="Sin conexión")
         self.url = reverse("search")
         self.criteria = {"keywords": "Python, API", "location": "España", "modality": "all"}
 
@@ -552,7 +605,6 @@ class SearchTests(AuthenticatedTestCase):
         fetch.assert_not_called()
         self.assertContains(response, "Introduce al menos un término")
 
-@override_settings(GREENHOUSE_BOARDS={"example": "Company A"}, LEVER_BOARDS={"example": ("Company B", "eu")})
 class MultiSourceSearchTests(AuthenticatedTestCase):
     greenhouse_url = "https://boards-api.greenhouse.io/v1/boards/example/jobs?content=true"
     lever_url = "https://api.eu.lever.co/v0/postings/example?mode=json"
@@ -560,6 +612,9 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
 
     def setUp(self):
         super().setUp()
+        JobBoard.objects.all().delete()
+        JobBoard.objects.create(source="Greenhouse", token="example", company="Company A")
+        JobBoard.objects.create(source="Lever", token="example", company="Company B", region="eu")
         self.criteria = {"keywords": "Python", "location": "España", "modality": "remote", "action": "search"}
         self.greenhouse_job = {
             "title": "Python Engineer",
@@ -622,6 +677,8 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
         matches = response.context["matches"]
         self.assertEqual(len(matches), 2)
         self.assertEqual(matches[0]["sources"], ["Greenhouse", "Lever"])
+        self.assertEqual(response.context["source_stats"]["Greenhouse"]["matches"], 1)
+        self.assertEqual(response.context["source_stats"]["Lever"]["matches"], 2)
         self.assertEqual(matches[1]["sources"], ["Lever"])
         self.assertEqual(matches[1]["offer"]["location"], "Milan / Madrid")
         self.assertContains(response, "Greenhouse / Lever")
@@ -910,8 +967,8 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
         profile.save(update_fields=["summary"])
         self.assertEqual(self.client.get(pdf_url).content, pdf)
 
-    @override_settings(LEVER_BOARDS={"example": ("Company A", "eu")})
     def test_cross_source_duplicate_keeps_both_links_and_history(self):
+        JobBoard.objects.filter(source="Lever").update(company="Company A")
         description = (
             "Build Python APIs for our payments platform. Maintain integrations with banking providers "
             "and improve the reliability of transaction processing. Work with the backend team to "

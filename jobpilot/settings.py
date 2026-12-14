@@ -31,6 +31,7 @@ LANGUAGE_CODE = "es"
 TIME_ZONE = "Europe/Madrid"
 USE_TZ = True
 
+# Initial boards imported once by the job board catalog migration.
 GREENHOUSE_BOARDS = {
     "typeform": "Typeform",
     "grafanalabs": "Grafana Labs",
@@ -42,6 +43,7 @@ LEVER_BOARDS = {
     "lodgify": ("Lodgify", "global"),
 }
 LEVER_TIMEOUT = 5
+ASHBY_TIMEOUT = 5
 
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 OPENAI_CV_MODEL = os.environ.get("JOBPILOT_OPENAI_MODEL", "gpt-5-mini")

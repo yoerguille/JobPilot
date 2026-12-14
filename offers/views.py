@@ -1,5 +1,4 @@
 from concurrent.futures import ThreadPoolExecutor
-from functools import partial
 
 from django.conf import settings
 from django.core import signing
@@ -13,7 +12,7 @@ from .applications import (
     ConflictingApplications, application_links, change_application_status, mark_application_submitted,
     record_application,
 )
-from .connectors import greenhouse, lever
+from .connectors import ashby, greenhouse, lever
 from .connectors.common import BoardError
 from .cv import get_or_create_cv_version
 from .cv_ai import APPLICATION_VERDICTS, CVGenerationError, CVGenerationForm, CVTextForm, cv_text_content, generate_cv_text, text_sections
@@ -21,25 +20,29 @@ from .forms import ApplicationStatusForm, CriteriaForm, SentCVVersionForm
 from .history import save_search
 from .matching import find_matches, posting_identity
 from .models import (
-    Application, ApplicationPosting, ApplicationStatus, Criteria, CVProfile, CVVersion, LatestPostingFit,
+    Application, ApplicationPosting, ApplicationStatus, Criteria, CVProfile, CVVersion, JobBoard, LatestPostingFit,
     OfferFitReview, SearchSnapshot, TechnologyNote,
 )
 from .offer_fit import get_offer_fit
 
 
+def fetch_job_board(board):
+    if board.source == JobBoard.Source.GREENHOUSE:
+        return greenhouse.fetch_board(board.token, board.company, settings.GREENHOUSE_TIMEOUT)
+    if board.source == JobBoard.Source.LEVER:
+        return lever.fetch_board(board.token, board.company, board.region, settings.LEVER_TIMEOUT)
+    if board.source == JobBoard.Source.ASHBY:
+        return ashby.fetch_board(board.token, board.company, settings.ASHBY_TIMEOUT)
+    raise BoardError("Fuente desconocida.")
+
+
 def search(request):
     criteria = Criteria.objects.filter(pk=1).first() or Criteria(pk=1)
     form = CriteriaForm(request.POST if request.method == "POST" else None, instance=criteria)
-    boards = [
-        ("Greenhouse", company, partial(greenhouse.fetch_board, token, company, settings.GREENHOUSE_TIMEOUT))
-        for token, company in settings.GREENHOUSE_BOARDS.items()
-    ] + [
-        ("Lever", company, partial(lever.fetch_board, token, company, region, settings.LEVER_TIMEOUT))
-        for token, (company, region) in settings.LEVER_BOARDS.items()
-    ]
+    boards = JobBoard.objects.filter(enabled=True)
     source_companies = {}
-    for source, company, _ in boards:
-        source_companies.setdefault(source, []).append(company)
+    for board in boards:
+        source_companies.setdefault(board.source, []).append(board.company)
     context = {"form": form, "source_companies": source_companies}
 
     if request.user.is_staff and request.user.has_perm("offers.view_technologynote"):
@@ -73,6 +76,7 @@ def search(request):
                 previous_count=len(results) - new_count,
                 failures=snapshot.data["failures"],
                 consulted=snapshot.data["consulted"],
+                source_stats=snapshot.data.get("source_stats", {}),
             )
         return render(request, "offers/search.html", context)
     if not form.is_valid():
@@ -83,15 +87,27 @@ def search(request):
         return redirect("search")
 
     offers, failures = [], []
+    stats = {
+        source: {"boards": len(companies), "succeeded": 0, "offers": 0, "matches": 0}
+        for source, companies in source_companies.items()
+    }
     with ThreadPoolExecutor(max_workers=5) as executor:
-        requests = [(source, company, executor.submit(fetch)) for source, company, fetch in boards]
-        for source, company, result in requests:
+        requests = [(board, executor.submit(fetch_job_board, board)) for board in boards]
+        for board, result in requests:
             try:
-                offers.extend(result.result())
+                postings = result.result()
             except BoardError as error:
-                failures.append((source, company, str(error)))
+                failures.append((board.source, board.company, str(error)))
+                continue
+            offers.extend(postings)
+            stats[board.source]["succeeded"] += 1
+            stats[board.source]["offers"] += len(postings)
 
-    save_search(criteria, find_matches(offers, criteria), failures, len(boards) - len(failures))
+    matches = find_matches(offers, criteria)
+    for match in matches:
+        for source in match.sources:
+            stats[source]["matches"] += 1
+    save_search(criteria, matches, failures, len(boards) - len(failures), stats)
     return redirect("search")
 
 

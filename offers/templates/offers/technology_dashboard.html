@@ -21,6 +21,9 @@
     </form>
   {% else %}
     <h1 class="text-4xl font-bold">Administración</h1>
+    {% if perms.offers.view_jobboard %}
+      <a href="{% url 'admin:offers_jobboard_changelist' %}" class="underline">Gestionar bolsas de empleo</a>
+    {% endif %}
     {% if perms.offers.view_learningresearch %}
       <a href="{% url 'admin:offers_learningresearch_changelist' %}" class="underline">Consultas automáticas y fichas por completar</a>
     {% endif %}
