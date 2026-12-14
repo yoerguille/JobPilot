@@ -10,14 +10,15 @@ from django.views.decorators.http import require_POST, require_http_methods
 
 from .applications import (
     ConflictingApplications, application_links, change_application_status, mark_application_submitted,
-    record_application,
+    record_application, saved_match,
 )
-from .connectors import ashby, greenhouse, lever
+from .connectors import ashby, greenhouse, jobicy, lever, remotive, tecnoempleo
 from .connectors.common import BoardError
 from .cv import get_or_create_cv_version
 from .cv_ai import APPLICATION_VERDICTS, CVGenerationError, CVGenerationForm, CVTextForm, cv_text_content, generate_cv_text, text_sections
 from .forms import ApplicationStatusForm, CriteriaForm, SentCVVersionForm
 from .history import save_search
+from .manual_import import ImportOfferForm
 from .matching import find_matches, posting_identity
 from .models import (
     Application, ApplicationPosting, ApplicationStatus, Criteria, CVProfile, CVVersion, JobBoard, LatestPostingFit,
@@ -33,6 +34,13 @@ def fetch_job_board(board):
         return lever.fetch_board(board.token, board.company, board.region, settings.LEVER_TIMEOUT)
     if board.source == JobBoard.Source.ASHBY:
         return ashby.fetch_board(board.token, board.company, settings.ASHBY_TIMEOUT)
+    portals = {
+        JobBoard.Source.JOBICY: jobicy,
+        JobBoard.Source.REMOTIVE: remotive,
+        JobBoard.Source.TECNOEMPLEO: tecnoempleo,
+    }
+    if board.source in portals:
+        return portals[board.source].fetch_board(settings.PORTAL_TIMEOUT)
     raise BoardError("Fuente desconocida.")
 
 
@@ -130,11 +138,46 @@ def search_match(posting):
 
 
 @require_http_methods(["GET", "POST"])
+def import_offer(request):
+    form = ImportOfferForm(request.POST if request.method == "POST" else None)
+    context = {}
+    if form.is_valid():
+        existing = ApplicationPosting.objects.filter(pk=posting_identity(form.cleaned_data["url"])).first()
+        if existing:
+            context["existing_id"] = existing.application_id
+        elif request.POST.get("action") == "detect":
+            try:
+                form = ImportOfferForm(initial=form.suggested_fields())
+                context["suggested"] = True
+            except CVGenerationError as error:
+                form.add_error(None, str(error))
+        else:
+            application = record_application(form.as_match(), interested=True)
+            return redirect("application_detail", pk=application.pk)
+    return render(request, "offers/import_offer.html", {**context, "form": form})
+
+
+@require_http_methods(["GET", "POST"])
 def search_offer_fit(request, posting):
     match = search_match(posting)
-    profile = CVProfile.objects.filter(pk=1).first()
     result_filter = request.GET.get("resultados", "")
     query = {"resultados": result_filter} if result_filter in {"nuevas", "anteriores"} else None
+    return offer_fit_response(request, match, reverse("search_offer_fit", args=[posting], query=query),
+                              reverse("search", query=query))
+
+
+@require_http_methods(["GET", "POST"])
+def application_offer_fit(request, pk):
+    application = get_object_or_404(Application, pk=pk, status=ApplicationStatus.INTERESTED)
+    match = saved_match(application)
+    if not match:
+        raise Http404("No hay una oferta guardada para esta candidatura.")
+    return offer_fit_response(request, match, reverse("application_offer_fit", args=[pk]),
+                              reverse("pending_applications"), pending=True)
+
+
+def offer_fit_response(request, match, fit_url, back_url, *, pending=False):
+    profile = CVProfile.objects.filter(pk=1).first()
     error = ""
     review = None
     try:
@@ -147,16 +190,17 @@ def search_offer_fit(request, posting):
     except CVGenerationError as exc:
         error = str(exc)
     if review and not error and request.method == "POST":
-        return redirect(reverse("search_offer_fit", args=[posting], query=query))
+        return redirect(fit_url)
 
     keys = {posting_identity(url) for _, url in application_links(match)}
     return render(request, "offers/search_offer_fit.html", {
         "match": match,
-        "posting": posting,
+        "posting": posting_identity(match["offer"]["url"]),
         "review": review,
         "verdict": APPLICATION_VERDICTS[review["verdict"]] if review else "",
         "error": error,
-        "search_url": reverse("search", query=query),
+        "back_url": back_url,
+        "pending": pending,
         "application_ids": sorted(set(
             ApplicationPosting.objects.filter(pk__in=keys).values_list("application_id", flat=True),
         )),

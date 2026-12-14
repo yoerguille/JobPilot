@@ -44,9 +44,10 @@ LEVER_BOARDS = {
 }
 LEVER_TIMEOUT = 5
 ASHBY_TIMEOUT = 5
+PORTAL_TIMEOUT = 10
 
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
-OPENAI_CV_MODEL = os.environ.get("JOBPILOT_OPENAI_MODEL", "gpt-5-mini")
+OPENAI_CV_MODEL = os.environ.get("JOBPILOT_OPENAI_MODEL", "gpt-6.1-terra")
 
 STATIC_URL = "/static/"
 

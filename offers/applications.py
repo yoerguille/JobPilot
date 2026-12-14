@@ -15,9 +15,25 @@ def application_links(match):
     return match.get("links") or [(offer["source"], offer["url"])]
 
 
+def saved_match(application):
+    """Rebuild the fit input from the primary posting saved with the application."""
+    snapshot = application.offer_snapshot
+    for source, url in application.original_links:
+        if posting_identity(url) == snapshot.get("posting_key"):
+            return {
+                **snapshot,
+                "offer": {
+                    "title": application.title, "company": application.company, "location": application.location,
+                    "url": url, "source": source, "description": snapshot.get("description", ""),
+                },
+                "links": application.original_links,
+            }
+    return None
+
+
 @transaction.atomic
 def record_application(match, *, interested=False, fit_review=None):
-    """Save a posting from a search snapshot and register all known URLs."""
+    """Save a posting and register all known URLs."""
     offer = match["offer"]
     links = application_links(match)
     keys = {posting_identity(url) for _, url in links}

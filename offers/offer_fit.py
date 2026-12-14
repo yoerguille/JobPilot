@@ -6,7 +6,7 @@ from django.db import transaction
 
 from .cv_ai import (
     APPLICATION_VERDICTS, FIT_INSTRUCTIONS, CVGenerationError, _object_schema,
-    candidate_evidence, request_cv_response,
+    candidate_evidence, model_options, request_cv_response,
 )
 from .matching import posting_identity
 from .models import LatestPostingFit, OfferFitReview
@@ -60,7 +60,7 @@ def offer_fit_payload(profile, match):
 def build_fit_payload(candidate, match, task_notes):
     offer = match["offer"]
     payload = {
-        "model": settings.OPENAI_CV_MODEL,
+        **model_options(),
         "store": False,
         "max_output_tokens": 2000,
         "instructions": OFFER_FIT_INSTRUCTIONS,
@@ -122,9 +122,6 @@ def build_fit_payload(candidate, match, task_notes):
             ),
         }},
     }
-    if payload["model"] == "gpt-5-mini" or payload["model"].startswith("gpt-5-mini-"):
-        payload["reasoning"] = {"effort": "low"}
-
     return payload
 
 

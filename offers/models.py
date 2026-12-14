@@ -8,12 +8,17 @@ class JobBoard(models.Model):
         GREENHOUSE = "Greenhouse"
         LEVER = "Lever"
         ASHBY = "Ashby"
+        JOBICY = "Jobicy"
+        REMOTIVE = "Remotive"
+        TECNOEMPLEO = "Tecnoempleo"
 
-    company = models.CharField("Empresa", max_length=150)
+    PORTALS = {Source.JOBICY, Source.REMOTIVE, Source.TECNOEMPLEO}
+
+    company = models.CharField("Empresa o cobertura", max_length=150)
     source = models.CharField("Fuente", max_length=20, choices=Source.choices)
     token = models.SlugField(
         "Identificador de la bolsa", max_length=150,
-        help_text="El nombre de la bolsa en la URL pública. Por ejemplo, n8n en jobs.ashbyhq.com/n8n.",
+        help_text="Usa public para Jobicy, Remotive y Tecnoempleo. Para una empresa, usa el identificador de su bolsa pública.",
     )
     region = models.CharField(
         "Servidor de Lever", max_length=6, choices=[("global", "Global"), ("eu", "Europa")],
@@ -30,6 +35,8 @@ class JobBoard(models.Model):
         ]
 
     def clean(self):
+        if self.source in self.PORTALS and self.token != "public":
+            raise ValidationError({"token": "El identificador de este portal es public."})
         if self.source != self.Source.LEVER and self.region == "eu":
             raise ValidationError({"region": "El servidor europeo solo se aplica a Lever."})
 

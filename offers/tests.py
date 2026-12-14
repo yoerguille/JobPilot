@@ -31,6 +31,43 @@ class CVFitRatingTests(TestCase):
                 self.assertEqual(fit_stars(verdict, required, supported), expected)
 
 
+class OpenAIResponseTests(TestCase):
+    @override_settings(OPENAI_CV_MODEL="gpt-6.1-terra")
+    def test_fit_uses_low_reasoning_for_terra_and_respects_model_overrides(self):
+        from .offer_fit import build_fit_payload
+
+        match = {"offer": {"title": "Developer", "company": "Example", "location": "Spain"}}
+        payload = build_fit_payload({}, match, {})
+        self.assertEqual(payload["model"], "gpt-6.1-terra")
+        self.assertEqual(payload["reasoning"], {"effort": "low"})
+        with override_settings(OPENAI_CV_MODEL="other-model"):
+            custom = build_fit_payload({}, match, {})
+            self.assertEqual(custom["model"], "other-model")
+            self.assertNotIn("reasoning", custom)
+
+    @patch("offers.cv_ai.urlopen")
+    def test_http_errors_are_safe_and_specific_to_the_fit_request(self, fetch):
+        from .cv_ai import CVGenerationError
+        from .offer_fit import request_fit_review
+
+        for status, body, expected in (
+            (404, b'{"error":{"code":"model_not_found","message":"private"}}', "El modelo retired no está disponible"),
+            (401, b"private", "rechazó la clave"),
+            (429, b"{}", "limitado las solicitudes"),
+            (503, b"<html>private</html>", "problema temporal (HTTP 503)"),
+            (400, b'{"error":null}', "rechazó la solicitud (HTTP 400)"),
+        ):
+            with self.subTest(status=status):
+                fetch.side_effect = HTTPError("https://api.openai.com/v1/responses", status, "", {}, io.BytesIO(body))
+                with self.assertRaises(CVGenerationError) as raised:
+                    request_fit_review({"model": "retired"})
+                message = str(raised.exception)
+                self.assertIn("encaje", message)
+                self.assertIn(expected, message)
+                self.assertNotIn("borrador", message)
+                self.assertNotIn("private", message)
+
+
 class AuthenticatedTestCase(TestCase):
     def setUp(self):
         super().setUp()

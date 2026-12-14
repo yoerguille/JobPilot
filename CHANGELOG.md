@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Replace the retired OpenAI default with GPT-6.1 Terra and identify unavailable models in error messages across fit reviews, imports and CV drafting.
+
+- Add Jobicy, Remotive and Tecnoempleo to search. Import postings from any portal with optional AI-assisted field suggestions and review fit directly from pending applications.
+
 - Add an editable company board catalog, seven more employers, public Ashby listings and per-source coverage statistics for each saved search.
 
 - Show the latest available fit verdict and any unanswered clarification per pending application, including grouped postings and saved assessments.

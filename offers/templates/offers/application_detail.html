@@ -23,13 +23,19 @@
       {% with offer=application.offer_snapshot %}
         {% if offer.modality %}<p>{{ offer.modality }}{% if offer.geography %} · {{ offer.geography }}{% endif %}</p>{% endif %}
         {% if offer.experience %}<p>{{ offer.experience }}</p>{% endif %}
-        {% if offer.description %}<p>{{ offer.description|truncatewords:45 }}</p>{% endif %}
+        {% if offer.description %}
+          <details>
+            <summary class="cursor-pointer font-semibold">Descripción de la oferta</summary>
+            <p class="mt-2">{{ offer.description|linebreaksbr }}</p>
+          </details>
+        {% endif %}
       {% endwith %}
       <ul class="space-y-1">
         {% for source, url in application.original_links %}
           <li><a href="{{ url }}" target="_blank" rel="noopener" class="underline underline-offset-4">Ver anuncio original en {{ source }}<span class="sr-only"> (se abre en una pestaña nueva)</span></a></li>
         {% endfor %}
       </ul>
+      {% if pending %}{% include "offers/pending_fit_button.html" %}{% endif %}
     </article>
     {% if application.fit_verdict %}
     <section class="mt-6 space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="fit-heading">

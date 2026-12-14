@@ -19,6 +19,7 @@ SPAIN = (
 REMOTE = r"\b(?:remote|remot[oa]|teletrabajo)\b"
 HYBRID = r"\b(?:hybrid|hibrid[oa])\b"
 ONSITE = r"\b(?:on[ -]?site|presencial|in[ -]office)\b"
+MODALITY_LABELS = {"remote": "Remota", "hybrid": "Híbrida", "onsite": "Presencial", "unknown": "Modalidad sin indicar"}
 BROAD_REMOTE = r"\b(?:emea|europe|europa|eu|european union|worldwide|anywhere|global|international|internacional|mundial)\b"
 REMOTE_LABEL = r"\b(?:fully|100|work|from|anywhere|worldwide|based|trabajo|desde|todo el mundo|position|role)\b"
 COUNTRY_CODE = r"(?:\(es\)|,\s*es$|\bes[- ]remote\b|\bremote[- ]es\b)"
@@ -90,7 +91,7 @@ def geography_of(location, description, modality, region, country_code):
 
     # Other concrete locations in the listing take precedence over shared
     # descriptions that may also advertise separate openings in Spain.
-    rest = re.sub(rf"{REMOTE}|{BROAD_REMOTE}|\b(?:fully|100|work from|anywhere|only)\b", "", location)
+    rest = re.sub(rf"{REMOTE}|{BROAD_REMOTE}|\b(?:fully|100|work from|anywhere|only|en)\b", "", location)
     broad = re.search(BROAD_REMOTE, location)
     if re.search(r"\w", rest) and not broad:
         return None
@@ -109,7 +110,6 @@ def geography_of(location, description, modality, region, country_code):
 def find_matches(offers, criteria):
     terms = [term.strip() for term in criteria.keywords.split(",") if term.strip()]
     results = []
-    labels = {"remote": "Remota", "hybrid": "Híbrida", "onsite": "Presencial", "unknown": "Modalidad sin indicar"}
     for offer in offers:
         title, location, description = map(normalize, (offer.title, offer.location, offer.description))
         if re.search(SENIOR_TITLE, title):
@@ -135,7 +135,7 @@ def find_matches(offers, criteria):
         if experience.preferred_range:
             ranking_reasons.append("experiencia en el rango priorizado")
         results.append(Match(
-            offer, ", ".join(hits), geography_label, labels[modality], pending, priority, (offer.source,),
+            offer, ", ".join(hits), geography_label, MODALITY_LABELS[modality], pending, priority, (offer.source,),
             experience.label, " · ".join(ranking_reasons), ((offer.source, offer.url),),
         ))
     results.sort(key=lambda match: (match.pending, -match.priority, match.offer.title.casefold()))

@@ -42,7 +42,7 @@ def validated_card(fields, properties, sources, vacancy):
 def enrich_learning(title, description):
     if not description.strip() or not settings.OPENAI_API_KEY:
         return
-    from .cv_ai import CVGenerationError, _object_schema, request_cv_response
+    from .cv_ai import CVGenerationError, _object_schema, model_options, request_cv_response
 
     key = research_key(title, description)
     now = timezone.now()
@@ -61,7 +61,7 @@ def enrich_learning(title, description):
     ], string), difficulty={"type": "string", "enum": ["easy", "medium", "hard"]})
     context = vacancy_context(title, description)
     payload = {
-        "model": settings.OPENAI_CV_MODEL, "store": False, "max_output_tokens": 6000,
+        **model_options(), "store": False, "max_output_tokens": 6000,
         "tools": [{"type": "web_search"}],
         "include": ["web_search_call.action.sources"],
         "instructions": (
@@ -90,8 +90,6 @@ def enrich_learning(title, description):
                                missing={"type": "array", "items": string},
                            )}},
     }
-    if settings.OPENAI_CV_MODEL.startswith("gpt-5-mini"):
-        payload["reasoning"] = {"effort": "low"}
     try:
         result, sources = request_cv_response(payload, include_sources=True)
         cards = result["cards"]
