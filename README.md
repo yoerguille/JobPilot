@@ -60,6 +60,8 @@ Stars express fit, not a probability of being interviewed. One star indicates a 
 
 **Cómo enfocar tu candidatura** shows the strategy and the examples selected before drafting. CV lines must reference candidate evidence. The independent verification step separates unsupported lines and their citations from the draft. Only the generated text is checked. Manual edits remain the candidate's responsibility.
 
+The AI draft selects up to three contributions per relevant project. It ranks central work ahead of supporting tasks and preferences, keeping the strongest projects first. For example, a billing application can demonstrate payment rules for a functional analyst vacancy or API behavior for a backend vacancy. If the assessment lists only prerequisites, the draft uses the role and posting text to identify transferable work. Project headings and contributions must survive verification together for an entry to appear.
+
 Existing saved assessments remain readable. The next explicit assessment or AI draft uses the updated criteria and carries forward the previous clarification. JobPilot does not rewrite saved CVs or the original assessment snapshot.
 
 ## Ask about a reviewed posting

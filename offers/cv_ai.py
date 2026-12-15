@@ -23,6 +23,7 @@ SECTION_TITLES = {
 }
 MAX_SECTION_LENGTH = 6000
 MAX_ANSWER_LENGTH = 2000
+MAX_PROJECT_HIGHLIGHTS = 3
 
 REQUIREMENT_KINDS = {"gate": "Condición de acceso", "required": "Requisito", "preferred": "Preferencia", "unclear": "Por confirmar"}
 MATCH_STATUSES = {
@@ -97,8 +98,29 @@ years, credentials, metrics or production usage. Omit contact details. Leave uns
 empty. Use plain text. Use 'Title | Optional detail' for entries and '- ' for details in experience,
 projects and education. Use one item per line for skills and languages.
 
-Each CV section contains an array of lines. Every line has text and one or more candidate reference
-keys. Use short, single-fact bullets so that an unsupported detail cannot obscure a real contribution.
+For projects, use project_targets to select the most relevant contributions for THIS vacancy.
+Read the actual responsibilities before the title. Consider all candidate excerpts for each project,
+including examples beyond the strategy. Rank projects and their highlights by relevance to the main
+work. Use one entry per relevant project, with a heading and up to three distinct highlights.
+Skip unrelated projects and filler. Cite the same project's own evidence for every highlight.
+For each highlight choose the closest target ID. Use role for central work without a more specific
+target, or for transferable examples when duties are sparse. Never infer unlisted employer tasks.
+Prefer a concrete action and its purpose, rule or observable result to a technology inventory.
+For functional analysis, show the user's problem, data interpreted and business rules such as
+what triggers a change of state. For backend work, emphasize implementation, data integrity,
+API behavior and tests. For automation, show triggers, actions and human controls. Follow the
+actual mix of duties, including other types of work. Keep the project's real domain and context.
+Use these choices to focus the headline and summary. Leave unrelated stack details out.
+Keep the headline close to the candidate's own profile wording and cite direct support for
+each skill or role in it. A business workflow alone does not establish a job title or expertise.
+Each summary sentence must stand alone with its own citations. When naming a project, cite its
+name and the specific facts used, including first-hand evidence of ownership if claimed.
+Use one example per highlight. Prefer the specific rule and effect over combining unrelated features.
+Write highlight text without a bullet prefix. Keep target IDs and selection reasons out of CV text.
+
+Each non-project section contains an array of lines. Every line, heading and highlight has text
+and one or more candidate reference keys. Use short, single-fact bullets so that an unsupported
+detail cannot obscure a real contribution.
 Always highlight a directly evidenced personal contribution if relevant, even if eligibility is uncertain.
 Each bullet, title and skill must be a separate line. Multiple references are needed when
 a line combines different facts. Never use the vacancy text as proof of a candidate claim.
@@ -118,11 +140,32 @@ def _reference_schema(sources):
     return {"type": "string", "enum": list(sources)} if 0 < len(sources) <= 200 else _STRING
 
 
-def _cv_schema(candidate):
+def project_targets(vacancy, assessment):
+    """Keep the main role available when the assessment lists only prerequisites."""
+    targets = {"role": {"work": vacancy["title"], "priority": 1}}
+    for index, item in enumerate(assessment.get("requirements", []), 1):
+        if item["area"] not in {"duty", "technology"}:
+            continue
+        priority = 3 if item["kind"] == "preferred" else 1 if item["importance"] == "core" else 2
+        targets[f"task_{index}"] = {"work": item["excerpt"], "priority": priority}
+    return targets
+
+
+def _cv_schema(candidate, targets):
     references = {"type": "array", "items": _reference_schema(candidate), "minItems": 1}
-    lines = {"type": "array", "items": _object_schema(text=_STRING, evidence=references)}
+    line = _object_schema(text=_STRING, evidence=references)
+    lines = {"type": "array", "items": line}
+    projects = {"type": "array", "items": _object_schema(
+        heading=line,
+        highlights={
+            "type": "array", "minItems": 1, "maxItems": MAX_PROJECT_HIGHLIGHTS,
+            "items": _object_schema(target=_reference_schema(targets), text=_STRING, evidence=references),
+        },
+    )}
     return _object_schema(
-        sections=_object_schema(**(dict.fromkeys(SECTION_TITLES, lines) | {"headline": lines | {"maxItems": 1}})),
+        sections=_object_schema(**(dict.fromkeys(SECTION_TITLES, lines) | {
+            "headline": lines | {"maxItems": 1}, "projects": projects,
+        })),
         unknown_technologies={"type": "array", "items": _STRING},
     )
 
@@ -261,6 +304,7 @@ def generate_cv_text(profile, application, language, *, clarification=None):
     if answered:
         candidate["offer_clarification"] = answered["answer"]
     vacancy = {key: match["offer"][key] for key in ("title", "company", "location", "description")}
+    targets = project_targets(vacancy, assessment)
     payload = {
         **model_options(),
         "store": False,
@@ -272,16 +316,17 @@ def generate_cv_text(profile, application, language, *, clarification=None):
             "candidate": candidate,
             "vacancy": vacancy,
             "assessment": assessment,
+            "project_targets": targets,
             "clarification_question": answered["question"] if answered else "",
         }, ensure_ascii=False),
         "text": {"format": {
             "type": "json_schema", "name": "cv_draft", "strict": True,
-            "schema": _cv_schema(candidate),
+            "schema": _cv_schema(candidate, targets),
         }},
     }
     try:
         result = request_cv_response(payload)
-        draft, review = validate_adaptation(result, candidate, language, assessment)
+        draft, review = validate_adaptation(result, candidate, language, assessment, targets)
         record_unknown_technologies(result["unknown_technologies"], vacancy["title"], vacancy["description"])
         return verify_cv_claims(draft, review, payload.get("reasoning"))
     except (AttributeError, KeyError, TypeError, ValueError) as error:
@@ -388,6 +433,17 @@ def verify_cv_claims(draft, review, reasoning):
     if len(decisions) != len(claims) or approved.keys() != claims.keys():
         raise ValueError("Invalid fact-check decisions")
 
+    # A rejected heading must never move its highlights under another project.
+    headings, highlights = set(), set()
+    for identifier, claim in claims.items():
+        if "project" in claim and approved[identifier]:
+            group = highlights if "target" in claim else headings
+            group.add(claim["project"])
+    complete_projects = headings & highlights
+    for identifier, claim in claims.items():
+        if "project" in claim and claim["project"] not in complete_projects:
+            approved[identifier] = False
+
     verified = [claim for identifier, claim in claims.items() if approved[identifier]]
     sections = {key: [] for key in SECTION_TITLES}
     for claim in verified:
@@ -400,7 +456,39 @@ def verify_cv_claims(draft, review, reasoning):
     return form.cleaned_data, review | {"claims": verified, "excluded_claims": rejected}
 
 
-def validate_adaptation(result, candidate, language, assessment):
+def project_lines(projects, targets):
+    """Keep headings and highlights together and preserve editorial order within each priority."""
+    def priority(highlight):
+        return targets[highlight["target"]]["priority"]
+
+    groups = []
+    for project in projects:
+        heading, highlights = project["heading"], project["highlights"]
+        if not isinstance(highlights, list) or not 1 <= len(highlights) <= MAX_PROJECT_HIGHLIGHTS:
+            raise ValueError("Invalid project highlights")
+        sources = {
+            key.split(".")[1] for line in [heading, *highlights] for key in line["evidence"]
+            if key.startswith("projects.")
+        }
+        if len(sources) > 1:
+            raise ValueError("Mixed project evidence")
+        ordered = sorted(highlights, key=priority)
+        groups.append((priority(ordered[0]), heading, ordered))
+
+    lines = []
+    for project_id, (_, heading, highlights) in enumerate(sorted(groups, key=lambda group: group[0])):
+        if not heading["text"].strip():
+            raise ValueError("Missing project heading")
+        lines.append({"text": heading["text"], "evidence": heading["evidence"], "project": project_id})
+        for highlight in highlights:
+            text = highlight["text"].strip().removeprefix("- ").strip()
+            if not text:
+                raise ValueError("Missing project highlight")
+            lines.append(highlight | {"text": f"- {text}", "project": project_id})
+    return lines
+
+
+def validate_adaptation(result, candidate, language, assessment, targets):
     generated = result["sections"]
     if set(generated) != SECTION_TITLES.keys():
         raise ValueError("Unexpected CV fields")
@@ -408,6 +496,8 @@ def validate_adaptation(result, candidate, language, assessment):
     for section, lines in generated.items():
         if not isinstance(lines, list):
             raise ValueError("Invalid CV section")
+        if section == "projects":
+            lines = project_lines(lines, targets)
         texts = []
         for line in lines:
             value = " ".join(line["text"].strip().splitlines())
@@ -421,6 +511,10 @@ def validate_adaptation(result, candidate, language, assessment):
                 "line": value, "section": section, "label": SECTION_TITLES[section][0],
                 "evidence": references,
             })
+            if section == "projects":
+                claims[-1]["project"] = line["project"]
+                if "target" in line:
+                    claims[-1]["target"] = targets[line["target"]]["work"]
         sections[section] = (" · " if section == "headline" else "\n").join(texts)
     form = CVTextForm(sections | {"cv_language": language})
     if not form.is_valid():

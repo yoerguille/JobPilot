@@ -11,7 +11,7 @@ from .applications import record_application
 from .connectors.common import BoardError
 from .connectors.greenhouse import fetch_board
 from .assessment import rate_fit
-from .cv_ai import SECTION_TITLES
+from .cv_ai import SECTION_TITLES, project_targets, validate_adaptation, verify_cv_claims
 from .experience import experience_of
 from .matching import normalize, posting_identity
 from .models import Application, Criteria, CVProfile, CVVersion, JobBoard, SearchSnapshot, SeenPosting, TechnologyNote
@@ -31,6 +31,89 @@ class CVFitRatingTests(TestCase):
             with self.subTest(kind=kind, status=status):
                 item = {"kind": kind, "status": status, "gap": gap, "importance": "core", "area": "duty"}
                 self.assertEqual(rate_fit(verdict, [item])[:2], (expected, stars))
+
+
+class CVProjectSelectionTests(TestCase):
+    candidate = {
+        "projects.1.name": "Ledger",
+        "projects.1.contribution.1": "Closed follow-ups when balances reached zero.",
+        "projects.1.contribution.2": "Built payment endpoints.",
+        "projects.2.name": "Reports",
+        "projects.2.contribution": "Exported data to CSV.",
+        "summary": "Developer",
+    }
+
+    def setUp(self):
+        self.ledger = {
+            "heading": {"text": "Ledger", "evidence": ["projects.1.name"]},
+            "highlights": [
+                {"target": "task_2", "text": "Built payment endpoints.", "evidence": ["projects.1.contribution.2"]},
+                {"target": "task_1", "text": "Closed follow-ups at zero balance.",
+                 "evidence": ["projects.1.contribution.1"]},
+            ],
+        }
+        self.reports = {
+            "heading": {"text": "Reports", "evidence": ["projects.2.name"]},
+            "highlights": [{"target": "task_3", "text": "Exported CSV.", "evidence": ["projects.2.contribution"]}],
+        }
+
+    def adapt(self, projects, *, backend=False, sparse=False):
+        requirements = [
+            {"excerpt": "Payment rules", "area": "duty", "kind": "required",
+             "importance": "supporting" if backend else "core"},
+            {"excerpt": "Payment APIs", "area": "technology", "kind": "required",
+             "importance": "core" if backend else "supporting"},
+            {"excerpt": "CSV reports", "area": "duty", "kind": "preferred", "importance": "core"},
+        ]
+        assessment = {} if sparse else {"requirements": requirements}
+        targets = project_targets({"title": "Backend" if backend else "Analyst"}, assessment)
+        sections = dict.fromkeys(SECTION_TITLES, []) | {
+            "summary": [{"text": "Developer", "evidence": ["summary"]}], "projects": projects,
+        }
+        return validate_adaptation({"sections": sections}, self.candidate, "en", assessment, targets)
+
+    def test_same_contributions_follow_the_responsibilities_of_each_role(self):
+        for backend, first in [(False, "Closed follow-ups at zero balance."), (True, "Built payment endpoints.")]:
+            with self.subTest(backend=backend):
+                draft, review = self.adapt([self.reports, self.ledger], backend=backend)
+                self.assertEqual(draft["projects"].splitlines()[:2], ["Ledger", f"- {first}"])
+                self.assertTrue(draft["projects"].endswith("Reports\n- Exported CSV."))
+                self.assertEqual(review["claims"][2]["target"], "Payment APIs" if backend else "Payment rules")
+                self.assertNotIn("task_", draft["projects"])
+
+    def test_sparse_assessment_and_free_text_project(self):
+        self.candidate = self.candidate | {"additional_context": "Created Reports and exported CSV."}
+        project = {
+            "heading": {"text": "Reports", "evidence": ["additional_context"]},
+            "highlights": [{"target": "role", "text": "- Exported CSV.", "evidence": ["additional_context"]}],
+        }
+        draft, review = self.adapt([project], sparse=True)
+        self.assertEqual(review["claims"][-1]["target"], "Analyst")
+        self.assertEqual(draft["projects"], "Reports\n- Exported CSV.")
+
+    def test_invalid_project_groups_fail_closed(self):
+        highlight = self.ledger["highlights"][0]
+        for highlights in ([], [highlight] * 4, self.reports["highlights"], [highlight | {"target": "unknown"}]):
+            with self.subTest(highlights=highlights), self.assertRaises((ValueError, KeyError)):
+                self.adapt([self.ledger | {"highlights": highlights}])
+
+    @patch("offers.cv_ai.request_cv_response")
+    def test_verification_never_leaves_orphaned_project_lines(self, request):
+        draft, review = self.adapt([self.ledger, self.reports])
+        for rejected in ("Reports", "- Exported CSV.", "- Built payment endpoints."):
+            with self.subTest(rejected=rejected):
+                request.return_value = {"decisions": [
+                    {"id": index, "supported": claim["line"] != rejected}
+                    for index, claim in enumerate(review["claims"], 1)
+                ]}
+                verified, _ = verify_cv_claims(draft, review, None)
+                self.assertIn("Ledger\n- Closed follow-ups", verified["projects"])
+                if rejected == "- Built payment endpoints.":
+                    self.assertNotIn(rejected, verified["projects"])
+                    self.assertIn("Reports\n- Exported CSV.", verified["projects"])
+                else:
+                    self.assertNotIn("Reports", verified["projects"])
+                    self.assertNotIn("CSV", verified["projects"])
 
 
 class OpenAIResponseTests(TestCase):
@@ -241,6 +324,11 @@ class ApplicationTrackingTests(AuthenticatedTestCase):
             "sections": dict.fromkeys(SECTION_TITLES, []) | {
                 "headline": [{"text": generated["headline"], "evidence": python_evidence}],
                 "summary": [{"text": generated["summary"], "evidence": ["additional_context"]}],
+                "projects": [{
+                    "heading": {"text": "API project", "evidence": ["projects.1.name"]},
+                    "highlights": [{"target": "task_1", "text": "Implemented authentication.",
+                                    "evidence": ["projects.1.contribution"]}],
+                }],
                 "languages": [{"text": "English B2", "evidence": ["languages"]}],
             },
             "unknown_technologies": [], "verdict": "check", "rationale": "Hay evidencia de Python.",
@@ -297,6 +385,9 @@ class ApplicationTrackingTests(AuthenticatedTestCase):
         self.assertEqual(source_data["vacancy"]["description"], "Build Python APIs.")
         self.assertEqual(source_data["candidate"]["additional_context"], "Hands-on integrations")
         self.assertEqual(source_data["candidate"]["projects.1.contribution"], "Implemented authentication.")
+        self.assertEqual(source_data["project_targets"]["task_1"]["work"], "Build Python APIs.")
+        self.assertContains(result, "Relacionado con la oferta · Build Python APIs.")
+        self.assertEqual(result.context["text_form"]["projects"].value(), "API project\n- Implemented authentication.")
         for contact in (profile.full_name, profile.email, profile.linkedin_url):
             self.assertNotIn(contact, request_data["input"])
 
