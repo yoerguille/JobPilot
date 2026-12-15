@@ -1,0 +1,32 @@
+{% if review.fit_stars %}
+  <div class="space-y-1">
+    <p class="font-semibold text-emerald-800">
+      <span aria-hidden="true">{% for star in "12345" %}{% if forloop.counter <= review.fit_stars %}★{% else %}☆{% endif %}{% endfor %}</span>
+      <span class="sr-only">{{ review.fit_stars }} de 5 estrellas</span>
+    </p>
+    <p class="text-sm">{{ review.rating_reason }}</p>
+  </div>
+  {% if review.requirements %}
+    <details class="space-y-3">
+      <summary class="cursor-pointer font-semibold">Ver motivos</summary>
+      <ul class="space-y-3">
+        {% for item in review.requirements %}
+          <li class="space-y-1 rounded-xl border border-emerald-200 p-4 wrap-anywhere">
+            <p class="text-sm">{{ item.kind_label }} · {{ item.area_label }} · {{ item.importance_label }}</p>
+            <p class="font-semibold">«{{ item.excerpt }}»</p>
+            <p class="{% if item.status == 'not_met' %}text-amber-900{% else %}text-emerald-800{% endif %}"><strong>{{ item.status_label }}</strong>{% if item.gap != "none" %} · Brecha {{ item.gap_label|lower }}{% endif %}</p>
+            {% if item.explanation %}<p>{{ item.explanation }}</p>{% endif %}
+            {% include "offers/evidence.html" with references=item.evidence %}
+          </li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+  {% if review.strategy.focus %}
+    <details class="space-y-2">
+      <summary class="cursor-pointer font-semibold">Cómo enfocar tu candidatura</summary>
+      <p>{{ review.strategy.focus }}</p>
+      {% include "offers/evidence.html" with references=review.strategy.evidence %}
+    </details>
+  {% endif %}
+{% endif %}

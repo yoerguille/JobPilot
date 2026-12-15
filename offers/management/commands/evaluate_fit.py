@@ -38,7 +38,7 @@ ANSWER = ("En mi proyecto diagnostiqué entregas fallidas con los registros de e
 
 
 class Command(BaseCommand):
-    help = "Compara Ver encaje con cuatro ofertas y un perfil ficticios mediante la API configurada."
+    help = "Comprueba los veredictos de referencia y el efecto de las aclaraciones con datos ficticios."
 
     def handle(self, *args, **options):
         if not settings.OPENAI_API_KEY:
@@ -79,6 +79,33 @@ class Command(BaseCommand):
                                   "Explica cómo el diagnóstico y la idempotencia acreditan la tarea decisiva.")
                 if revised and revised.get("question"):
                     failures.append("Segunda pregunta tras la aclaración")
+        sector = build_fit_payload({
+            "education": "Grado en ADE y formación técnica en desarrollo de aplicaciones.",
+            "project": "Diseñé modelos relacionales, reglas de negocio y seguimiento de cobros con SQL.",
+            "experience": "Gestioné pedidos en ERP. He utilizado Excel durante tres años.",
+        }, {"offer": {
+            "title": "Analista funcional junior", "company": "Empresa de ejemplo", "location": "Sevilla",
+            "description": (
+                "Proyecto sanitario. Requisitos: grado universitario con base técnica, Excel avanzado, "
+                "SQL medio y conocimiento previo del sector sanitario (procesos asistenciales, HIS, HCE). "
+                "Deseable: experiencia en análisis funcional en proyectos sanitarios, Jira y BI."
+            ),
+        }}, TASK_NOTES)
+        initial = compare(sector, "Analista funcional sanitario", "check",
+                          "Distingue conocimiento sanitario previo de experiencia profesional deseable.")
+        if initial:
+            question = initial.get("question", "")
+            if not any(term in question.casefold() for term in ("sanit", "asistencial", "hospital", "his", "hce", "salud")):
+                failures.append("No se preguntó por conocimiento previo del sector")
+            add_fit_answer(sector, initial | {"question": question or "¿Conoces los procesos sanitarios?"},
+                           "No tengo ningún conocimiento del sector sanitario.")
+            revised = compare(sector, "Sin conocimientos sanitarios", "low_priority",
+                              "La carencia confirmada afecta al núcleo del puesto sin implicar exclusión automática.")
+            if revised and (revised.get("fit_stars") != 2 or not any(
+                item["area"] == "sector" and item["status"] == "not_met" and item["kind"] == "required"
+                for item in revised["requirements"]
+            )):
+                failures.append("Brecha sectorial sin acreditar")
         self.stdout.write("Contrasta cada explicación con su criterio, incluso cuando coincide el veredicto.")
         if failures:
             raise CommandError("Discrepancias: " + ", ".join(failures))

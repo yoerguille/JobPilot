@@ -289,11 +289,15 @@ def pending_applications(request):
     })
 
 
-def application_detail(request, pk):
-    application = get_object_or_404(Application, pk=pk)
+def attach_application_fit(request, application):
     attach_latest_reviews([application])
     application.saved_verdict = APPLICATION_VERDICTS.get(application.fit_review.get("verdict"), "")
     application.assistant = assistant_panel(request, saved_match(application), application.latest_review)
+
+
+def application_detail(request, pk):
+    application = get_object_or_404(Application, pk=pk)
+    attach_application_fit(request, application)
     post_data = request.POST if request.method == "POST" else None
     action = post_data.get("action") if post_data is not None else None
     if action == "ask_assistant":
@@ -386,12 +390,12 @@ def pending_application_detail(request, application, post_data, action):
                 clarification = None
                 if action == "clarify_ai_cv":
                     answer = generation.cleaned_data["answer"]
-                    if not review or not review["question"]:
+                    if not review or not review.get("question_id"):
                         generation.add_error(None, "Vuelve a adaptar el CV para recuperar la pregunta.")
                     elif not answer:
                         generation.add_error("answer", "Responde a la pregunta del borrador para actualizarlo.")
                     else:
-                        clarification = {"question": review["question"], "answer": answer}
+                        clarification = {"question_id": review["question_id"], "answer": answer}
                 if not generation.errors:
                     try:
                         generated, review = generate_cv_text(
@@ -404,6 +408,10 @@ def pending_application_detail(request, application, post_data, action):
                         editor = CVTextForm(initial=generated)
                         content = cv_text_content(profile, generated)
                         context.update(content, cv_sections=text_sections(content), show_preview=True)
+                    # The shared assessment can succeed even when drafting or fact-checking fails.
+                    attach_application_fit(request, application)
+        if review and review.get("question_id") != application.latest_review.get("question_id"):
+            review = review | {"question": "", "question_id": ""}
         context.update(text_form=editor, adaptation_review=review, review_token=review_token)
     return render(request, "offers/application_detail.html", context)
 

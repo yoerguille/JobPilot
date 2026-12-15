@@ -10,7 +10,8 @@ from django.urls import reverse
 from .applications import record_application
 from .connectors.common import BoardError
 from .connectors.greenhouse import fetch_board
-from .cv_ai import SECTION_TITLES, fit_stars
+from .assessment import rate_fit
+from .cv_ai import SECTION_TITLES
 from .experience import experience_of
 from .matching import normalize, posting_identity
 from .models import Application, Criteria, CVProfile, CVVersion, JobBoard, SearchSnapshot, SeenPosting, TechnologyNote
@@ -19,16 +20,17 @@ from .offer import Offer
 
 class CVFitRatingTests(TestCase):
     def test_rating_levels(self):
-        for verdict, required, supported, expected in [
-            ("low_priority", {"not_met"}, False, 1),
-            ("low_priority", {"partial"}, False, 2),
-            ("check", {"missing"}, False, 3),
-            ("apply", {"supported"}, False, 4),
-            ("apply", set(), True, 5),
-            ("apply", {"supported"}, True, 5),
+        for verdict, kind, status, gap, expected, stars in [
+            ("apply", "gate", "not_met", "large", "low_priority", 1),
+            ("low_priority", "required", "missing", "unknown", "low_priority", 2),
+            ("apply", "gate", "missing", "unknown", "check", 3),
+            ("check", "required", "partial", "medium", "check", 3),
+            ("apply", "required", "partial", "small", "apply", 4),
+            ("apply", "required", "supported", "none", "apply", 5),
         ]:
-            with self.subTest(expected=expected, required=required):
-                self.assertEqual(fit_stars(verdict, required, supported), expected)
+            with self.subTest(kind=kind, status=status):
+                item = {"kind": kind, "status": status, "gap": gap, "importance": "core", "area": "duty"}
+                self.assertEqual(rate_fit(verdict, [item])[:2], (expected, stars))
 
 
 class OpenAIResponseTests(TestCase):
@@ -243,8 +245,10 @@ class ApplicationTrackingTests(AuthenticatedTestCase):
             },
             "unknown_technologies": [], "verdict": "check", "rationale": "Hay evidencia de Python.",
             "question": "¿Qué endpoints implementaste tú?",
+            "strategy": {"focus": "Destacar las integraciones.", "evidence": ["additional_context"]},
             "requirements": [{
-                "source": "description", "kind": "required", "status": "partial",
+                "excerpt": "Build Python APIs.", "kind": "required", "status": "partial",
+                "area": "duty", "importance": "core", "gap": "medium",
                 "explanation": "Hay evidencia de Python, falta concretar la API.", "evidence": python_evidence,
             }],
         }
@@ -259,6 +263,8 @@ class ApplicationTrackingTests(AuthenticatedTestCase):
 
         def respond(request, **kwargs):
             payload = json.loads(request.data)
+            if payload["text"]["format"]["name"] == "offer_fit":
+                return api_response(response)
             if payload["text"]["format"]["name"] == "cv_fact_check":
                 return api_response({"decisions": [
                     {"id": item["id"], "supported": item["section"] != "Título profesional"}
@@ -273,17 +279,20 @@ class ApplicationTrackingTests(AuthenticatedTestCase):
         openai_request.assert_not_called()
         result = self.client.post(detail_url, {"action": "generate_ai_cv", "language": "en"})
         self.assertContains(result, "Generated summary")
-        self.assertNotContains(result, "Python Developer")
+        self.assertEqual(result.context["text_form"]["headline"].value(), "")
+        self.assertEqual(result.context["adaptation_review"]["excluded_claims"][0]["line"], "Python Developer")
         self.assertContains(result, "La revisión descartó afirmaciones")
         self.assertContains(result, "Evidencia parcial")
         self.assertContains(result, response["question"])
         self.assertFalse(CVVersion.objects.exists())
-        request = openai_request.call_args_list[0].args[0]
+        request = openai_request.call_args_list[1].args[0]
         request_data = json.loads(request.data)
         self.assertEqual(request.full_url, "https://api.openai.com/v1/responses")
         self.assertFalse(request_data["store"])
         self.assertTrue(request_data["text"]["format"]["strict"])
         source_data = json.loads(request_data["input"])
+        self.assertNotIn("verdict", request_data["text"]["format"]["schema"]["properties"])
+        self.assertEqual(source_data["assessment"]["strategy"]["focus"], "Destacar las integraciones.")
         self.assertEqual(source_data["language"], "Inglés")
         self.assertEqual(source_data["vacancy"]["description"], "Build Python APIs.")
         self.assertEqual(source_data["candidate"]["additional_context"], "Hands-on integrations")
@@ -298,7 +307,7 @@ class ApplicationTrackingTests(AuthenticatedTestCase):
         clarification = edited | {"action": "clarify_ai_cv", "answer": "Built the permissions endpoint."}
         fake = self.client.post(detail_url, clarification | {"review_token": "unsigned"})
         self.assertContains(fake, "Vuelve a adaptar el CV para recuperar la pregunta.")
-        self.assertEqual(openai_request.call_count, 2)
+        self.assertEqual(openai_request.call_count, 3)
 
         unsupported = response["sections"] | {"headline": [{"text": generated["headline"], "evidence": []}]}
         draft_response = response | {"sections": unsupported}
@@ -306,31 +315,18 @@ class ApplicationTrackingTests(AuthenticatedTestCase):
         self.assertContains(invalid_review, "OpenAI no devolvió un borrador completo y válido.")
         self.assertContains(invalid_review, "Reviewed &amp; edited text")
 
-        unmet = response["requirements"][0] | {"kind": "gate", "status": "not_met"}
-        draft_response = response | {"verdict": "apply", "requirements": [unmet]}
-        blocked = self.client.post(detail_url, edited | {"action": "generate_ai_cv"})
-        self.assertContains(blocked, "Yo pasaría")
-        self.assertContains(blocked, "No cumple")
-        self.assertContains(blocked, "★☆☆☆☆")
-        self.assertContains(blocked, "1 de 5 estrellas")
-
-        for scenario, kind, status, verdict, label in [
-            ("One year building APIs against two requested", "required", "partial", "apply", "Yo aplicaría"),
-            ("Relevant personal project without employment", "required", "supported", "apply", "Yo aplicaría"),
-            ("Tool overlap without the main duty", "required", "missing", "low_priority", "Poco probable"),
-            ("Unconfirmed eligibility", "gate", "missing", "apply", "Tienes opciones"),
-        ]:
-            with self.subTest(scenario=scenario):
-                item = response["requirements"][0] | {"kind": kind, "status": status}
-                draft_response = response | {"verdict": verdict, "requirements": [item]}
-                reviewed = self.client.post(detail_url, edited | {"action": "generate_ai_cv"})
-                self.assertContains(reviewed, label)
-                self.assertContains(reviewed, "Ver motivos")
-
+        # A draft cannot issue a competing assessment, even if a provider returns extra fields.
+        draft_response = response | {"verdict": "apply", "question": "Pregunta inventada."}
+        repeated = self.client.post(detail_url, edited | {"action": "generate_ai_cv"})
+        self.assertContains(repeated, "Tienes opciones")
+        self.assertNotContains(repeated, "Pregunta inventada.")
+        self.assertEqual(sum(json.loads(call.args[0].data)["text"]["format"]["name"] == "offer_fit"
+                             for call in openai_request.call_args_list), 1)
         draft_response = response | {"question": ""}
         clarified = self.client.post(detail_url, clarification)
         self.assertContains(clarified, "Encaje con la oferta")
-        self.assertNotContains(clarified, response["question"])
+        self.assertNotContains(clarified, "Revisar encaje y actualizar borrador")
+        self.assertContains(clarified, clarification["answer"])
         clarification_data = json.loads(json.loads(openai_request.call_args_list[-2].args[0].data)["input"])
         self.assertEqual(clarification_data["clarification_question"], response["question"])
         self.assertEqual(clarification_data["candidate"]["offer_clarification"], clarification["answer"])
@@ -857,6 +853,7 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
         schema = request_fit.call_args.args[0]["text"]["format"]["schema"]
         self.assertEqual(set(schema["properties"]), {
             "core_duty_evidence", "verdict", "rationale", "question", "optional_tools", "question_duty",
+            "requirements", "strategy",
         })
         self.assertFalse(Application.objects.exists())
         self.assertFalse(CVVersion.objects.exists())
@@ -1399,15 +1396,15 @@ class AutomaticLearningTests(TestCase):
         fit_request.assert_called_once()
 
     @patch("offers.learning.enrich_learning")
-    @patch("offers.cv_ai.request_cv_response")
+    @patch("offers.offer_fit.request_cv_response")
     def test_cv_entry_point_starts_research(self, request, enrich):
         from .cv_ai import CVGenerationError, generate_cv_text
 
         profile = CVProfile.objects.create(pk=1, full_name="Candidate", skills="Python")
-        application = Application.objects.create(
-            title="Backend", company="Example", original_links=[],
-            offer_snapshot={"description": "Consume NATS events."},
-        )
+        application = record_application({"offer": {
+            "title": "Backend", "company": "Example", "location": "Spain", "source": "Example",
+            "url": "https://example.com/nats", "description": "Consume NATS events.",
+        }}, interested=True)
         request.side_effect = CVGenerationError("Simulated CV failure")
         with self.assertRaises(CVGenerationError):
             generate_cv_text(profile, application, "es")

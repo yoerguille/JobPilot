@@ -15,6 +15,18 @@ def application_links(match):
     return match.get("links") or [(offer["source"], offer["url"])]
 
 
+def related_posting_keys(match):
+    """Share context across aliases without ever merging independent applications."""
+    primary = posting_identity(match["offer"]["url"])
+    keys = {primary, *(posting_identity(url) for _, url in match.get("links", []))}
+    applications = set(ApplicationPosting.objects.filter(pk__in=keys).values_list("application_id", flat=True))
+    if len(applications) > 1:
+        return {primary}
+    if applications:
+        keys.update(ApplicationPosting.objects.filter(application_id__in=applications).values_list("pk", flat=True))
+    return keys
+
+
 def saved_match(application):
     """Rebuild the fit input from the primary posting saved with the application."""
     snapshot = application.offer_snapshot

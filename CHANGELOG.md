@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Share one fit assessment and clarification across the offer, assistant and CV draft. Show evidence, sector knowledge gaps, rating reasons, a drafting strategy and excluded CV claims. Add a healthcare analyst reference case.
+
 - Add a Spanish assistant to reviewed postings and application details with four question shortcuts and persistent per-user conversations. Chat leaves fit verdicts and clarifications unchanged.
 
 - Replace the retired OpenAI default with GPT-6.1 Terra and identify unavailable models in error messages across fit reviews, imports and CV drafting.
