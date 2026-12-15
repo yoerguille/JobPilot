@@ -1,0 +1,5 @@
+{% for reference in references %}
+  <p class="text-sm wrap-anywhere">
+    <strong>{{ reference.label|default:"Tu perfil" }}</strong> · «{{ reference.excerpt }}»
+  </p>
+{% endfor %}

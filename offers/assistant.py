@@ -5,12 +5,12 @@ import json
 from django import forms
 from django.conf import settings
 
-from .applications import application_links
+from .applications import related_posting_keys
 from .cv_ai import (
     APPLICATION_VERDICTS, CVGenerationError, _object_schema, candidate_evidence, model_options, request_cv_response,
 )
 from .matching import posting_identity
-from .models import ApplicationPosting, CVProfile, OfferExchange
+from .models import CVProfile, OfferExchange
 from .role_context import vacancy_context
 
 
@@ -57,15 +57,7 @@ class QuestionForm(forms.Form):
 
 
 def conversation(user, match):
-    keys = {posting_identity(url) for _, url in application_links(match)}
-    # A saved application can have additional links from earlier searches.
-    applications = set(ApplicationPosting.objects.filter(pk__in=keys).values_list("application_id", flat=True))
-    if len(applications) > 1:
-        # A newly grouped result must not combine two independent applications' conversations.
-        keys = {posting_identity(match["offer"]["url"])}
-    elif applications:
-        keys.update(ApplicationPosting.objects.filter(application_id__in=applications).values_list("pk", flat=True))
-    return OfferExchange.objects.filter(user=user, posting_key__in=keys).order_by("pk")
+    return OfferExchange.objects.filter(user=user, posting_key__in=related_posting_keys(match)).order_by("pk")
 
 
 def answer_question(match, review, history, question):
@@ -81,6 +73,10 @@ def answer_question(match, review, history, question):
         "candidate": candidate,
         "technical_notes": vacancy_context(offer["title"], offer.get("description", "")),
         "assessment": {
+            "requirements": review.get("requirements", []),
+            "strategy": review.get("strategy"),
+            "fit_stars": review.get("fit_stars"),
+            "rating_reason": review.get("rating_reason", ""),
             "verdict": APPLICATION_VERDICTS[review["verdict"]],
             "rationale": review.get("rationale", ""),
             "pending_question": review.get("question", ""),

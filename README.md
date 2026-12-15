@@ -50,6 +50,18 @@ Use **All** (`Todas`), **New** (`Nuevas`), or **Previous** (`Anteriores`) to fil
 
 Experience labels distinguish explicit years and ranges, missing years, and ambiguous statements. A posting with conflicting or unclear numbers is flagged for confirmation. The labels reflect the wording recognized in the posting.
 
+## Shared assessment
+
+**Ver encaje** and **Adaptar CV a la oferta** use one assessment for the current posting, professional profile and technical context. Starting with the CV creates the assessment if needed. The assistant reads the verdict and the same supporting evidence. Answering the assessment question from either form updates the verdict and keeps the answer scoped to that posting, including when a later drafting step fails. A new search or a chat message never triggers an assessment.
+
+Open **Ver motivos** to compare up to ten requirements with excerpts from the posting and candidate evidence. JobPilot distinguishes prior sector knowledge from preferred work experience, and missing evidence from confirmed gaps. An explicitly missing core sector prerequisite can make a role low priority even when transferable skills exist. An unconfirmed prerequisite calls for clarification. Preferred extras do not reduce the rating.
+
+Stars express fit, not a probability of being interviewed. One star indicates a confirmed conflict with a non-negotiable condition. Two indicate a substantial mismatch or multiple confirmed gaps in core work. Three indicate unresolved fit. Four indicate a recommendation with secondary or manageable gaps. Five indicate evidence for all assessed requirements. Each rating includes a short explanation.
+
+**Cómo enfocar tu candidatura** shows the strategy and the examples selected before drafting. CV lines must reference candidate evidence. The independent verification step separates unsupported lines and their citations from the draft. Only the generated text is checked. Manual edits remain the candidate's responsibility.
+
+Existing saved assessments remain readable. The next explicit assessment or AI draft uses the updated criteria and carries forward the previous clarification. JobPilot does not rewrite saved CVs or the original assessment snapshot.
+
 ## Ask about a reviewed posting
 
 After **Ver encaje**, use **Pregunta sobre esta oferta** under the verdict on the fit page or saved application detail. Type a question of up to 2,000 characters, or select a shortcut for terms, technologies, skill gaps or interview preparation. Follow-up questions work across these views. Chat does not change the fit verdict, answer a pending clarification, edit the CV or submit an application.
@@ -95,9 +107,9 @@ npm run build:css
 
 ## Tests
 
-Run `.venv/bin/python manage.py evaluate_fit` to compare live fit responses with four
-fixed synthetic vacancies and a synthetic profile. It uses the configured OpenAI
-API key for up to five assessments, including a clarification, with fixed empty task
+Run `.venv/bin/python manage.py evaluate_fit` to compare live fit responses with five
+fixed synthetic vacancies and synthetic profiles. It uses the configured OpenAI
+API key for up to seven assessments, including two clarifications, with fixed empty task
 notes. Each explanation over 45 words triggers one additional shortening request.
 It does not read candidate records or save reviews. The command exits with
 an error on verdict mismatches, invalid responses or a broken clarification flow.

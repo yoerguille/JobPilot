@@ -26,6 +26,7 @@
           <p><strong>{{ verdict }}</strong></p>
           <p>{{ review.rationale }}</p>
           {% if review.context_warning %}<p>{{ review.context_warning }}</p>{% endif %}
+          {% include "offers/assessment.html" %}
           {% if review.question %}
             <form method="post" class="space-y-3">
               {% csrf_token %}

@@ -1,15 +1,18 @@
 import hashlib
 import json
+import re
 
 from django.conf import settings
 from django.db import transaction
 
+from .applications import related_posting_keys
+from .assessment import ASSESSMENT_INSTRUCTIONS, assess_requirements, assessment_schema
 from .cv_ai import (
     APPLICATION_VERDICTS, FIT_INSTRUCTIONS, CVGenerationError, _object_schema,
     candidate_evidence, model_options, request_cv_response,
 )
 from .matching import posting_identity
-from .models import LatestPostingFit, OfferFitReview
+from .models import ApplicationPosting, LatestPostingFit, OfferFitReview
 from .role_context import mentioned, vacancy_context
 
 
@@ -39,6 +42,11 @@ invite an example from the candidate's project. A responsibility in the future j
 by itself require previous experience in the same setting. Name a concrete project
 or action from the profile instead of listing the candidate's tools.
 Aim for 30 Spanish words total, including any question, so the review fits the 45-word limit.
+Use only Spanish verdict labels in the explanation. Never expose internal enum values.
+When the candidate has delivered the same kind of service in a setting accepted by the employer
+and only a narrower required operation on that service is undocumented, use transferable and check.
+Ask about that missing operation. Do not equate this with a different occupation or a confirmed
+inability. Use unsupported only for a substantial mismatch in the main responsibility itself.
 """
 
 
@@ -62,8 +70,8 @@ def build_fit_payload(candidate, match, task_notes):
     payload = {
         **model_options(),
         "store": False,
-        "max_output_tokens": 2000,
-        "instructions": OFFER_FIT_INSTRUCTIONS,
+        "max_output_tokens": 4800,
+        "instructions": OFFER_FIT_INSTRUCTIONS + ASSESSMENT_INSTRUCTIONS,
         "input": json.dumps({
             "candidate": candidate,
             "vacancy": {
@@ -78,6 +86,7 @@ def build_fit_payload(candidate, match, task_notes):
         "text": {"format": {
             "type": "json_schema", "name": "offer_fit", "strict": True,
             "schema": _object_schema(
+                **assessment_schema(candidate),
                 core_duty_evidence={
                     "type": "string",
                     "enum": ["unsupported", "transferable", "other"],
@@ -89,7 +98,7 @@ def build_fit_payload(candidate, match, task_notes):
                         "serve. Operating infrastructure and resolving production incidents is "
                         "a different responsibility from building applications. Choose transferable if a "
                         "project delivers a meaningful portion of the primary work at smaller scale "
-                        "and the outstanding uncertainty is scope or autonomy. Choose other for "
+                        "and the outstanding uncertainty is a specific operation, scope or autonomy. Choose other for "
                         "a confirmed eligibility conflict, a fully demonstrated duty, or any other case. "
                         "Similar tools alone do not count. Ignore preferred extras."
                     ),
@@ -127,13 +136,32 @@ def build_fit_payload(candidate, match, task_notes):
 
 def add_fit_answer(payload, baseline, answer):
     data = json.loads(payload["input"])
+    data["candidate"]["offer_clarification"] = answer.strip()
     data["clarification"] = {"question": baseline["question"], "answer": answer.strip(),
-                             "original_review": baseline["rationale"], "original_verdict": baseline["verdict"]}
+                             "original_review": baseline["rationale"],
+                             "original_verdict": APPLICATION_VERDICTS.get(baseline["verdict"], baseline["verdict"])}
     payload["input"] = json.dumps(data, ensure_ascii=False)
     payload["instructions"] += (
         "\nUse this offer-specific answer as candidate evidence. Return an empty question. "
         "In the rationale explain what the answer establishes and why the verdict changes or holds."
     )
+
+
+def previous_clarification(match):
+    """Recover the answer independently of the model, profile and prompt fingerprint."""
+    keys = related_posting_keys(match)
+    latest = LatestPostingFit.objects.filter(
+        posting_key__in=keys, review__review__has_key="clarification",
+    ).select_related("review").order_by("-updated_at").first()
+    if latest:
+        return latest.review.review["clarification"]
+    # Older saved applications can predate LatestPostingFit.
+    saved = ApplicationPosting.objects.filter(pk__in=keys).values_list("application__fit_review", flat=True).first()
+    if saved and saved.get("question_id"):
+        answered = OfferFitReview.objects.filter(pk=saved["question_id"]).first()
+        if answered:
+            saved = answered.review
+    return (saved or {}).get("clarification")
 
 
 def get_offer_fit(profile, match, *, generate=False, answer=None, question_id=None):
@@ -144,6 +172,9 @@ def get_offer_fit(profile, match, *, generate=False, answer=None, question_id=No
         enrich_learning(match["offer"]["title"], match["offer"].get("description", ""))
         fingerprint, payload = offer_fit_payload(profile, match)
     cached = OfferFitReview.objects.filter(pk=fingerprint).first()
+    previous_answer = None
+    if generate and answer is None and not (cached and cached.review.get("clarification")):
+        previous_answer = previous_clarification(match)
     if answer is not None:
         if not cached or question_id != fingerprint:
             raise CVGenerationError("La valoración ha cambiado. Revisa la pregunta actual.")
@@ -153,6 +184,11 @@ def get_offer_fit(profile, match, *, generate=False, answer=None, question_id=No
         if not question or not answer.strip() or len(answer) > 2000:
             raise CVGenerationError("Responde a la pregunta con entre 1 y 2000 caracteres.")
         add_fit_answer(payload, cached.review, answer)
+    elif previous_answer:
+        add_fit_answer(payload, {
+            "question": previous_answer["question"], "rationale": previous_answer["previous_rationale"],
+            "verdict": previous_answer["previous_verdict"],
+        }, previous_answer["answer"])
     elif cached or not generate:
         if cached and generate:
             LatestPostingFit.objects.update_or_create(
@@ -163,7 +199,10 @@ def get_offer_fit(profile, match, *, generate=False, answer=None, question_id=No
         raise CVGenerationError("Configura OPENAI_API_KEY en el servidor para valorar el encaje.")
 
     review = request_fit_review(payload)
-    if answer is None and review.get("question"):
+    if previous_answer:
+        review["clarification"] = previous_answer
+        review.pop("question", None)
+    elif answer is None and review.get("question"):
         review["question_id"] = fingerprint
     else:
         review.pop("question", None)
@@ -214,13 +253,20 @@ def request_fit_review(payload):
             verdict = "low_priority"
         elif result.get("core_duty_evidence") == "transferable":
             verdict = "check"
+        data = json.loads(payload["input"])
+        review = {"verdict": verdict}
+        if "requirements" in result:
+            review = assess_requirements(result, data, verdict)
+            if review["verdict"] != result["verdict"]:
+                rationale = review["rating_reason"] + " " + rationale
     except CVGenerationError as error:
         raise CVGenerationError("No se pudo analizar el encaje con OpenAI. " + str(error)) from error
     except (AttributeError, KeyError, TypeError, ValueError) as error:
         raise CVGenerationError("OpenAI no devolvió un análisis de encaje válido. Inténtalo de nuevo.") from error
 
-    review = {"verdict": verdict, "rationale": shorten_fit_rationale(payload, verdict, rationale)}
-    data = json.loads(payload["input"])
+    for code, label in APPLICATION_VERDICTS.items():
+        rationale = re.sub(rf"\b{code}\b", label, rationale)
+    review["rationale"] = shorten_fit_rationale(payload, review["verdict"], rationale)
     question = result.get("question", "").strip()
     optional_tools = [tool.strip() for tool in result.get("optional_tools", []) if tool.strip()]
     if question and any(mentioned(tool, question) for tool in optional_tools):
@@ -250,6 +296,7 @@ def save_fit_review(fingerprint, cached, review, answer, posting_key):
             "previous_verdict": APPLICATION_VERDICTS[cached.review["verdict"]],
             "previous_rationale": cached.review["rationale"],
         }
+    if cached is not None:
         # Only the first successful answer may replace this baseline.
         OfferFitReview.objects.filter(pk=fingerprint, review=cached.review).update(review=review)
         cached.refresh_from_db()

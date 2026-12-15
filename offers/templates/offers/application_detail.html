@@ -45,6 +45,7 @@
       <p><strong>{{ application.fit_verdict }}</strong></p>
       <p>{{ application.latest_review.rationale }}</p>
       {% if application.latest_review.context_warning %}<p>{{ application.latest_review.context_warning }}</p>{% endif %}
+      {% include "offers/assessment.html" with review=application.latest_review %}
       {% if application.saved_verdict and application.latest_review != application.fit_review %}
         <details>
           <summary class="cursor-pointer font-semibold">Encaje al guardar la oferta</summary>
@@ -80,8 +81,8 @@
               <div class="space-y-2">
                 <p id="clarification-question">{{ adaptation_review.question }}</p>
                 {{ generation_form.answer.as_field_group }}
-                <button type="submit" name="action" value="clarify_ai_cv" formnovalidate class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Actualizar borrador con mi respuesta</button>
-                <p>Enviar la respuesta genera un nuevo borrador para esta oferta. También puedes editar el actual directamente.</p>
+                <button type="submit" name="action" value="clarify_ai_cv" formnovalidate class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Revisar encaje y actualizar borrador</button>
+                <p>La respuesta quedará guardada para esta oferta y podrá cambiar el veredicto. También puedes editar el borrador directamente.</p>
               </div>
             {% endif %}
           {% endif %}
