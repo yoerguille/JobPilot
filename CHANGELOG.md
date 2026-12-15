@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Shortlist up to ten search results locally from the current CV profile. Show the related skills and profile sources in **Recomendadas para ti** and leave submitted applications out of the shortlist.
+
 - Tailor each CV project to the vacancy's main responsibilities with up to three evidence-backed highlights. Keep projects together when checking claims.
 
 - Share one fit assessment and clarification across the offer, assistant and CV draft. Show evidence, sector knowledge gaps, rating reasons, a drafting strategy and excluded CV claims. Add a healthcare analyst reference case.

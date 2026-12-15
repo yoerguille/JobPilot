@@ -50,6 +50,14 @@ Use **All** (`Todas`), **New** (`Nuevas`), or **Previous** (`Anteriores`) to fil
 
 Experience labels distinguish explicit years and ranges, missing years, and ambiguous statements. A posting with conflicting or unclear numbers is flagged for confirmation. The labels reflect the wording recognized in the posting.
 
+## Profile recommendations
+
+Open **Recomendadas para ti** to see up to ten matches from the latest search. The shortlist is recalculated locally when you load the results, so profile edits take effect without another search. It uses no OpenAI calls and leaves search history, applications and fit reviews unchanged. Manual imports outside the search results stay in pending applications.
+
+JobPilot matches whole terms and related English and Spanish expressions against the CV headline, project contributions and technologies, work history, skills, summary and education. It shows up to three related areas or tools and their profile sources on each selected result. A project can demonstrate related work in another sector. A match does not establish proficiency, years of experience or eligibility.
+
+The shortlist favors junior titles, work mentioned in the candidate's headline and the vacancy title, multiple related skills, early-career experience ranges and confirmed locations. General tools alone do not qualify. Specialist roles, explicit senior requests and clear minimums of four years or more lose priority. Ties follow the original search ranking. Submitted applications are excluded, including matches through secondary source links. Only the highest ranked result for a company and normalized title appears in the shortlist. **Todas** keeps the full results and their original order.
+
 ## Shared assessment
 
 **Ver encaje** and **Adaptar CV a la oferta** use one assessment for the current posting, professional profile and technical context. Starting with the CV creates the assessment if needed. The assistant reads the verdict and the same supporting evidence. Answering the assessment question from either form updates the verdict and keeps the answer scoped to that posting, including when a later drafting step fails. A new search or a chat message never triggers an assessment.

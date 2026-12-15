@@ -75,11 +75,17 @@
           </details>
         {% endif %}
         {% if total_count %}
-          <nav class="flex flex-wrap gap-4 text-sm font-semibold text-emerald-800" aria-label="Filtrar resultados por novedad">
+          <nav class="flex flex-wrap gap-4 text-sm font-semibold text-emerald-800" aria-label="Filtrar resultados">
             <a href="?resultados=todas" class="underline underline-offset-4" {% if result_filter == "todas" %}aria-current="page"{% endif %}>Todas ({{ total_count }})</a>
+            <a href="?resultados=recomendadas" class="underline underline-offset-4" {% if result_filter == "recomendadas" %}aria-current="page"{% endif %}>Recomendadas para ti ({{ recommended_count }})</a>
             <a href="?resultados=nuevas" class="underline underline-offset-4" {% if result_filter == "nuevas" %}aria-current="page"{% endif %}>Nuevas ({{ new_count }})</a>
             <a href="?resultados=anteriores" class="underline underline-offset-4" {% if result_filter == "anteriores" %}aria-current="page"{% endif %}>Anteriores ({{ previous_count }})</a>
-            </nav>
+          </nav>
+          {% if not has_signals %}
+            <p class="text-sm"><a class="font-semibold underline" href="{% url 'cv_profile' %}">Completa tu perfil</a> con habilidades, proyectos o experiencia para recibir recomendaciones.</p>
+          {% elif result_filter == "recomendadas" %}
+            <p class="text-sm">Preselección local de hasta diez ofertas según tu perfil y los criterios de búsqueda. «Ver encaje» analiza los requisitos con IA.</p>
+          {% endif %}
         {% endif %}
         {% if failures %}
           <p>Bolsas que no se pudieron consultar</p>
@@ -98,6 +104,12 @@
                 {% if match.is_new %}<strong>Nueva</strong> · {% endif %}Vista por primera vez el {{ match.first_seen }}
               </p>
               <p class="text-sm text-emerald-800">{{ match.experience }}</p>
+              {% if match.recommendation %}
+                <p class="text-sm text-emerald-800">
+                  <strong>Recomendada por tu perfil</strong>
+                  {% for term, source in match.recommendation %} · {{ term }} ({{ source }}){% endfor %}
+                </p>
+              {% endif %}
               <p class="text-sm text-emerald-800">Coincide con {{ match.reason }}{% if match.ranking_reason %} · {{ match.ranking_reason }}{% endif %}</p>
               {% if match.links|length > 1 %}
                 <ul class="mt-2 space-y-1">
@@ -128,7 +140,9 @@
           {% endfor %}
           <span id="original-link-hint" class="sr-only">Se abre en una pestaña nueva.</span>
         {% elif total_count %}
-          {% if result_filter == "nuevas" %}
+          {% if result_filter == "recomendadas" %}
+            {% if has_signals %}<p>No hay recomendaciones en esta búsqueda. Prueba con otros términos o revisa todas las ofertas.</p>{% endif %}
+          {% elif result_filter == "nuevas" %}
             <p>No hay ofertas nuevas en esta búsqueda.</p>
           {% else %}
             <p>No hay ofertas anteriores en esta búsqueda.</p>

@@ -26,6 +26,29 @@ from .models import (
     OfferFitReview, SearchSnapshot, TechnologyNote,
 )
 from .offer_fit import get_offer_fit
+from .recommendations import profile_signals, shortlist
+
+
+RESULT_FILTERS = {"todas", "nuevas", "anteriores", "recomendadas"}
+
+
+def recommended_matches(results):
+    keyed_results = [
+        (result, {posting_identity(url) for _, url in application_links(result)})
+        for result in results
+    ]
+    keys = {key for _, group in keyed_results for key in group}
+    known = ApplicationPosting.objects.filter(pk__in=keys).values_list("key", "application_id", "application__status")
+    applications, submitted = {}, set()
+    for key, application_id, status in known:
+        applications[key] = application_id
+        if status != ApplicationStatus.INTERESTED:
+            submitted.add(application_id)
+    for result, group in keyed_results:
+        result["posting_identity"] = posting_identity(result["offer"]["url"])
+        result["application_ids"] = sorted({applications[key] for key in group if key in applications})
+    signals = profile_signals(CVProfile.objects.filter(pk=1).first())
+    return shortlist(results, signals, submitted), bool(signals)
 
 
 def fetch_job_board(board):
@@ -61,26 +84,23 @@ def search(request):
         snapshot = SearchSnapshot.objects.filter(pk=1).first()
         if snapshot and snapshot.data["criteria"] == [criteria.keywords, criteria.location, criteria.modality]:
             result_filter = request.GET.get("resultados", "todas")
-            if result_filter not in {"todas", "nuevas", "anteriores"}:
+            if result_filter not in RESULT_FILTERS:
                 result_filter = "todas"
             results = snapshot.data["matches"]
             new_count = sum(result["is_new"] for result in results)
-            visible = results if result_filter == "todas" else [
-                result for result in results if result["is_new"] == (result_filter == "nuevas")
-            ]
-            keyed_results = [
-                (result, {posting_identity(url) for _, url in application_links(result)})
-                for result in visible
-            ]
-            known = ApplicationPosting.objects.in_bulk({key for _, keys in keyed_results for key in keys})
-            for result, keys in keyed_results:
-                result["posting_identity"] = posting_identity(result["offer"]["url"])
-                result["application_ids"] = sorted({known[key].application_id for key in keys if key in known})
+            recommended, has_signals = recommended_matches(results)
+            visible = results
+            if result_filter == "recomendadas":
+                visible = recommended
+            elif result_filter != "todas":
+                visible = [result for result in results if result["is_new"] == (result_filter == "nuevas")]
             context.update(
                 searched=True,
                 matches=visible,
                 result_filter=result_filter,
                 total_count=len(results),
+                recommended_count=len(recommended),
+                has_signals=has_signals,
                 new_count=new_count,
                 previous_count=len(results) - new_count,
                 failures=snapshot.data["failures"],
@@ -162,7 +182,7 @@ def import_offer(request):
 def search_offer_fit(request, posting):
     match = search_match(posting)
     result_filter = request.GET.get("resultados", "")
-    query = {"resultados": result_filter} if result_filter in {"nuevas", "anteriores"} else None
+    query = {"resultados": result_filter} if result_filter in RESULT_FILTERS - {"todas"} else None
     return offer_fit_response(request, match, reverse("search_offer_fit", args=[posting], query=query),
                               reverse("search", query=query))
 

@@ -30,6 +30,7 @@ EXPERIENCE_MENTION = re.compile(
 class Experience:
     label: str
     preferred_range: bool = False
+    minimum_years: int | None = None
 
 
 def parse_years(value):
@@ -74,4 +75,5 @@ def experience_of(description):
     return Experience(
         f"Experiencia indicada: {label}",
         minimum in {2, 3} and maximum in {None, 2, 3},
+        minimum,
     )
