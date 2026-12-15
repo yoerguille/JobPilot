@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Tailor each CV project to the vacancy's main responsibilities with up to three evidence-backed highlights. Keep projects together when checking claims.
+
 - Share one fit assessment and clarification across the offer, assistant and CV draft. Show evidence, sector knowledge gaps, rating reasons, a drafting strategy and excluded CV claims. Add a healthcare analyst reference case.
 
 - Add a Spanish assistant to reviewed postings and application details with four question shortcuts and persistent per-user conversations. Chat leaves fit verdicts and clarifications unchanged.
