@@ -1,3 +1,11 @@
+{% if review.research %}
+  <details class="space-y-2">
+    <summary class="cursor-pointer font-semibold">Comprobación técnica</summary>
+    <p class="font-semibold">{{ review.research.question }}</p>
+    <p>{{ review.research.answer }}</p>
+    <a class="underline" href="{{ review.research.source }}" target="_blank" rel="noopener noreferrer">Consultar fuente<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
+  </details>
+{% endif %}
 {% if review.fit_stars %}
   <div class="space-y-1">
     <p class="font-semibold text-emerald-800">

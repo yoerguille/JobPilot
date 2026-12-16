@@ -13,6 +13,7 @@ from .applications import (
     record_application, saved_match,
 )
 from .assistant import assistant_panel
+from .automatic_fit import fit_progress, schedule_fits
 from .connectors import ashby, greenhouse, jobicy, lever, remotive, tecnoempleo
 from .connectors.common import BoardError
 from .cv import get_or_create_cv_version
@@ -26,29 +27,10 @@ from .models import (
     OfferFitReview, SearchSnapshot, TechnologyNote,
 )
 from .offer_fit import get_offer_fit
-from .recommendations import profile_signals, shortlist
+from .recommendations import recommended_matches
 
 
 RESULT_FILTERS = {"todas", "nuevas", "anteriores", "recomendadas"}
-
-
-def recommended_matches(results):
-    keyed_results = [
-        (result, {posting_identity(url) for _, url in application_links(result)})
-        for result in results
-    ]
-    keys = {key for _, group in keyed_results for key in group}
-    known = ApplicationPosting.objects.filter(pk__in=keys).values_list("key", "application_id", "application__status")
-    applications, submitted = {}, set()
-    for key, application_id, status in known:
-        applications[key] = application_id
-        if status != ApplicationStatus.INTERESTED:
-            submitted.add(application_id)
-    for result, group in keyed_results:
-        result["posting_identity"] = posting_identity(result["offer"]["url"])
-        result["application_ids"] = sorted({applications[key] for key in group if key in applications})
-    signals = profile_signals(CVProfile.objects.filter(pk=1).first())
-    return shortlist(results, signals, submitted), bool(signals)
 
 
 def fetch_job_board(board):
@@ -75,7 +57,7 @@ def search(request):
     source_companies = {}
     for board in boards:
         source_companies.setdefault(board.source, []).append(board.company)
-    context = {"form": form, "source_companies": source_companies}
+    context = {"form": form, "source_companies": source_companies, "has_api_key": bool(settings.OPENAI_API_KEY)}
 
     if request.user.is_staff and request.user.has_perm("offers.view_technologynote"):
         context["pending_technology_count"] = TechnologyNote.objects.filter(published=False).count()
@@ -96,6 +78,7 @@ def search(request):
                 visible = [result for result in results if result["is_new"] == (result_filter == "nuevas")]
             context.update(
                 searched=True,
+                progress=fit_progress(recommended),
                 matches=visible,
                 result_filter=result_filter,
                 total_count=len(results),
@@ -136,7 +119,10 @@ def search(request):
     for match in matches:
         for source in match.sources:
             stats[source]["matches"] += 1
-    save_search(criteria, matches, failures, len(boards) - len(failures), stats)
+    snapshot = save_search(criteria, matches, failures, len(boards) - len(failures), stats)
+    if criteria.auto_fit_limit:
+        recommended, _ = recommended_matches(snapshot.data["matches"])
+        schedule_fits(recommended, criteria.auto_fit_limit)
     return redirect("search")
 
 
@@ -216,6 +202,9 @@ def offer_fit_response(request, match, fit_url, back_url, *, pending=False):
     try:
         if asking:
             review = get_offer_fit(profile, match)
+        elif request.POST.get("action") == "retry_research":
+            review = get_offer_fit(profile, match)
+            review = get_offer_fit(profile, match, retry_research=True)
         elif request.method == "POST" and "answer" in request.POST:
             review = get_offer_fit(profile, match)
             review = get_offer_fit(profile, match, answer=request.POST["answer"],

@@ -11,10 +11,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from .automatic_fit import schedule_fits
 from .cv_ai import text_sections
 from .cv_pdf import PDF_STYLE_VERSION, render_cv_pdf
 from .matching import normalize, posting_identity
-from .models import CVEducation, CVExperience, CVOfferDraft, CVProfile, CVProject, CVVersion, SearchSnapshot
+from .models import Criteria, CVEducation, CVExperience, CVOfferDraft, CVProfile, CVProject, CVVersion, SearchSnapshot
+from .recommendations import recommended_matches
 
 
 class CVProfileForm(forms.ModelForm):
@@ -85,6 +87,8 @@ EducationFormSet = inlineformset_factory(
 
 @require_http_methods(["GET", "POST"])
 def cv_profile(request):
+    criteria = Criteria.objects.filter(pk=1).first()
+    limit = criteria.auto_fit_limit if criteria else 0
     saved_profile = CVProfile.objects.filter(pk=1).first()
     profile = saved_profile or CVProfile()
     data = request.POST if request.method == "POST" else None
@@ -100,14 +104,23 @@ def cv_profile(request):
     if request.method == "POST":
         valid = [form.is_valid(), *(formset.is_valid() for _, formset in sections)]
         if all(valid):
+            changed = set(form.changed_data) & {
+                "headline", "summary", "location", "skills", "languages", "additional_context",
+            } or any(formset.has_changed() for _, formset in sections)
             with transaction.atomic():
                 profile.pk = 1
                 form.save()
                 for _, formset in sections:
                     formset.save()
+            if limit and changed:
+                snapshot = SearchSnapshot.objects.filter(pk=1).first()
+                if snapshot and snapshot.data["criteria"] == [criteria.keywords, criteria.location, criteria.modality]:
+                    recommended, _ = recommended_matches(snapshot.data["matches"])
+                    schedule_fits(recommended, limit)
             return redirect(reverse("cv_profile", query={"guardado": "1"}))
 
     return render(request, "offers/cv_profile.html", {
+        "auto_fit_limit": limit,
         "form": form, "sections": sections, "saved": request.GET.get("guardado") == "1" and data is None,
         "has_profile": saved_profile is not None,
         "contact_fields": [form[field] for field in (

@@ -3,8 +3,10 @@
 import re
 from dataclasses import dataclass
 
+from .applications import application_links
 from .experience import experience_of
-from .matching import JUNIOR_TITLE, normalize
+from .matching import JUNIOR_TITLE, normalize, posting_identity
+from .models import ApplicationPosting, ApplicationStatus, CVProfile
 from .role_context import CATALOG
 
 
@@ -172,3 +174,22 @@ def shortlist(results, signals, submitted):
         if len(selected) == SHORTLIST_SIZE:
             break
     return selected
+
+
+def recommended_matches(results):
+    keyed_results = [
+        (result, {posting_identity(url) for _, url in application_links(result)})
+        for result in results
+    ]
+    keys = {key for _, group in keyed_results for key in group}
+    known = ApplicationPosting.objects.filter(pk__in=keys).values_list("key", "application_id", "application__status")
+    applications, submitted = {}, set()
+    for key, application_id, status in known:
+        applications[key] = application_id
+        if status != ApplicationStatus.INTERESTED:
+            submitted.add(application_id)
+    for result, group in keyed_results:
+        result["posting_identity"] = posting_identity(result["offer"]["url"])
+        result["application_ids"] = sorted({applications[key] for key in group if key in applications})
+    signals = profile_signals(CVProfile.objects.filter(pk=1).first())
+    return shortlist(results, signals, submitted), bool(signals)

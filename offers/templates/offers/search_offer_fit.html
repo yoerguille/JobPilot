@@ -26,6 +26,12 @@
           <p><strong>{{ verdict }}</strong></p>
           <p>{{ review.rationale }}</p>
           {% if review.context_warning %}<p>{{ review.context_warning }}</p>{% endif %}
+          {% if review.pending_research %}
+            <form method="post">
+              {% csrf_token %}
+              <button type="submit" name="action" value="retry_research" class="rounded-md border px-4 py-2 font-semibold">Reintentar comprobación técnica</button>
+            </form>
+          {% endif %}
           {% include "offers/assessment.html" %}
           {% if review.question %}
             <form method="post" class="space-y-3">

@@ -39,11 +39,18 @@ class ApplicationStatusForm(forms.Form):
 
 
 class CriteriaForm(forms.ModelForm):
+    auto_fit_limit = forms.IntegerField(
+        label="Máximo de valoraciones automáticas con IA", min_value=0, max_value=10, required=False,
+    )
+
     class Meta:
         model = Criteria
-        fields = ["keywords", "location", "modality"]
+        fields = ["keywords", "location", "modality", "auto_fit_limit"]
         labels = {"keywords": "Términos", "location": "Ubicación", "modality": "Modalidad"}
         help_texts = {"keywords": "Separa los términos con comas. Basta una coincidencia en el puesto o la descripción."}
+
+    def clean_auto_fit_limit(self):
+        return self.cleaned_data["auto_fit_limit"] or 0
 
     def clean_keywords(self):
         keywords = [term.strip() for term in self.cleaned_data["keywords"].split(",") if term.strip()]

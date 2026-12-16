@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -46,6 +47,7 @@ class JobBoard(models.Model):
 
 
 class Criteria(models.Model):
+    auto_fit_limit = models.PositiveSmallIntegerField(default=0, validators=[MaxValueValidator(10)])
     keywords = models.CharField(max_length=250, default="backend, junior, Python, API, integraciones")
     location = models.CharField(max_length=100, default="España")
     modality = models.CharField(max_length=12, default="all", choices=[
@@ -69,6 +71,15 @@ class SearchSnapshot(models.Model):
 class OfferFitReview(models.Model):
     fingerprint = models.CharField(max_length=64, primary_key=True)
     review = models.JSONField()
+
+
+class AutomaticFit(models.Model):
+    """Track local work without copying candidate data or the shared assessment."""
+
+    key = models.CharField(max_length=64, primary_key=True)
+    state = models.CharField(max_length=16)
+    updated_at = models.DateTimeField(default=timezone.now)
+    error = models.TextField(blank=True)
 
 
 class LatestPostingFit(models.Model):
@@ -217,6 +228,16 @@ class TechnologyNote(models.Model):
             from django.core.exceptions import ValidationError
 
             raise ValidationError("Añade el contexto y una fuente antes de publicar.")
+
+
+class TechnicalAnswer(models.Model):
+    """Reusable documentation answers independent of profiles and job postings."""
+
+    fingerprint = models.CharField(max_length=64, primary_key=True)
+    question = models.TextField()
+    answer = models.TextField()
+    source = models.URLField(max_length=2048)
+    updated_at = models.DateTimeField(auto_now=True)
 
 
 class TechnologyTask(models.Model):

@@ -666,7 +666,8 @@ class SearchTests(AuthenticatedTestCase):
             self.assertRedirects(self.client.post(self.url, criteria | {"action": "save"}), self.url)
             fetch.assert_not_called()
         self.assertEqual(Criteria.objects.count(), 1)
-        self.assertEqual(self.new_signed_in_client().get(self.url).context["form"].initial, criteria)
+        self.assertEqual(self.new_signed_in_client().get(self.url).context["form"].initial,
+                         criteria | {"auto_fit_limit": 0})
 
     def test_search_normalizes_matches_and_keeps_results_on_partial_failure(self):
         url = "https://job-boards.greenhouse.io/example/jobs/42"
@@ -944,7 +945,7 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
         schema = request_fit.call_args.args[0]["text"]["format"]["schema"]
         self.assertEqual(set(schema["properties"]), {
             "core_duty_evidence", "verdict", "rationale", "question", "optional_tools", "question_duty",
-            "requirements", "strategy",
+            "requirements", "strategy", "research_decision",
         })
         self.assertFalse(Application.objects.exists())
         self.assertFalse(CVVersion.objects.exists())
@@ -969,7 +970,7 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
             name="Python", tasks="Maintain backend integrations.", published=True,
         )
         self.assertRedirects(self.client.post(fit_url), fit_url)
-        self.assertEqual(request_fit.call_count, 4)
+        self.assertEqual(request_fit.call_count, 3)
 
         self.assertRedirects(self.client.post(interest_url), reverse("pending_applications"))
         application = Application.objects.get()
@@ -980,7 +981,7 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
         })
         application.refresh_from_db()
         self.assertEqual(application.fit_review, recommendation)
-        self.assertEqual(request_fit.call_count, 4)
+        self.assertEqual(request_fit.call_count, 3)
 
         self.run_search(greenhouse=[], lever=[])
         self.assertEqual(self.client.get(fit_url).status_code, 404)
@@ -1310,7 +1311,7 @@ class TechnologyDashboardTests(AuthenticatedTestCase):
 
 
 class TaskLearningTests(AuthenticatedTestCase):
-    def test_relevant_enabled_cards_change_fit_cache(self):
+    def test_edits_to_task_cards_do_not_invalidate_initial_assessments(self):
         from .models import TechnologyTask
         from .offer_fit import offer_fit_payload
         from .role_context import vacancy_context
@@ -1324,15 +1325,15 @@ class TaskLearningTests(AuthenticatedTestCase):
         context = vacancy_context("Backend engineer", "Deploy using K8s.")
         self.assertEqual([task["technology"] for task in context["learning_tasks"]], ["Kubernetes"])
         first, payload = offer_fit_payload(profile, match)
-        self.assertIn("learning_tasks", json.loads(payload["input"])["backend_task_notes"])
+        self.assertEqual(json.loads(payload["input"])["backend_task_notes"], {})
         card.transferable_experience = "Container deployment with monitoring."
         card.save()
         changed, _ = offer_fit_payload(profile, match)
-        self.assertNotEqual(first, changed)
+        self.assertEqual(first, changed)
         card.enabled = False
         card.save()
         disabled, _ = offer_fit_payload(profile, match)
-        self.assertNotEqual(changed, disabled)
+        self.assertEqual(changed, disabled)
         self.assertEqual(vacancy_context("Backend", "Deploy using K8s.")["learning_tasks"], [])
         self.assertEqual(vacancy_context("Backend", "Python APIs.")["learning_tasks"], [])
 
@@ -1453,42 +1454,30 @@ class AutomaticLearningTests(TestCase):
         enrich_learning("Backend", "Consume NATS events.")
         request.assert_called_once()
 
-    @patch("offers.cv_ai.request_cv_response")
+    @patch("offers.fit_research.request_cv_response")
     @patch("offers.offer_fit.request_cv_response")
-    def test_fit_snapshots_rejected_card_warning(self, fit_request, research_request):
+    def test_familiar_duty_ignores_historical_rejection(self, fit_request, research_request):
+        from .learning import research_key
+        from .models import LearningResearch
         from .offer_fit import get_offer_fit
+        from django.utils import timezone
 
-        research_request.return_value = ({"cards": [self.card], "missing": []}, set())
-        fit_request.return_value = {"verdict": "check", "rationale": "Conviene revisar las tareas."}
-        profile = CVProfile.objects.create(skills="Python")
-        match = {"offer": {"title": "Backend", "description": "Consume NATS events.",
-                           "location": "Spain", "company": "Example", "url": "https://example.com/nats"}}
-        review = get_offer_fit(profile, match, generate=True)
-        self.assertIn("Contexto técnico incompleto", review["context_warning"])
-        self.assertEqual(get_offer_fit(profile, match), review)
-
-    @patch("offers.cv_ai.request_cv_response")
-    @patch("offers.offer_fit.request_cv_response")
-    def test_fit_entry_point_uses_new_cards_without_candidate_in_research(self, fit_request, research_request):
-        from .offer_fit import get_offer_fit
-
-        research_request.return_value = ({"cards": [self.card], "missing": []}, {self.card["source"]})
+        LearningResearch.objects.create(pk=research_key("Backend", "Consume NATS events."),
+                                        retry_at=timezone.now(), has_rejected_cards=True)
         fit_request.return_value = {"verdict": "check", "rationale": "Experiencia transferible por confirmar."}
         profile = CVProfile.objects.create(pk=1, full_name="Private name", skills="Private skills")
         match = {"offer": {"title": "Backend", "description": "Consume NATS events.",
                           "location": "Spain", "company": "Example", "url": "https://example.com/nats"}}
         self.assertNotIn("context_warning", get_offer_fit(profile, match, generate=True))
-        research_payload = research_request.call_args.args[0]
-        self.assertNotIn("Private", research_payload["input"])
         fit_payload = json.loads(fit_request.call_args.args[0]["input"])
-        self.assertEqual(fit_payload["backend_task_notes"]["learning_tasks"][0]["technology"], "NATS")
+        self.assertEqual(fit_payload["backend_task_notes"], {})
         get_offer_fit(profile, match, generate=True)
-        research_request.assert_called_once()
+        research_request.assert_not_called()
         fit_request.assert_called_once()
 
     @patch("offers.learning.enrich_learning")
     @patch("offers.offer_fit.request_cv_response")
-    def test_cv_entry_point_starts_research(self, request, enrich):
+    def test_cv_entry_point_assesses_before_research(self, request, enrich):
         from .cv_ai import CVGenerationError, generate_cv_text
 
         profile = CVProfile.objects.create(pk=1, full_name="Candidate", skills="Python")
@@ -1499,4 +1488,5 @@ class AutomaticLearningTests(TestCase):
         request.side_effect = CVGenerationError("Simulated CV failure")
         with self.assertRaises(CVGenerationError):
             generate_cv_text(profile, application, "es")
-        enrich.assert_called_once_with("Backend", "Consume NATS events.")
+        request.assert_called_once()
+        enrich.assert_not_called()

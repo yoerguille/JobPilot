@@ -52,3 +52,4 @@ def save_search(criteria, matches, failures, consulted, source_stats):
     SearchSnapshot.objects.bulk_create(
         [snapshot], update_conflicts=True, update_fields=["data"], unique_fields=["id"],
     )
+    return snapshot
