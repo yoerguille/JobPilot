@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Assess fit before researching a single decisive technical question. Reuse relevant sources and cached answers, show the consulted documentation and preserve the initial verdict with an explicit retry if verification fails.
+
+- Add optional background fit reviews for shortlisted results after a search or profile change. Cap new reviews per batch, reuse shared assessments and show live progress, questions and individual retries.
+
 - Shortlist up to ten search results locally from the current CV profile. Show the related skills and profile sources in **Recomendadas para ti** and leave submitted applications out of the shortlist.
 
 - Tailor each CV project to the vacancy's main responsibilities with up to three evidence-backed highlights. Keep projects together when checking claims.

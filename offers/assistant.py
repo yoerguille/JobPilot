@@ -10,8 +10,8 @@ from .cv_ai import (
     APPLICATION_VERDICTS, CVGenerationError, _object_schema, candidate_evidence, model_options, request_cv_response,
 )
 from .matching import posting_identity
-from .models import CVProfile, OfferExchange
-from .role_context import vacancy_context
+from .models import CVProfile, OfferExchange, TechnologyNote
+from .role_context import mentioned
 
 
 HISTORY_LIMIT = 8
@@ -64,6 +64,7 @@ def answer_question(match, review, history, question):
     if not settings.OPENAI_API_KEY:
         raise CVGenerationError("Configura OPENAI_API_KEY en el servidor para usar el asistente.")
     offer = match["offer"]
+    vacancy_text = offer["title"] + " " + offer.get("description", "")
     profile = CVProfile.objects.filter(pk=1).first()
     candidate = candidate_evidence(profile) if profile else {}
     if profile and profile.location:
@@ -71,7 +72,14 @@ def answer_question(match, review, history, question):
     data = {
         "vacancy": {key: offer.get(key, "") for key in ("title", "company", "location", "description")},
         "candidate": candidate,
-        "technical_notes": vacancy_context(offer["title"], offer.get("description", "")),
+        "technical_notes": {
+            "research": review.get("research"),
+            "published": [
+                {"technology": note.name, "tasks": note.tasks, "source": note.source}
+                for note in TechnologyNote.objects.filter(published=True)
+                if mentioned(note.name, question) and mentioned(note.name, vacancy_text)
+            ],
+        },
         "assessment": {
             "requirements": review.get("requirements", []),
             "strategy": review.get("strategy"),

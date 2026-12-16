@@ -58,9 +58,25 @@ JobPilot matches whole terms and related English and Spanish expressions against
 
 The shortlist favors junior titles, work mentioned in the candidate's headline and the vacancy title, multiple related skills, early-career experience ranges and confirmed locations. General tools alone do not qualify. Specialist roles, explicit senior requests and clear minimums of four years or more lose priority. Ties follow the original search ranking. Submitted applications are excluded, including matches through secondary source links. Only the highest ranked result for a company and normalized title appears in the shortlist. **Todas** keeps the full results and their original order.
 
+## Automatic fit reviews
+
+Set **Máximo de valoraciones automáticas con IA** in the search form. Zero (the default) keeps assessments manual. With a limit from 1 to 10, each search or change to professional profile data can start up to that many new reviews of the current shortlist. Saving search criteria, reloading the results, editing only contact fields and sending a chat message do not start a batch. Changes to the search terms, location or modality require a new search.
+
+Automatic reviews send the professional profile and posting to OpenAI. The limit counts offers. Each review starts with one assessment. Research, reassessment and shortening a long explanation may each use an additional request. **Recomendadas para ti** shows current progress, verdicts, questions and any failures. Use **Ver encaje** for the full assessment or **Reintentar análisis** for an individual failure.
+
+Run `.venv/bin/python manage.py migrate` before using this version. The local Django process runs one background worker with a separate database connection. It assesses each posting independently. SQLite tracks progress while the queue runs in memory. Keep the server running to finish the batch. After an interruption, running stages expire after five minutes and waiting stages after 45 minutes. A subsequent search can then pick them up. Disabling automatic reviews prevents new batches and lets outstanding work finish.
+
+## On-demand technical research
+
+The first assessment uses the posting and candidate evidence, including any previous clarification. JobPilot requests research only when a specific technical fact could change the verdict for a required core duty. The decision must identify a quoted requirement and a named technology. Optional tools, candidate history and unstated employer expectations are outside the research scope.
+
+Migration 0023 stores web answers by normalized question for reuse across postings for 30 days. On a cache miss the research request contains the technical question and up to six matching local references. The resolver can use an enabled local reference with a supporting excerpt or consult primary documentation through OpenAI web search. For web answers JobPilot checks that the HTTPS URL occurs in the provider's sources, completed page opens or citations. This checks provenance, not the accuracy of the interpretation.
+
+Only the selected answer goes into one final assessment. **Comprobación técnica** shows the answer and source. If verification or reassessment fails, the initial verdict and question remain available. **Reintentar comprobación técnica** retries the unresolved step. Reloads do not trigger research. Existing assessments are snapshots. Editing unrelated cards does not invalidate them. Historical reviews remain saved, and the new prompt uses a separate cache key.
+
 ## Shared assessment
 
-**Ver encaje** and **Adaptar CV a la oferta** use one assessment for the current posting, professional profile and technical context. Starting with the CV creates the assessment if needed. The assistant reads the verdict and the same supporting evidence. Answering the assessment question from either form updates the verdict and keeps the answer scoped to that posting, including when a later drafting step fails. A new search or a chat message never triggers an assessment.
+**Ver encaje**, automatic reviews and **Adaptar CV a la oferta** use one assessment for the current posting, professional profile and model configuration. Starting with the CV creates the assessment if needed. The assistant reads the verdict and the same supporting evidence. Answering the assessment question from either form updates the verdict and keeps the answer scoped to that posting, including when a later drafting step fails.
 
 Open **Ver motivos** to compare up to ten requirements with excerpts from the posting and candidate evidence. JobPilot distinguishes prior sector knowledge from preferred work experience, and missing evidence from confirmed gaps. An explicitly missing core sector prerequisite can make a role low priority even when transferable skills exist. An unconfirmed prerequisite calls for clarification. Preferred extras do not reduce the rating.
 
@@ -119,8 +135,8 @@ npm run build:css
 
 Run `.venv/bin/python manage.py evaluate_fit` to compare live fit responses with five
 fixed synthetic vacancies and synthetic profiles. It uses the configured OpenAI
-API key for up to seven assessments, including two clarifications, with fixed empty task
-notes. Each explanation over 45 words triggers one additional shortening request.
+API key for up to seven initial assessments, including two clarifications. The same
+on-demand research rules apply. Each explanation over 45 words triggers one additional shortening request.
 It does not read candidate records or save reviews. The command exits with
 an error on verdict mismatches, invalid responses or a broken clarification flow.
 Compare each rationale with the printed criterion even when the verdict matches.

@@ -54,6 +54,9 @@
         <h2 id="languages-heading" class="text-xl font-semibold">Idiomas</h2>
         <div>{{ form.languages.as_field_group }}</div>
       </section>
+      {% if auto_fit_limit %}
+        <p class="text-sm">Al cambiar tu perfil profesional, JobPilot podrá enviar a OpenAI hasta {{ auto_fit_limit }} ofertas recomendadas y tu perfil para actualizar el encaje. <a class="underline" href="{% url 'search' %}">Cambiar límite</a></p>
+      {% endif %}
       <button type="submit" class="cursor-pointer rounded-md border border-emerald-800 bg-emerald-800 px-4 py-2 font-semibold text-white hover:bg-emerald-900">Guardar perfil</button>
     </form>
   </main>
