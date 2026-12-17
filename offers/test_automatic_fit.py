@@ -102,9 +102,11 @@ class AutomaticFitTests(TestCase):
         data = {"full_name": "Candidate", "skills": "Python", "phone": "123"}
         for section in ("experience", "projects", "education"):
             data.update({f"{section}-TOTAL_FORMS": 0, f"{section}-INITIAL_FORMS": 0})
+        data["version"] = self.client.get(reverse("cv_profile")).context["version"]
         with self.captureOnCommitCallbacks(execute=True):
             self.client.post(reverse("cv_profile"), data)
         self.assertEqual(self.submit.call_count, 1)
+        data["version"] = self.client.get(reverse("cv_profile")).context["version"]
         with self.captureOnCommitCallbacks(execute=True):
             self.client.post(reverse("cv_profile"), data | {"skills": "Python, SQL"})
         self.assertEqual(self.submit.call_count, 2)

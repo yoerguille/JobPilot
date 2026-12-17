@@ -182,16 +182,15 @@ class CVProfileTests(AuthenticatedTestCase):
         self.assertContains(self.client.get(reverse("search")), url)
         empty_profile = self.client.get(url)
         self.assertContains(empty_profile, "Guardar perfil")
-        formsets = dict(empty_profile.context["sections"])
-        self.assertEqual(formsets["Experiencia"].total_form_count(), 1)
-        self.assertEqual(formsets["Proyectos"].total_form_count(), 1)
-        self.assertEqual(formsets["Formación"].total_form_count(), 1)
+        for key in ("experience", "projects", "education"):
+            self.assertEqual(empty_profile.context["blocks"][key]["formset"].total_form_count(), 1)
         self.assertContains(empty_profile, 'experience-__prefix__-role')
         self.assertContains(empty_profile, 'projects-__prefix__-name')
         self.assertContains(empty_profile, 'education-__prefix__-qualification')
         self.assertContains(empty_profile, "Añadir proyecto")
         self.assertContains(empty_profile, "Eliminar bloque")
         data = {
+            "version": empty_profile.context["version"],
             "full_name": "Example Name",
             "email": "example@example.org",
             "skills": "Python\nDjango",
@@ -224,7 +223,8 @@ class CVProfileTests(AuthenticatedTestCase):
         profile = CVProfile.objects.get()
         for field in ("linkedin_url", "github_url", "languages", "additional_context"):
             self.assertEqual(getattr(profile, field), data[field])
-            self.assertEqual(response.context["form"][field].value(), data[field])
+            section = {"languages": "languages", "additional_context": "context"}.get(field, "contact")
+            self.assertEqual(response.context["blocks"][section]["form"][field].value(), data[field])
         self.assertEqual(profile.experience.get().role, "Backend Developer")
         project = profile.projects.get()
         self.assertEqual(project.name, "Example API")
@@ -233,6 +233,7 @@ class CVProfileTests(AuthenticatedTestCase):
         self.assertEqual(project.technologies, data["projects-0-technologies"])
         self.assertEqual(profile.education.get().institution, "Example School")
         update = data | {
+            "version": response.context["version"],
             "full_name": "Updated Name",
             "experience-TOTAL_FORMS": "2",
             "experience-INITIAL_FORMS": "1",
@@ -252,7 +253,8 @@ class CVProfileTests(AuthenticatedTestCase):
             "education-1-qualification": "Databases",
             "education-1-institution": "Second School",
         }
-        self.client.post(url, update | {"education-0-institution": ""})
+        invalid = self.client.post(url, update | {"education-0-institution": ""})
+        update["version"] = invalid.context["version"]
         profile.refresh_from_db()
         self.assertEqual(profile.full_name, "Example Name")
         self.assertEqual(profile.projects.count(), 1)
@@ -274,6 +276,7 @@ class CVProfileTests(AuthenticatedTestCase):
         experience = list(profile.experience.order_by("pk"))
         education = list(profile.education.order_by("pk"))
         delete = update | {
+            "version": self.client.get(url).context["version"],
             "experience-INITIAL_FORMS": "2",
             "experience-0-id": experience[0].pk,
             "experience-0-role": "",
@@ -291,7 +294,7 @@ class CVProfileTests(AuthenticatedTestCase):
         self.assertEqual(profile.experience.get().role, "API Developer")
         self.assertEqual(profile.education.get().institution, "Example School")
         self.assertFalse(profile.projects.exists())
-        self.assertEqual(dict(self.client.get(url).context["sections"])["Proyectos"].total_form_count(), 1)
+        self.assertEqual(self.client.get(url).context["blocks"]["projects"]["formset"].total_form_count(), 1)
 
 
 class ApplicationTrackingTests(AuthenticatedTestCase):

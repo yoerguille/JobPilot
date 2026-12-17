@@ -110,7 +110,11 @@ To update an application, select any status on its detail page and choose **Save
 
 ## CV profile
 
-Open **CV profile** (`Perfil de CV`) from the search page. Enter your contact details, LinkedIn and GitHub links, professional summary, and skills. Record languages and proficiency levels in **Languages** (`Idiomas`). Use **Additional information for AI** (`Información adicional para la IA`) to save notes for future AI tailoring.
+Run `.venv/bin/python manage.py migrate` to add private profile drafts. Open **Perfil** from the search page. Expand any of the eight sections to edit it. The summary shows confirmed information. The **Borrador** label identifies changes you can resume. Each signed-in editor has a separate draft in SQLite. The local app still shares one confirmed candidate profile.
+
+Edits are saved automatically after a short pause. Wait for **Borrador guardado** before leaving. **Guardar borrador** also works without JavaScript. **Guardar solo esta sección** confirms one section while preserving unfinished edits in the others. **Guardar perfil** confirms all pending sections together. You can discard a single section or the entire draft. Drafts never trigger AI calls or change recommendations. Confirming professional changes can trigger a batch when automatic reviews are enabled.
+
+See the [profile data model](PROFILE_DATA_MODEL.md) for the current storage contract and the proposed entities for imports, evidence, interviews, clarification reuse, preferences and repositories.
 
 Experience, projects, and education start with one block each. Use **Add experience** (`Añadir experiencia`), **Add project** (`Añadir proyecto`), or **Add education** (`Añadir formación`) to insert another block. Use **Remove block** (`Eliminar bloque`) to mark it for deletion or **Undo removal** (`Deshacer eliminación`) to restore it before saving. The profile is stored in the local SQLite database.
 

@@ -39,7 +39,10 @@
       {% for item in projects %}
         <div class="cv-entry">
           <h4>{% if item.url %}<a href="{{ item.url }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}</h4>
+          {% if item.period %}<p>{{ item.period }}</p>{% endif %}
           {% if item.description %}<p class="cv-description">{{ item.description }}</p>{% endif %}
+          {% if item.contribution %}<p class="cv-description">{{ item.contribution }}</p>{% endif %}
+          {% if item.technologies %}<p class="cv-description">{{ item.technologies }}</p>{% endif %}
         </div>
       {% endfor %}
     </section>
@@ -60,6 +63,12 @@
     <section>
       <h3>Habilidades</h3>
       <ul class="cv-contact">{% for skill in skills %}<li>{{ skill }}</li>{% endfor %}</ul>
+    </section>
+  {% endif %}
+  {% if profile.languages %}
+    <section>
+      <h3>Idiomas</h3>
+      <p class="cv-description">{{ profile.languages }}</p>
     </section>
   {% endif %}
   {% endif %}

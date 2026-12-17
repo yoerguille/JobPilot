@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Organize the profile into eight editable sections with private SQLite drafts, automatic recovery, separate or combined confirmation and stale edit protection. Show project contributions and languages in the profile preview. Document the data model for later phases.
+
 - Weigh entry requirements separately from work learned on the job. Align verdicts and explanations with evidenced gaps in core work and keep optional tasks out of clarification and research.
 
 - Assess fit before researching a single decisive technical question. Reuse relevant sources and cached answers, show the consulted documentation and preserve the initial verdict with an explicit retry if verification fails.

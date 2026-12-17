@@ -159,6 +159,15 @@ class CVProfile(models.Model):
     additional_context = models.TextField(blank=True)
 
 
+class ProfileDraft(models.Model):
+    """Unconfirmed edits to the local profile, isolated by signed-in editor."""
+
+    owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    baseline = models.CharField(max_length=64)
+    sections = models.JSONField(default=dict)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
 class CVExperience(models.Model):
     profile = models.ForeignKey(CVProfile, on_delete=models.CASCADE, related_name="experience")
     role = models.CharField(max_length=150)
