@@ -1,0 +1,92 @@
+{% extends "offers/import_base.html" %}
+{% load static %}
+{% block scripts %}<script src="{% static 'offers/profile_import.js' %}" defer></script>{% endblock %}
+{% block content %}
+  <h1>Revisar propuestas</h1>
+  <p class="profile-muted">CV del {{ source.created_at|date:"j M Y, H:i" }} · {% if source.used_ai %}OpenAI{% else %}Lectura local{% endif %}</p>
+  {% if stale %}
+    <p role="alert" class="profile-notice">El perfil ha cambiado. Resuelve el borrador anterior en <a href="{% url 'cv_profile' %}">Mi perfil</a> para continuar.</p>
+  {% elif items %}
+    <form class="profile-layout" method="post" data-review>
+      {% csrf_token %}
+      <input type="hidden" name="version" value="{{ version }}">
+      <div>
+        <h2>{{ items|length }} por revisar</h2>
+        <p class="profile-muted">Compara el CV con lo que tienes en el perfil, incluidos los cambios de tu borrador.</p>
+        {% regroup items by proposal.section as sections %}
+        {% for section in sections %}
+          {% if section.list.0.additive %}
+            <article class="import-panel">
+              <h2>{{ section.list.0.title }}</h2>
+              <p class="profile-muted">Actual · {{ section.list.0.fields.0.previous|default:"Sin datos"|linebreaksbr }}</p>
+              <p>Selecciona lo que quieras añadir.</p>
+              <div class="import-options">
+                {% for item in section.list %}
+                  <label class="import-check">
+                    <input type="checkbox" name="selected" value="{{ item.proposal.pk }}" {% if not item.updates %}data-protected{% endif %}>
+                    {{ item.fields.0.value }}{% if not item.updates %} · Ya incluido{% endif %}
+                  </label>
+                {% endfor %}
+              </div>
+              <details>
+                <summary>Ver fragmentos del CV</summary>
+                {% for item in section.list %}{% ifchanged item.proposal.excerpt %}<blockquote>{{ item.proposal.excerpt }}</blockquote>{% endifchanged %}{% endfor %}
+              </details>
+            </article>
+          {% else %}
+          {% for item in section.list %}
+          <article class="import-panel">
+            <label class="import-check">
+              <input type="checkbox" name="selected" value="{{ item.proposal.pk }}" {% if not item.updates %}data-protected{% endif %}>
+              {{ item.title }}
+            </label>
+            {% if item.blocked %}
+              <p>El bloque coincide con otra entrada, ha cambiado o está marcado para eliminar. Se conserva tu versión.</p>
+            {% elif not item.updates %}
+              <p>Ya figura en tu borrador o está protegido por una edición manual.</p>
+            {% endif %}
+            {% for field in item.fields %}
+              <div class="comparison">
+                <strong>{{ field.label }}{% if field.protected %} · Se mantiene tu edición{% endif %}</strong>
+                <div><small>Actual</small><p>{{ field.previous|default:"Sin datos" }}</p></div>
+                <div><small>En el CV</small><p>{{ field.value }}</p></div>
+              </div>
+            {% endfor %}
+            <details>
+              <summary>Ver fragmento del CV</summary>
+              <blockquote>{{ item.proposal.excerpt }}</blockquote>
+            </details>
+          </article>
+          {% endfor %}
+          {% endif %}
+        {% endfor %}
+      </div>
+      <aside class="profile-save">
+        <h2>Tu selección</h2>
+        <label class="import-check" hidden data-toggle><input type="checkbox"> Seleccionar disponibles</label>
+        <p data-count role="status">Elige las propuestas que quieras revisar.</p>
+        <p>Podrás editar lo que añadas antes de guardar el perfil. Las propuestas sin seleccionar quedarán pendientes.</p>
+        <button class="profile-button profile-primary" name="action" value="accept">Añadir al borrador</button>
+        <button class="profile-button" name="action" value="reject">Descartar selección</button>
+      </aside>
+    </form>
+  {% else %}
+    <p class="profile-notice">Revisión completada. <a href="{% url 'cv_profile' %}">Volver a mi perfil</a></p>
+  {% endif %}
+  {% if decisions %}
+    <details class="import-panel">
+      <summary>Decisiones anteriores ({{ decisions|length }})</summary>
+      {% for decision in decisions %}
+        <div class="source-row">
+          <strong>{% if decision.state == "accepted" %}Añadido al borrador{% elif decision.state == "rejected" %}Descartado{% else %}Sin cambios{% endif %} · {{ decision.decided_at|date:"j M Y, H:i" }}</strong>
+          {% for value in decision.accepted_fields.values %}<p>{{ value }}</p>{% empty %}<p>{{ decision.excerpt }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+    </details>
+  {% endif %}
+  <details class="import-panel">
+    <summary>Eliminar importación</summary>
+    <p>Se borrarán las propuestas, los fragmentos y el historial de esta importación. Se mantienen los datos del borrador y del perfil. Podrás volver a importar el mismo CV.</p>
+    <form method="post">{% csrf_token %}<button class="profile-button" name="action" value="delete">Sí, eliminar importación</button></form>
+  </details>
+{% endblock %}

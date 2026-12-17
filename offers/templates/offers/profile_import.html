@@ -1,0 +1,32 @@
+{% extends "offers/import_base.html" %}
+{% block content %}
+  <h1>Importar CV</h1>
+  <p>Revisa las propuestas y elige qué añadir a tu borrador. El perfil se actualiza cuando lo guardas.</p>
+  <div class="profile-layout">
+    <form class="import-panel" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <h2>Tu currículum</h2>
+      <p class="profile-muted" id="formats">PDF con texto (hasta 12 páginas), DOCX o TXT en UTF-8. Máximo 4 MB y 32.000 caracteres.</p>
+      {{ form.document.errors }}
+      <input type="file" name="document" id="id_document" accept=".pdf,.docx,.txt" aria-label="Archivo del CV" aria-describedby="formats">
+      {{ form.text.as_field_group }}
+      <p class="profile-muted">Para la lectura local usa títulos como «Experiencia», «Proyectos» o «Idiomas». Separa puesto, empresa y periodo con |.</p>
+      <label class="import-check">{{ form.use_ai }} {{ form.use_ai.label }}</label>
+      <p class="profile-muted">Opcional para formatos complejos. Se enviará a OpenAI el texto profesional filtrado. Puede contener datos personales. Revisa el contenido antes de enviarlo.</p>
+      <button class="profile-button profile-primary" type="submit">Obtener propuestas</button>
+    </form>
+    <aside class="import-panel">
+      <h2>Tus importaciones</h2>
+      <p class="profile-muted">El archivo se descarta al leerlo. Las propuestas y sus fragmentos son privados y se conservan hasta que elimines la importación.</p>
+      {% for source in sources %}
+        <a class="source-row" href="{% url 'review_import' source.pk %}">
+          <strong>CV · {{ source.created_at|date:"j M Y, H:i" }}</strong>
+          <span>{% if source.used_ai %}OpenAI{% else %}Local{% endif %} · {% if source.pending %}{{ source.pending }} por revisar{% else %}Revisado{% endif %}</span>
+        </a>
+      {% empty %}
+        <p>Aún no has importado ningún CV.</p>
+      {% endfor %}
+    </aside>
+  </div>
+{% endblock %}

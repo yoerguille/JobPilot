@@ -168,6 +168,40 @@ class ProfileDraft(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
 
+class ProfileSource(models.Model):
+    """Private import history. The uploaded file and full text are transient."""
+
+    creator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    profile = models.ForeignKey(CVProfile, null=True, on_delete=models.CASCADE)
+    kind = models.CharField(max_length=32, default="cv")
+    digest = models.CharField(max_length=64)
+    used_ai = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["creator", "kind", "digest"], name="unique_profile_source_content"),
+        ]
+
+
+class ProfileProposal(models.Model):
+    class State(models.TextChoices):
+        PENDING = "pending"
+        ACCEPTED = "accepted"
+        REJECTED = "rejected"
+        SUPERSEDED = "superseded"
+
+    source = models.ForeignKey(ProfileSource, related_name="proposals", on_delete=models.CASCADE)
+    section = models.CharField(max_length=32)
+    target_id = models.PositiveBigIntegerField(null=True)
+    fields = models.JSONField()
+    excerpt = models.TextField()
+    baseline = models.CharField(max_length=64)
+    state = models.CharField(max_length=12, choices=State, default=State.PENDING)
+    decided_at = models.DateTimeField(null=True)
+    accepted_fields = models.JSONField(default=dict)
+
+
 class CVExperience(models.Model):
     profile = models.ForeignKey(CVProfile, on_delete=models.CASCADE, related_name="experience")
     role = models.CharField(max_length=150)
