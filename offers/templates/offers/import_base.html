@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JobPilot · Importar CV</title>
+  <title>JobPilot · {% block title %}Importar CV{% endblock %}</title>
   <script src="{% static 'offers/theme.js' %}"></script>
   <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
   <link rel="stylesheet" href="{% static 'offers/profile.css' %}">
@@ -15,6 +15,7 @@
     <div class="profile-nav">
       <nav aria-label="Navegación">
         <a href="{% url 'cv_profile' %}">← Mi perfil</a>
+        {% block navigation %}{% endblock %}
         {% if source %}<a href="{% url 'profile_import' %}">Importaciones</a>{% endif %}
       </nav>
       {% include "offers/theme_toggle.html" %}

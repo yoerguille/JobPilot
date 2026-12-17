@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 
 from .applications import application_links
+from .evidence import confirmed_examples
 from .experience import experience_of
 from .matching import JUNIOR_TITLE, normalize, posting_identity
 from .models import ApplicationPosting, ApplicationStatus, CVProfile
@@ -104,6 +105,17 @@ def profile_signals(profile):
     for job in profile.experience.all():
         collect(job.role, job.company)
         collect(job.description, job.company)
+    for example in confirmed_examples(profile):
+        for link in example.details:
+            skill = link.profile_competency.competency
+            if NEGATIVE.search(normalize(skill.name)):
+                continue
+            name = aliases.get(normalize(skill.name), skill.name)
+            for term in (skill.name, *skill.aliases):
+                aliases.setdefault(normalize(term), name)
+            study = link.practice == link.Practice.STUDY
+            if name not in signals or (signals[name].coursework and not study):
+                signals[name] = Signal(name, example.source_label, coursework=study)
     collect(profile.skills, "habilidades")
     collect(profile.summary, "resumen profesional")
     for study in profile.education.all():

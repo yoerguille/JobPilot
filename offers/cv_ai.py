@@ -8,6 +8,8 @@ from django.conf import settings
 
 
 from .applications import saved_match
+from .evidence import confirmed_examples, example_excerpts
+from .models import Evidence
 from .role_context import record_unknown_technologies
 
 
@@ -237,26 +239,33 @@ def text_sections(content):
     ]
 
 
-def candidate_evidence(profile):
+def candidate_evidence(profile, *, for_cv=False, examples=None):
     candidate = {
         field: getattr(profile, field)
         for field in ("headline", "summary", "skills", "languages", "additional_context")
     }
     candidate.update(
-        experience=list(profile.experience.order_by("pk").values("role", "company", "period", "description")),
+        experience=list(profile.experience.order_by("pk").values("id", "role", "company", "period", "description")),
         projects=list(profile.projects.order_by("pk").values(
-            "name", "period", "description", "contribution", "technologies", "url",
+            "id", "name", "period", "description", "contribution", "technologies", "url",
         )),
-        education=list(profile.education.order_by("pk").values("qualification", "institution", "period", "description")),
+        education=list(profile.education.order_by("pk").values("id", "qualification", "institution", "period", "description")),
     )
     evidence = {}
+    positions = {}
     for field, value in candidate.items():
         if isinstance(value, list):
+            positions[field] = {}
             for index, entry in enumerate(value, start=1):
+                positions[field][entry.pop("id")] = index
                 evidence.update({f"{field}.{index}.{key}": text for key, text in entry.items() if text.strip()})
         elif value.strip():
             evidence[field] = value
-    return indexed_excerpts(evidence)
+    if examples is None:
+        examples = confirmed_examples(profile)
+    if for_cv:
+        examples = [item for item in examples if item.visibility == Evidence.Visibility.CV]
+    return indexed_excerpts(evidence) | example_excerpts(examples, positions)
 
 
 def indexed_excerpts(fields):
@@ -276,6 +285,7 @@ def evidence_refs(keys, candidate):
     labels = {
         "offer_clarification": "Tu aclaración", "experience": "Experiencia", "projects": "Proyecto",
         "education": "Formación", "skills": "Habilidades", "additional_context": "Información adicional",
+        "example": "Ejemplo de competencia",
     }
     return [
         {"source": key, "label": labels.get(key.split(".")[0], "Tu perfil"), "excerpt": candidate[key]}
@@ -289,7 +299,8 @@ def generate_cv_text(profile, application, language, *, clarification=None):
     if not settings.OPENAI_API_KEY:
         raise CVGenerationError("Configura OPENAI_API_KEY en el servidor para generar un borrador con IA.")
 
-    candidate = candidate_evidence(profile)
+    examples = confirmed_examples(profile)
+    candidate = candidate_evidence(profile, for_cv=True, examples=examples)
     if not candidate:
         raise CVGenerationError("Añade algún proyecto, formación o experiencia a tu perfil para adaptar el CV.")
     if profile.location:
@@ -302,6 +313,13 @@ def generate_cv_text(profile, application, language, *, clarification=None):
                                    question_id=clarification["question_id"])
     else:
         assessment = get_offer_fit(profile, match, generate=True)
+    # Free-text strategies, answers and rationale can repeat assessment-only examples.
+    # Keep only verified vacancy excerpts and classification for the drafting request.
+    if any(item.visibility == Evidence.Visibility.ASSESSMENT for item in examples):
+        assessment = {"requirements": [
+            {key: item[key] for key in ("excerpt", "area", "importance", "kind")}
+            for item in assessment.get("requirements", [])
+        ]}
     answered = assessment.get("clarification")
     if answered:
         candidate["offer_clarification"] = answered["answer"]

@@ -1,0 +1,30 @@
+.example-card h3, .example-summary strong, .skill-fields legend { font-weight: 650; }
+.example-card h3 { font-size: 1.1rem; }
+.example-card > a { display: inline-block; font-weight: 600; color: var(--accent); }
+.example-card .profile-tag { white-space: normal; }
+.skill-line { border-left: .2rem solid var(--line); padding-left: .8rem; }
+.example-form .import-panel:first-of-type { margin-top: 0; }
+.example-form .import-panel :is(input:not([type=checkbox]), select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: .7rem;
+  margin-top: .35rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  font-weight: 400;
+  background: var(--tint);
+  color: inherit;
+}
+.example-form input { accent-color: var(--accent); }
+.example-form .profile-save label { display: flex; gap: .6rem; align-items: baseline; margin-top: .85rem; }
+.example-form details p, .example-form .skill-row, .example-form .skill-fields details { margin-top: .75rem; }
+.skill-fields { padding: .8rem 1rem 1rem; margin-top: 1rem; border: 1px solid var(--line); border-radius: .7rem; min-width: 0; }
+.skill-fields legend { padding: 0 .4rem; color: var(--accent); }
+.skill-fields:has(.skill-remove input:checked) { border-style: dashed; }
+.skill-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; align-items: end; }
+.example-form .errorlist, .example-form [role=alert] { padding: .5rem; border-radius: .5rem; background: #fff1d2; color: #833a10; }
+@media (max-width: 36rem) {
+  .skill-row { grid-template-columns: minmax(0, 1fr); }
+  .skill-fields { padding: .75rem; }
+}

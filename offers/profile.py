@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
 from .automatic_fit import schedule_fits
+from .evidence import examples
 from .models import (
     Criteria, CVEducation, CVExperience, CVProfile, CVProject, ProfileDraft, ProfileProposal, ProfileSource,
     SearchSnapshot,
@@ -232,6 +233,9 @@ def cv_profile(request):
     stale = draft and draft.baseline != baseline
     version = draft_version(baseline, draft)
     action = request.POST.get("action", "save")
+    origin = request.POST.get("example_origin")
+    if origin:
+        action = "examples"
     target = request.POST.get("section")
     reset = request.POST.get("reset_section")
     if request.method == "POST":
@@ -244,7 +248,7 @@ def cv_profile(request):
             if draft:
                 draft.delete()
             return redirect("cv_profile")
-        if (action not in {"save", "draft", "autosave", "import"} or (target and target not in SECTIONS)
+        if (action not in {"save", "draft", "autosave", "import", "examples"} or (target and target not in SECTIONS)
                 or (reset and reset not in SECTIONS)):
             return HttpResponseBadRequest("Acción de perfil no válida.")
         try:
@@ -279,6 +283,10 @@ def cv_profile(request):
             return JsonResponse({"version": version, "pending": list(changes)})
         if action == "import":
             return redirect("profile_import")
+        if action == "examples":
+            if origin:
+                return redirect(reverse("new_example", query={"origin": origin}))
+            return redirect("competencies")
         if valid:
             if changed and limit:
                 transaction.on_commit(lambda: refresh_recommendations(criteria))
@@ -286,11 +294,13 @@ def cv_profile(request):
             return redirect(reverse("cv_profile", query={flag: "1"}))
 
     name = saved["contact"]["full_name"]
+    items = examples(profile) if request.method == "GET" else []
     return render(request, "offers/cv_profile.html", {
         "profile": {"full_name": name, "headline": saved["professional"]["headline"]},
         "initials": "".join(word[0].upper() for word in name.split()[:2]),
         "auto_fit_limit": limit, "blocks": blocks, "version": version,
         "pending": len(changes), "stale": stale, "has_profile": bool(profile.pk),
+        "example_count": len(items), "review_count": sum(not item.active for item in items),
         "suggestions": ProfileProposal.objects.filter(
             source__creator=request.user, state=ProfileProposal.State.PENDING,
         ).count(),

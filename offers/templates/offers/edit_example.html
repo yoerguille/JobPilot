@@ -1,0 +1,73 @@
+{% extends "offers/import_base.html" %}
+{% load static %}
+{% block title %}Ejemplo de competencia{% endblock %}
+{% block scripts %}
+  <link rel="stylesheet" href="{% static 'offers/competencies.css' %}">
+  <script src="{% static 'offers/competencies.js' %}" defer></script>
+{% endblock %}
+{% block navigation %}<a href="{% url 'competencies' %}">Competencias y ejemplos</a>{% endblock %}
+{% block content %}
+  <h1>{% if needs_review %}Revisar ejemplo{% elif item %}Editar ejemplo{% else %}Añadir ejemplo{% endif %}</h1>
+  {% if needs_review %}
+    <p class="profile-notice" role="status">Este ejemplo está en pausa o ha cambiado su origen. Antes estaba vinculado a «{{ item.source_label }}». Comprueba que la tarea sigue siendo correcta.</p>
+  {% endif %}
+  <form method="post" class="profile-layout example-form" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="version" value="{{ version }}">
+    <div>
+      {% if form.errors or skills.total_error_count %}<p role="alert">Revisa los campos indicados antes de confirmar.</p>{% endif %}
+      <div class="import-panel">
+        <h2>La tarea</h2>
+        {{ form.non_field_errors }}
+        {{ form.origin.as_field_group }}
+        <p class="profile-muted">Aquí aparecen los empleos, proyectos y estudios que ya has guardado en el perfil.</p>
+        {{ form.action.as_field_group }}
+        <details {% if form.contribution.value or form.outcome.value or form.contribution.errors or form.outcome.errors %}open{% endif %}>
+          <summary>Añadir aportación y resultado</summary>
+          {{ form.contribution.as_field_group }}
+          {{ form.outcome.as_field_group }}
+        </details>
+        <details {% if form.period.value or form.started.value or form.ended.value or form.ongoing.value or form.errors %}open{% endif %}>
+          <summary>Indicar cuándo lo hiciste</summary>
+          {{ form.period.as_field_group }}
+          <p class="profile-muted">Si recuerdas las fechas, escribe el año o el año y el mes. Deja en blanco lo que desconozcas.</p>
+          <div class="skill-row">
+            <div>{{ form.started.as_field_group }}</div>
+            <div>{{ form.ended.as_field_group }}</div>
+          </div>
+          <label class="import-check">{{ form.ongoing }} {{ form.ongoing.label }}</label>
+        </details>
+      </div>
+      <div class="import-panel">
+        <h2>¿Qué pusiste en práctica?</h2>
+        <p class="profile-muted">Puedes añadir varias competencias a la misma tarea, cada una con su propia autonomía.</p>
+        <datalist id="known-competencies">{% for name in names %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+        {{ skills.management_form }}
+        {{ skills.non_form_errors }}
+        <div data-skills>
+          {% for skill in skills %}{% include "offers/skill_fields.html" with number=forloop.counter %}{% endfor %}
+        </div>
+        <template data-new-skill>{% include "offers/skill_fields.html" with skill=skills.empty_form number="__number__" %}</template>
+        <button type="button" class="profile-add" data-add-skill hidden>+ Añadir otra competencia</button>
+      </div>
+    </div>
+    <aside class="profile-save">
+      <h2>Uso del ejemplo</h2>
+      {{ form.visibility.errors }}
+      {{ form.visibility }}
+      <p>El encaje incluye recomendaciones, valoraciones y consultas al asistente. Los ejemplos confirmados forman parte del perfil compartido y pueden enviarse a OpenAI.</p>
+      <p>Solo si lo autorizas, la IA podrá usar el ejemplo para redactar tu CV. El permiso se aplica a este ejemplo. La información que ya aparece en otras secciones conserva su uso.</p>
+      {% if auto_fit_limit %}<p>Al confirmar, pausar o eliminar, se podrán volver a valorar hasta {{ auto_fit_limit }} ofertas con OpenAI.</p>{% endif %}
+      <button class="profile-button profile-primary" type="submit" name="operation" value="confirm">Confirmar ejemplo</button>
+      <p><a href="{% url 'competencies' %}">Volver sin guardar</a></p>
+      {% if item %}
+        <details>
+          <summary>Pausar o eliminar ejemplo</summary>
+          <p>Las valoraciones y los CV guardados se conservan.</p>
+          {% if item.confirmed %}<button class="profile-button" type="submit" name="operation" value="pause">Pausar ejemplo</button>{% endif %}
+          <button class="profile-button" type="submit" name="operation" value="delete">Eliminar definitivamente</button>
+        </details>
+      {% endif %}
+    </aside>
+  </form>
+{% endblock %}

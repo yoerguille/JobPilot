@@ -73,11 +73,19 @@ def offer_fit_payload(profile, match, *, candidate=None):
 
 def build_fit_payload(candidate, match, task_notes):
     offer = match["offer"]
+    guidance = ""
+    if any("example" in key.split(".") for key in candidate):
+        guidance = (
+            "\nUse each example only within its stated task, limits, context and autonomy. "
+            "A specific recollection or a demonstrable artifact is not a proficiency rating. "
+            "Do not count overlapping dates twice or infer full-time employment, duration from "
+            "imprecise dates, or operational responsibility from study or independent projects."
+        )
     payload = {
         **model_options(),
         "store": False,
         "max_output_tokens": 4800,
-        "instructions": OFFER_FIT_INSTRUCTIONS + ASSESSMENT_INSTRUCTIONS + DECISION_INSTRUCTIONS,
+        "instructions": OFFER_FIT_INSTRUCTIONS + ASSESSMENT_INSTRUCTIONS + DECISION_INSTRUCTIONS + guidance,
         "input": json.dumps({
             "candidate": candidate,
             "vacancy": {
