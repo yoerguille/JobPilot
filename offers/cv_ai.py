@@ -25,7 +25,11 @@ MAX_SECTION_LENGTH = 6000
 MAX_ANSWER_LENGTH = 2000
 MAX_PROJECT_HIGHLIGHTS = 3
 
-REQUIREMENT_KINDS = {"gate": "Condición de acceso", "required": "Requisito", "preferred": "Preferencia", "unclear": "Por confirmar"}
+REQUIREMENT_KINDS = {
+    "gate": "Condición de acceso", "required": "Requisito de entrada",
+    "learnable": "Tarea que se puede aprender en el puesto",
+    "preferred": "Preferencia", "unclear": "Por confirmar",
+}
 MATCH_STATUSES = {
     "supported": "Con evidencia", "partial": "Evidencia parcial",
     "missing": "Sin evidencia", "not_met": "No cumple",

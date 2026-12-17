@@ -22,6 +22,9 @@
           <li class="space-y-1 rounded-xl border border-emerald-200 p-4 wrap-anywhere">
             <p class="text-sm">{{ item.kind_label }} · {{ item.area_label }} · {{ item.importance_label }}</p>
             <p class="font-semibold">«{{ item.excerpt }}»</p>
+            {% if item.entry_excerpt and item.entry_excerpt != item.excerpt %}
+              <p class="text-sm">El anuncio pide al incorporarse «{{ item.entry_excerpt }}».</p>
+            {% endif %}
             <p class="{% if item.status == 'not_met' %}text-amber-900{% else %}text-emerald-800{% endif %}"><strong>{{ item.status_label }}</strong>{% if item.gap != "none" %} · Brecha {{ item.gap_label|lower }}{% endif %}</p>
             {% if item.explanation %}<p>{{ item.explanation }}</p>{% endif %}
             {% include "offers/evidence.html" with references=item.evidence %}

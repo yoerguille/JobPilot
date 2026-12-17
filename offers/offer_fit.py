@@ -101,8 +101,9 @@ def build_fit_payload(candidate, match, task_notes):
                         "Choose unsupported if the advertised main responsibility requires independent practice "
                         "and the profile contains no project or work example performing that kind "
                         "of responsibility. Compare the work itself across domains: building and "
-                        "maintaining APIs remains service development regardless of what the APIs "
-                        "serve. Operating infrastructure and resolving production incidents is "
+                        "maintaining application APIs remains service development regardless of what the APIs "
+                        "serve. Implementing the underlying server, driver or SDK is a different duty. "
+                        "Operating infrastructure and resolving production incidents is "
                         "a different responsibility from building applications. Choose transferable if a "
                         "project delivers a meaningful portion of the primary work at smaller scale "
                         "and the outstanding uncertainty is a specific operation, scope or autonomy. Choose other for "
@@ -120,7 +121,7 @@ def build_fit_payload(candidate, match, task_notes):
                 question_duty={
                     "type": "string",
                     "description": "For a clarification, copy the shortest verbatim phrase from the vacancy "
-                                   "describing the decisive required duty or condition. Exclude optional extras. "
+                                   "from a gate or required item in requirements. Exclude learnable or optional work. "
                                    "Otherwise leave empty.",
                 },
                 question={
@@ -293,6 +294,24 @@ def finish_research(payload, review, question):
     return review
 
 
+def adjusted_rationale(review):
+    """Use evidence for the final rating instead of repeating a conflicting recommendation."""
+    items = [item for item in review["requirements"]
+             if item["kind"] in {"gate", "required"} and item["explanation"]]
+    if review["verdict"] == "apply":
+        items = [item for item in items if item["status"] == "supported"]
+    else:
+        items = [item for item in items if item["status"] != "supported"]
+    if not items:
+        return review["rating_reason"]
+    decisive = max(items, key=lambda item: (
+        item["kind"] == "gate" and item["status"] == "not_met",
+        item["importance"] == "core", item["status"] == "not_met",
+        item["gap"] == "large", item["area"] == "duty",
+    ))
+    return review["rating_reason"] + " " + decisive["explanation"]
+
+
 def assess_once(payload):
     try:
         result = request_cv_response(payload)
@@ -309,7 +328,7 @@ def assess_once(payload):
         if "requirements" in result:
             review = assess_requirements(result, data, verdict)
             if review["verdict"] != result["verdict"]:
-                rationale = review["rating_reason"] + " " + rationale
+                rationale = adjusted_rationale(review)
     except CVGenerationError as error:
         raise CVGenerationError("No se pudo analizar el encaje con OpenAI. " + str(error)) from error
     except (AttributeError, KeyError, TypeError, ValueError) as error:
@@ -319,9 +338,12 @@ def assess_once(payload):
         rationale = re.sub(rf"\b{code}\b", label, rationale)
     review["rationale"] = rationale
     question = result.get("question", "").strip()
+    duty = " ".join(result.get("question_duty", "").split())
+    related = [item["kind"] for item in review.get("requirements", []) if duty and duty in item["excerpt"]]
+    if related and all(kind in {"preferred", "learnable"} for kind in related):
+        question = ""
     optional_tools = [tool.strip() for tool in result.get("optional_tools", []) if tool.strip()]
     if question and any(mentioned(tool, question) for tool in optional_tools):
-        duty = result.get("question_duty", "").strip()
         if duty and duty in data["vacancy"]["description"] and not any(
             mentioned(tool, duty) for tool in optional_tools
         ):
