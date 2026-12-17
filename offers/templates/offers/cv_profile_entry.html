@@ -14,6 +14,9 @@
     {% endfor %}
   </div>
   <div data-cv-delete-field>{{ entry.DELETE.as_field_group }}</div>
+  {% if entry.instance.pk and not stale %}
+    <button type="submit" name="example_origin" value="{{ key }}:{{ entry.instance.pk }}" class="profile-button">Añadir ejemplo de competencia</button>
+  {% endif %}
   <button type="button" class="cursor-pointer font-semibold underline underline-offset-4" data-toggle-cv-entry hidden>Eliminar bloque</button>
   </div>
 </details>

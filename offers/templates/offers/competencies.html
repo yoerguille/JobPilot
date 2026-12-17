@@ -1,0 +1,65 @@
+{% extends "offers/import_base.html" %}
+{% load static %}
+{% block title %}Competencias y ejemplos{% endblock %}
+{% block scripts %}<link rel="stylesheet" href="{% static 'offers/competencies.css' %}">{% endblock %}
+{% block content %}
+  <h1>Competencias y ejemplos</h1>
+  <div class="profile-identity">
+    <div>
+      <h2>¿Qué sabes hacer?</h2>
+      <p>Un mismo ejemplo puede demostrar varias competencias. Distingue lo que has estudiado de lo que ya haces por tu cuenta.</p>
+    </div>
+    <a class="profile-button" href="{% url 'new_example' %}">+ Añadir ejemplo</a>
+  </div>
+  <div class="profile-layout">
+    <div>
+      <h2>Tus ejemplos</h2>
+      {% for item in items %}
+        <article class="import-panel example-card">
+          <div class="profile-nav">
+            <strong>{{ item.source_label }}</strong>
+            {% if not item.confirmed %}<span class="profile-tag" data-state="pending">En pausa</span>
+            {% elif not item.active %}<span class="profile-tag" data-state="pending">Revisar origen</span>
+            {% else %}<span class="profile-tag">{{ item.get_visibility_display }}</span>{% endif %}
+          </div>
+          {% if not item.active %}<p>Este ejemplo queda fuera de las valoraciones y del CV hasta que lo confirmes de nuevo.</p>{% endif %}
+          <h3>{{ item.action }}</h3>
+          {% if item.contribution %}<p>{{ item.contribution }}</p>{% endif %}
+          {% if item.outcome %}<p>{{ item.outcome }}</p>{% endif %}
+          {% if item.period or item.started or item.ended or item.ongoing %}
+            <p class="profile-muted">{{ item.period }} {% if item.started %}Desde {{ item.started }}{% endif %} {% if item.ongoing %}· En curso{% elif item.ended %}Hasta {{ item.ended }}{% endif %}</p>
+          {% endif %}
+          {% for link in item.details %}
+            <div class="skill-line">
+              <strong>{{ link.profile_competency.competency.name }}</strong> · {{ link.get_practice_display }}
+              {% if link.task %}<p>{{ link.task }}</p>{% endif %}
+              {% if link.limits %}<p class="profile-muted">Límites · {{ link.limits }}</p>{% endif %}
+              {% if link.confidence %}<p class="profile-muted">{{ link.get_confidence_display }}</p>{% endif %}
+            </div>
+          {% endfor %}
+          <a href="{% url 'edit_example' item.pk %}">{% if item.active %}Editar ejemplo{% else %}Revisar ejemplo{% endif %}<span class="sr-only"> · {{ item.action }}</span></a>
+        </article>
+      {% empty %}
+        <article class="import-panel">
+          <h3>Empieza por una tarea que recuerdes bien</h3>
+          <p>Por ejemplo, «Escribí una consulta SQL para detectar pedidos duplicados. Mi compañera revisó la consulta antes de ejecutarla».</p>
+          <p class="profile-muted">Con ese detalle, JobPilot puede distinguir la práctica con ayuda de la responsabilidad de operar una base de datos.</p>
+        </article>
+      {% endfor %}
+    </div>
+    <aside class="import-panel example-summary">
+      <h2>Competencias en uso</h2>
+      {% for skill in summary %}
+        <div class="skill-line">
+          <strong>{{ skill.name }}</strong>
+          <p class="profile-muted">{{ skill.kind }} · {{ skill.count }} ejemplo{{ skill.count|pluralize }}</p>
+          {% if skill.ongoing %}<p>En curso</p>{% elif skill.last %}<p>Último uso registrado · {{ skill.last }}</p>{% endif %}
+          {% if skill.months %}<p>{{ skill.months }} mes{{ skill.months|pluralize:"es" }} con fechas completas</p>{% endif %}
+        </div>
+      {% empty %}
+        <p>Al confirmar un ejemplo verás aquí las competencias que respalda.</p>
+      {% endfor %}
+      {% if summary %}<p class="profile-muted">Solo contamos intervalos con meses conocidos. Los solapamientos cuentan una vez. Este tiempo puede incluir estudios y proyectos personales.</p>{% endif %}
+    </aside>
+  </div>
+{% endblock %}

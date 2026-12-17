@@ -42,6 +42,17 @@
       {% csrf_token %}
       <input type="hidden" name="version" value="{{ version }}">
       <div class="profile-sections">
+        {% if not stale %}
+          <div class="profile-identity profile-examples">
+            <div>
+              <h2>Competencias y ejemplos</h2>
+              {% if review_count %}<p class="profile-tag" data-state="pending">{{ review_count }} por revisar o en pausa</p>
+              {% elif example_count %}<p>{{ example_count }} ejemplo{{ example_count|pluralize }} en uso</p>
+              {% else %}<p>Cuenta qué hiciste con una herramienta y qué parte resolviste tú.</p>{% endif %}
+            </div>
+            <button type="submit" class="profile-button" name="action" value="examples">{% if example_count %}Ver ejemplos{% else %}Añadir ejemplos{% endif %}</button>
+          </div>
+        {% endif %}
         <h2>Secciones del perfil</h2>
         <p class="profile-muted">Abre una sección para editarla. Puedes guardar cada una por separado o todas a la vez.</p>
         {% for key, block in blocks.items %}

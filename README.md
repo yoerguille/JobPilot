@@ -114,7 +114,15 @@ Run `.venv/bin/python manage.py migrate` to add private profile drafts. Open **P
 
 Edits are saved automatically after a short pause. Wait for **Borrador guardado** before leaving. **Guardar borrador** also works without JavaScript. **Guardar solo esta sección** confirms one section while preserving unfinished edits in the others. **Guardar perfil** confirms all pending sections together. You can discard a single section or the entire draft. Drafts never trigger AI calls or change recommendations. Confirming professional changes can trigger a batch when automatic reviews are enabled.
 
-See the [profile data model](PROFILE_DATA_MODEL.md) for the current storage contract and the proposed entities for evidence, interviews, clarification reuse, preferences and repositories.
+See the [profile data model](PROFILE_DATA_MODEL.md) for the current storage contract and the proposed entities for interviews, clarification reuse, preferences and repositories.
+
+### Competencies and examples
+
+Run `.venv/bin/python manage.py migrate` to install migration 0026. Open **Mi perfil → Competencias y ejemplos** or **Añadir ejemplo de competencia** on a saved job, project or course. Describe an action once, link one or more skills and choose how independently you used each one. The context, outcome, dates, skill-specific task, limits, last use and confidence details are optional. Known technology aliases such as DRF and Django REST Framework share an entry. Each example has its own confirmation button. Opening the example editor saves pending changes to the profile sections in your private draft. The example form itself saves only on confirmation.
+
+The default **Solo para valorar el encaje** allows recommendations, fit assessments and job assistant conversations. Confirmed examples belong to the shared candidate and can be sent to OpenAI. Choose **También para adaptar el CV** to allow an example to support AI-generated CV claims. This permission covers the example only. Existing information in other sections remains independently available. Manual previews and saved versions do not change automatically.
+
+Edit, pause or delete an example from its detail page. If a linked row changes or disappears, the example drops out of use and the profile flags it for review. Only confirmed, current examples affect new assessments. Historical reviews, conversations and CV snapshots remain available.
 
 ### Import a CV
 

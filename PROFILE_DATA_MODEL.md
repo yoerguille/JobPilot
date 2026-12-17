@@ -38,18 +38,22 @@ Migration 0025 adds two tables. Existing profiles, drafts, saved versions and re
 - Extraction is local by default. Optional OpenAI extraction uses the professional body with detected contact lines and links filtered out. Unstructured input may contain personal data. Model fields must appear literally in a returned excerpt of the submitted text. This check cannot establish authorship or correct classification. Review is always required.
 - Comparisons use the latest confirmed data plus the creator's current draft. An edit version covers the profile, draft and pending proposal IDs. A stale submission must reload. Match jobs by role and employer, education by qualification and institution, and projects by name. Distinguish different known periods. Existing targets are rechecked by ID. Ambiguous matches, deleted rows and manual edits cannot be silently replaced. Skills and languages append distinct lines. The editor validates required fields on confirmation.
 
+## Phase 3 · Competencies and evidence
+
+Migration 0026 adds four tables. No examples or proficiency claims are inferred from existing free text.
+
+- **Competency** identifies a normalized name within a type (technology, activity, domain or method). Technology aliases come from the local catalog. A parent relationship is optional.
+- **ProfileCompetency** is unique per profile and competency. The profile summary derives its scope, autonomy and latest use from the current examples. This preserves different levels of responsibility in different settings.
+- **Evidence** stores the shared candidate's action, contribution, outcome, optional dates and visibility. At most one foreign key selects a saved job, project or education entry. A standalone example is a direct candidate statement. Confirmation snapshots the source label and digest. A changed digest or a deleted source suspends use while retaining the example for review. Pausing also disables it. The editor checks a version of the profile and examples before each write. Confirmation is atomic and independent of private section drafts.
+- **CompetencyEvidence** joins the example to each affected profile competency. Each link has its own task, limits, practice (study, assisted, independent or operational ownership), last use and optional confidence in the supporting evidence. The default task is the action of the example. Confidence describes the available support for a statement, never a proficiency rating.
+
+Period text remains intact. Optional structured dates accept YYYY or YYYY-MM and a separate ongoing flag. The summary counts distinct calendar months for ranges with month precision, merging overlaps and respecting earlier last-use dates. An ongoing range can extend through the current month. Partial and missing endpoints do not contribute a duration. These counts can include courses or personal projects and carry no claim about hours worked.
+
+The model boundary resolves linked rows by ID and emits temporary keys such as `projects.1.example.2.1`. Each excerpt keeps its limits and autonomy together with the task. Assessment-only examples support local recommendations, fit and the offer assistant. CV generation filters them out before building the schema. When such examples are present, only employer excerpts and requirement classifications pass from the fit analysis to the CV drafting request. Free-text strategy, rationale and clarification can repeat restricted content. The fact checker receives only eligible citations. Historical snapshots are independent.
+
 ## Planned entities and relationships
 
 Introduce the remaining entities with their first consumer. Extend ProfileSource with other kinds, external references and retention metadata as needed. Before supporting separate candidates in one installation, add explicit ownership to CVProfile, reviews, applications, versions and drafts and scope every query to the active candidate. The owner of a draft alone does not isolate a confirmed profile.
-
-### Phase 3 · Competencies and evidence
-
-- **Competency** — normalized name, type, aliases and optional parent competency. Keep technologies, activities, domains and methods distinguishable.
-- **ProfileCompetency** — profile, competency, candidate-confirmed scope, practice context, autonomy, last use and confidence in the evidence. Unique per profile and competency. Distinguish study, assisted practice, independent work and operational ownership. These are separate from proficiency claims.
-- **Evidence** — profile, source, concrete action, individual contribution, outcome, optional date range, confirmation state, visibility (assessment only or CV eligible) and a stable link to the relevant project, job, course or candidate statement. Use real foreign keys and enforce that linked rows belong to the same profile.
-- **CompetencyEvidence** — many-to-many link between profile competencies and evidence, with the specific task supported and any limits. One project can support many skills. One skill can have evidence in multiple projects.
-- Preserve original period text. Add optional structured dates with precision (year or month) and an explicit ongoing flag. Do not infer full-time professional experience from study or personal projects. Merge overlapping periods before estimating duration. Missing dates stay unknown.
-- The current prompt uses temporary keys such as `projects.1.contribution`. Resolve persisted evidence by database ID. Render short keys only at the model boundary. When a source is edited or deleted, recheck dependent claims and keep historical CV snapshots intact.
 
 ### Phase 4 · Guided interview and profile diagnosis
 

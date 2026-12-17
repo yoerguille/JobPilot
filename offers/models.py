@@ -1,7 +1,14 @@
+import hashlib
+import json
+import re
+import unicodedata
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator
 from django.db import models
+from django.db.models.signals import m2m_changed
+from django.dispatch import receiver
 from django.utils import timezone
 
 
@@ -226,6 +233,179 @@ class CVEducation(models.Model):
     institution = models.CharField(max_length=150)
     period = models.CharField(max_length=100, blank=True)
     description = models.TextField(blank=True)
+
+
+def competency_key(name):
+    value = unicodedata.normalize("NFKD", " ".join(name.casefold().split()))
+    return "".join(char for char in value if not unicodedata.combining(char))
+
+
+class Competency(models.Model):
+    class Kind(models.TextChoices):
+        TECHNOLOGY = "technology", "Tecnología o herramienta"
+        ACTIVITY = "activity", "Actividad"
+        DOMAIN = "domain", "Sector o ámbito"
+        METHOD = "method", "Metodología"
+
+    name = models.CharField(max_length=100)
+    normalized_name = models.CharField(max_length=200, editable=False)
+    kind = models.CharField(max_length=16, choices=Kind)
+    aliases = models.JSONField(default=list, blank=True)
+    parent = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["kind", "normalized_name"], name="unique_typed_competency"),
+        ]
+
+    def save(self, *args, **kwargs):
+        self.name = " ".join(self.name.split())
+        self.normalized_name = competency_key(self.name)
+        super().save(*args, **kwargs)
+
+
+class ProfileCompetency(models.Model):
+    """Scope, autonomy and confidence vary by example. Keep them on the through rows."""
+
+    profile = models.ForeignKey(CVProfile, on_delete=models.CASCADE, related_name="competencies")
+    competency = models.ForeignKey(Competency, on_delete=models.PROTECT)
+    evidence = models.ManyToManyField("Evidence", through="CompetencyEvidence", related_name="competencies")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["profile", "competency"], name="unique_profile_competency"),
+        ]
+
+
+def validate_partial_date(value):
+    if not re.fullmatch(r"[1-9][0-9]{3}(?:-(?:0[1-9]|1[0-2]))?", value):
+        raise ValidationError("Usa el año o el año y el mes, por ejemplo 2024 o 2024-06.")
+    if value > timezone.localdate().strftime("%Y-%m"):
+        raise ValidationError("La fecha no puede estar en el futuro.")
+
+
+def after_period(start, end):
+    """Only reject contradictions at the precision both dates actually share."""
+    precision = min(len(start), len(end))
+    return start[:precision] > end[:precision]
+
+
+class Evidence(models.Model):
+    class Visibility(models.TextChoices):
+        ASSESSMENT = "assessment", "Solo para valorar el encaje"
+        CV = "cv", "También para adaptar el CV"
+
+    profile = models.ForeignKey(CVProfile, on_delete=models.CASCADE, related_name="examples")
+    experience = models.ForeignKey(CVExperience, null=True, blank=True, on_delete=models.SET_NULL)
+    project = models.ForeignKey(CVProject, null=True, blank=True, on_delete=models.SET_NULL)
+    education = models.ForeignKey(CVEducation, null=True, blank=True, on_delete=models.SET_NULL)
+    source_digest = models.CharField(max_length=64, blank=True, editable=False)
+    source_label = models.CharField(max_length=500, editable=False)
+    action = models.CharField("¿Qué hiciste tú?", max_length=800)
+    contribution = models.CharField("Tu parte en el trabajo de equipo", max_length=600, blank=True)
+    outcome = models.CharField("¿Qué resultado obtuviste?", max_length=500, blank=True)
+    period = models.CharField("Periodo en tus palabras", max_length=100, blank=True)
+    started = models.CharField("Desde", max_length=7, blank=True, validators=[validate_partial_date])
+    ended = models.CharField("Hasta", max_length=7, blank=True, validators=[validate_partial_date])
+    ongoing = models.BooleanField("Sigo haciendo esta tarea", default=False)
+    visibility = models.CharField("Uso permitido", max_length=16, choices=Visibility, default=Visibility.ASSESSMENT)
+    confirmed = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(project=None, education=None) | models.Q(experience=None, education=None)
+                           | models.Q(experience=None, project=None)),
+                name="at_most_one_example_source",
+            ),
+        ]
+
+    @property
+    def source(self):
+        return self.experience or self.project or self.education
+
+    def current_digest(self):
+        if not self.source:
+            return ""
+        fields = {field.name: field.value_from_object(self.source) for field in self.source._meta.fields}
+        return hashlib.sha256(json.dumps([self.source._meta.label, fields], sort_keys=True).encode()).hexdigest()
+
+    @property
+    def active(self):
+        if self.source and self.source.profile_id != self.profile_id:
+            return False
+        return self.confirmed and self.current_digest() == self.source_digest
+
+    def clean(self):
+        if self.source and self.source.profile_id != self.profile_id:
+            raise ValidationError("El origen no pertenece a este perfil.")
+        if self.ongoing and self.ended:
+            raise ValidationError({"ended": "Deja la fecha final vacía si sigues haciendo esta tarea."})
+        if after_period(self.started, self.ended):
+            raise ValidationError({"ended": "El final debe ser posterior o igual al inicio."})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        if self.confirmed:
+            self.source_digest = self.current_digest()
+            self.source_label = example_source_label(self.source)
+        super().save(*args, **kwargs)
+
+
+def example_source_label(row):
+    if isinstance(row, CVExperience):
+        return f"Empleo · {row.role} en {row.company}"
+    if isinstance(row, CVProject):
+        return f"Proyecto · {row.name}"
+    if isinstance(row, CVEducation):
+        return f"Formación · {row.qualification} en {row.institution}"
+    return "Ejemplo personal"
+
+
+class CompetencyEvidence(models.Model):
+    class Practice(models.TextChoices):
+        STUDY = "study", "Estudio o ejercicios"
+        ASSISTED = "assisted", "Práctica con ayuda"
+        INDEPENDENT = "independent", "Trabajo autónomo"
+        OWNERSHIP = "ownership", "Responsabilidad operativa"
+
+    class Confidence(models.TextChoices):
+        RECALL = "recall", "Lo recuerdo de forma aproximada"
+        SPECIFIC = "specific", "Puedo explicar los detalles"
+        DOCUMENTED = "documented", "Tengo un ejemplo que puedo enseñar"
+
+    profile_competency = models.ForeignKey(ProfileCompetency, on_delete=models.CASCADE, related_name="links")
+    evidence = models.ForeignKey(Evidence, on_delete=models.CASCADE, related_name="links")
+    practice = models.CharField(max_length=16, choices=Practice)
+    task = models.CharField(max_length=400, blank=True)
+    limits = models.CharField(max_length=400, blank=True)
+    confidence = models.CharField(max_length=16, choices=Confidence, blank=True)
+    last_used = models.CharField(max_length=7, blank=True, validators=[validate_partial_date])
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["profile_competency", "evidence"], name="unique_competency_example"),
+        ]
+
+    def clean(self):
+        if not self.profile_competency_id or not self.evidence_id:
+            return
+        if self.profile_competency.profile_id != self.evidence.profile_id:
+            raise ValidationError("La competencia y el ejemplo deben pertenecer al mismo perfil.")
+        if after_period(self.evidence.started, self.last_used) or after_period(self.last_used, self.evidence.ended):
+            raise ValidationError({"last_used": "El último uso debe estar dentro del periodo del ejemplo."})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+
+@receiver(m2m_changed, sender=CompetencyEvidence)
+def validate_example_ownership(sender, instance, action, model, pk_set, **kwargs):
+    # RelatedManager.add() uses bulk_create and bypasses the through model's save().
+    if action == "pre_add" and model.objects.filter(pk__in=pk_set).exclude(profile_id=instance.profile_id).exists():
+        raise ValidationError("La competencia y el ejemplo deben pertenecer al mismo perfil.")
 
 
 class CVOfferDraft(models.Model):
