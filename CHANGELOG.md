@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Import text PDFs, DOCX, UTF-8 files or pasted CVs into a private review. Compare supported suggestions with the current profile, preserve manual edits and add selected changes to a draft before confirmation. Offer optional OpenAI extraction.
+
 - Organize the profile into eight editable sections with private SQLite drafts, automatic recovery, separate or combined confirmation and stale edit protection. Show project contributions and languages in the profile preview. Document the data model for later phases.
 
 - Weigh entry requirements separately from work learned on the job. Align verdicts and explanations with evidenced gaps in core work and keep optional tasks out of clarification and research.

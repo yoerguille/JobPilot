@@ -19,6 +19,8 @@
       {% include "offers/theme_toggle.html" %}
     </div>
     <h1>Mi perfil</h1>
+    {% for message in messages %}<p role="status" class="profile-notice">{{ message }}</p>{% endfor %}
+    {% if not stale %}<button type="submit" form="profile-editor" name="action" value="draft" hidden>Guardar borrador</button>{% endif %}
     <header class="profile-identity">
       <span class="profile-avatar" aria-hidden="true">{{ initials|default:"JP" }}</span>
       <div>
@@ -26,6 +28,9 @@
         <p>{{ profile.headline|default:"Empieza por la sección que prefieras." }}</p>
       </div>
       <nav aria-label="Currículum">
+        {% if not stale %}
+          <button type="submit" form="profile-editor" class="profile-button" name="action" value="import">Importar CV{% if suggestions %} · {{ suggestions }} por revisar{% endif %}</button>
+        {% endif %}
         {% if has_profile %}<a class="profile-button" href="{% url 'cv_preview' %}">Ver vista previa del CV</a>{% endif %}
         <a href="{% url 'cv_versions' %}">Versiones guardadas</a>
       </nav>
@@ -33,10 +38,9 @@
     {% if saved %}<p role="status" class="profile-notice">Perfil guardado.{% if pending %} Aún tienes cambios en borrador.{% endif %}</p>{% endif %}
     {% if invalid %}<p role="alert" class="profile-notice">Revisa las secciones marcadas. Los cambios siguen en borrador.</p>{% endif %}
     {% if stale %}<p role="alert" class="profile-notice">El perfil confirmado ha cambiado desde que guardaste este borrador. Copia lo que quieras conservar y descarta el borrador para cargar la versión actual.</p>{% endif %}
-    <form method="post" class="criteria-form profile-layout" novalidate data-profile-form>
+    <form id="profile-editor" method="post" class="criteria-form profile-layout" novalidate data-profile-form>
       {% csrf_token %}
       <input type="hidden" name="version" value="{{ version }}">
-      {% if not stale %}<button type="submit" name="action" value="draft" hidden>Guardar borrador</button>{% endif %}
       <div class="profile-sections">
         <h2>Secciones del perfil</h2>
         <p class="profile-muted">Abre una sección para editarla. Puedes guardar cada una por separado o todas a la vez.</p>

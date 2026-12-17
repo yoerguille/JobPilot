@@ -29,16 +29,18 @@ Migration 0024 adds `ProfileDraft` without rewriting confirmed records. Its uniq
 
 The editor works with existing rows. It never feeds draft values to `candidate_evidence`, `profile_signals`, the assistant, previews, PDF rendering or saved CV versions. Confirmed contact details remain local when building AI evidence. Location can be used to assess eligibility. Free text can contain personal details, so the interface should explain its uses.
 
+## Phase 2 · CV import and reviewed suggestions
+
+Migration 0025 adds two tables. Existing profiles, drafts, saved versions and reviews are unchanged.
+
+- **ProfileSource** records creator, optional confirmed profile, kind (`cv`), SHA-256 digest of whitespace-normalized text, extraction mode and creation time. Imports are unique by creator, kind and digest. An import can precede the first profile. Confirmation links that editor's staged sources to the profile. Files are parsed in memory or temporary upload storage and discarded after the request. The app stores proposals and excerpts until the creator deletes the import. Deleting the source cascades to its proposals and leaves draft and confirmed data intact.
+- **ProfileProposal** records source, section, optional stable row ID, fields, supporting excerpt, original confirmed baseline, state (pending, accepted, rejected or superseded), decision time and accepted fields. Acceptance records the values placed in the draft at that time. A later edit or discard of that draft does not rewrite this historical decision.
+- Extraction is local by default. Optional OpenAI extraction uses the professional body with detected contact lines and links filtered out. Unstructured input may contain personal data. Model fields must appear literally in a returned excerpt of the submitted text. This check cannot establish authorship or correct classification. Review is always required.
+- Comparisons use the latest confirmed data plus the creator's current draft. An edit version covers the profile, draft and pending proposal IDs. A stale submission must reload. Match jobs by role and employer, education by qualification and institution, and projects by name. Distinguish different known periods. Existing targets are rechecked by ID. Ambiguous matches, deleted rows and manual edits cannot be silently replaced. Skills and languages append distinct lines. The editor validates required fields on confirmation.
+
 ## Planned entities and relationships
 
-Only phase 1 is implemented. Introduce the remaining entities with their first consumer. Before supporting separate candidates in one installation, add explicit ownership to CVProfile, reviews, applications, versions and drafts and scope every query to the active candidate. The owner of a draft alone does not isolate a confirmed profile.
-
-### Phase 2 · CV import and reviewed suggestions
-
-- **ProfileSource** — profile, creator, source kind (manual, CV, LinkedIn export, interview, clarification or repository), optional external reference, content digest, creation date and retention metadata. An initial import can be staged for the creator before the first profile is confirmed.
-- **ProfileProposal** — source, target section, optional stable target row ID, proposed fields, supporting excerpts, baseline, state (pending, accepted, rejected or superseded) and decision time. Group related proposals by import. Deduplicate repeated imports by owner and content digest.
-- Present each proposed change alongside the current value. Acceptance places it in the draft. Only confirmation publishes it. Keep explicit edits when a proposal conflicts. Match by stable ID after review. Never equate two jobs solely because their titles match.
-- Keep the original file only as long as needed for extraction and review. Prefer narrowly scoped excerpts and exclude contact fields from model requests where possible. Record what the user approved.
+Introduce the remaining entities with their first consumer. Extend ProfileSource with other kinds, external references and retention metadata as needed. Before supporting separate candidates in one installation, add explicit ownership to CVProfile, reviews, applications, versions and drafts and scope every query to the active candidate. The owner of a draft alone does not isolate a confirmed profile.
 
 ### Phase 3 · Competencies and evidence
 

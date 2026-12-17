@@ -12,7 +12,10 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
 from .automatic_fit import schedule_fits
-from .models import Criteria, CVEducation, CVExperience, CVProfile, CVProject, ProfileDraft, SearchSnapshot
+from .models import (
+    Criteria, CVEducation, CVExperience, CVProfile, CVProject, ProfileDraft, ProfileProposal, ProfileSource,
+    SearchSnapshot,
+)
 from .recommendations import recommended_matches
 
 
@@ -241,7 +244,7 @@ def cv_profile(request):
             if draft:
                 draft.delete()
             return redirect("cv_profile")
-        if (action not in {"save", "draft", "autosave"} or (target and target not in SECTIONS)
+        if (action not in {"save", "draft", "autosave", "import"} or (target and target not in SECTIONS)
                 or (reset and reset not in SECTIONS)):
             return HttpResponseBadRequest("Acción de perfil no válida.")
         try:
@@ -260,6 +263,7 @@ def cv_profile(request):
             selected = [target] if target else list(changes)
             valid, changed = publish(profile, blocks, selected)
             if valid:
+                ProfileSource.objects.filter(creator=request.user, profile=None).update(profile=profile)
                 for key in selected:
                     changes.pop(key, None)
                 _, baseline = profile_snapshot(profile)
@@ -273,6 +277,8 @@ def cv_profile(request):
         version = draft_version(baseline, draft)
         if action == "autosave":
             return JsonResponse({"version": version, "pending": list(changes)})
+        if action == "import":
+            return redirect("profile_import")
         if valid:
             if changed and limit:
                 transaction.on_commit(lambda: refresh_recommendations(criteria))
@@ -285,6 +291,9 @@ def cv_profile(request):
         "initials": "".join(word[0].upper() for word in name.split()[:2]),
         "auto_fit_limit": limit, "blocks": blocks, "version": version,
         "pending": len(changes), "stale": stale, "has_profile": bool(profile.pk),
+        "suggestions": ProfileProposal.objects.filter(
+            source__creator=request.user, state=ProfileProposal.State.PENDING,
+        ).count(),
         "saved": request.GET.get("guardado") == "1" and request.method == "GET",
         "invalid": request.method == "POST",
     })

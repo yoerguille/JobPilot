@@ -4,6 +4,7 @@ from django.urls import path
 
 from offers.cv import cv_offer_draft, cv_preview, cv_version, cv_versions, download_cv_version, save_cv_version
 from offers.profile import cv_profile
+from offers.profile_import import profile_import, review_import
 from offers.technology_dashboard import technology_dashboard
 from offers.views import (
     application_detail, application_list, application_offer_fit, import_offer, mark_application,
@@ -21,6 +22,8 @@ urlpatterns = [
     path("ofertas/anadir/", import_offer, name="import_offer"),
     path("ofertas/<str:posting>/encaje/", search_offer_fit, name="search_offer_fit"),
     path("perfil/", cv_profile, name="cv_profile"),
+    path("perfil/importar/", profile_import, name="profile_import"),
+    path("perfil/importar/<int:pk>/", review_import, name="review_import"),
     path("perfil-cv/", cv_profile),
     path("perfil-cv/vista-previa/", cv_preview, name="cv_preview"),
     path("perfil-cv/oferta/<str:posting>/", cv_offer_draft, name="cv_offer_draft"),

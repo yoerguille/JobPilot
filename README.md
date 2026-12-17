@@ -114,7 +114,17 @@ Run `.venv/bin/python manage.py migrate` to add private profile drafts. Open **P
 
 Edits are saved automatically after a short pause. Wait for **Borrador guardado** before leaving. **Guardar borrador** also works without JavaScript. **Guardar solo esta sección** confirms one section while preserving unfinished edits in the others. **Guardar perfil** confirms all pending sections together. You can discard a single section or the entire draft. Drafts never trigger AI calls or change recommendations. Confirming professional changes can trigger a batch when automatic reviews are enabled.
 
-See the [profile data model](PROFILE_DATA_MODEL.md) for the current storage contract and the proposed entities for imports, evidence, interviews, clarification reuse, preferences and repositories.
+See the [profile data model](PROFILE_DATA_MODEL.md) for the current storage contract and the proposed entities for evidence, interviews, clarification reuse, preferences and repositories.
+
+### Import a CV
+
+Install the requirements and run `.venv/bin/python manage.py migrate` before using **Mi perfil → Importar CV**. Opening the importer saves current edits to your private draft. Paste text or choose a text-based PDF (up to 12 pages), DOCX or UTF-8 TXT. Files are limited to 4 MB and extracted text to 32,000 characters. Scanned pages require separate text recognition.
+
+Local extraction works best with a name and headline at the top, Spanish or English section headings and one entry per line. Use `Role | Company | 2021 - 2023` or `Qualification | Institution | 2020`, then list the details below. Check dates, names and line breaks, especially with multi-column documents. For unusual layouts you can explicitly enable OpenAI. JobPilot sends filtered professional text using the configured CV model. Personal details may remain in free text. The original file stays local.
+
+Compare each suggestion with the current values and its supporting excerpt. **Añadir al borrador** stages the selected changes. **Descartar selección** rejects selected suggestions. Leave others unchecked to resume later. Check imported fields and complete any missing required values before confirming. Reimporting identical text opens the existing review. **Eliminar importación** deletes the private review and allows a fresh import, including a retry with a different extraction method. It leaves drafts and confirmed content intact.
+
+### Edit profile entries
 
 Experience, projects, and education start with one block each. Use **Add experience** (`Añadir experiencia`), **Add project** (`Añadir proyecto`), or **Add education** (`Añadir formación`) to insert another block. Use **Remove block** (`Eliminar bloque`) to mark it for deletion or **Undo removal** (`Deshacer eliminación`) to restore it before saving. The profile is stored in the local SQLite database.
 

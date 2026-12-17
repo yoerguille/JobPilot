@@ -1,0 +1,42 @@
+.import-panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border-radius: 1rem;
+  margin-top: 1rem;
+}
+.import-page .profile-layout > .import-panel { margin-top: 0; }
+.import-panel > * + *, .import-panel label:not(:first-child), .import-check { margin-top: .9rem; }
+.import-panel label, .import-panel summary { display: block; font-weight: 650; }
+.import-panel summary { display: list-item; cursor: pointer; color: var(--accent); }
+.import-panel input[type="file"], .import-panel textarea {
+  display: block;
+  width: 100%;
+  border-radius: .65rem;
+  padding: .8rem;
+  border: 1px solid var(--line);
+  background: var(--tint);
+  margin-top: .6rem;
+}
+.import-panel ::file-selector-button { cursor: pointer; color: var(--accent); font-weight: 600; }
+.import-page .import-check:not([hidden]) { display: flex; align-items: flex-start; gap: .65rem; cursor: pointer; }
+.import-check input { flex: none; width: 1.15rem; height: 1.15rem; margin-top: .18rem; accent-color: var(--accent); }
+.import-options { display: flex; flex-wrap: wrap; gap: .55rem; }
+.import-panel .import-options label { margin: 0; padding: .5rem .75rem; background: var(--tint); border-radius: .65rem; }
+.import-panel .import-options label:has(:checked) { box-shadow: inset 0 0 0 1px var(--accent); }
+.import-panel .profile-primary { background: var(--accent); color: var(--panel); }
+.import-page button:disabled { opacity: .55; cursor: default; }
+.import-panel .errorlist { color: var(--color-amber-900); font-weight: 600; }
+.import-panel .source-row { display: grid; gap: .3rem; padding: 1rem 0; border-top: 1px solid var(--line); font-size: .92rem; }
+.comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem .8rem; font-size: .94rem; }
+.comparison strong { grid-column: 1 / -1; }
+.comparison > div { padding: .75rem; background: var(--tint); border-radius: .6rem; }
+.comparison small { color: var(--muted); font-weight: 600; }
+.comparison p, .import-panel blockquote { white-space: pre-wrap; }
+.import-panel blockquote { padding: .75rem; border-left: .2rem solid var(--line); margin-top: .75rem; }
+@media (max-width: 54rem) {
+  .import-page .profile-save { grid-row: 1; }
+}
+@media (max-width: 32rem) {
+  .comparison { grid-template-columns: minmax(0, 1fr); }
+}
