@@ -2,7 +2,8 @@ from django.contrib import admin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 
-from offers.cv import cv_offer_draft, cv_preview, cv_profile, cv_version, cv_versions, download_cv_version, save_cv_version
+from offers.cv import cv_offer_draft, cv_preview, cv_version, cv_versions, download_cv_version, save_cv_version
+from offers.profile import cv_profile
 from offers.technology_dashboard import technology_dashboard
 from offers.views import (
     application_detail, application_list, application_offer_fit, import_offer, mark_application,

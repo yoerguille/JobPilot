@@ -3,61 +3,111 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JobPilot · Perfil</title>
+  <title>JobPilot · Mi perfil</title>
   <script src="{% static 'offers/theme.js' %}"></script>
   <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
+  <link rel="stylesheet" href="{% static 'offers/profile.css' %}">
   <script src="{% static 'offers/cv_profile.js' %}" defer></script>
 </head>
-<body class="min-h-screen bg-emerald-50 font-sans text-emerald-950">
-  <main class="mx-auto max-w-4xl px-5 py-10">
-    {% include "offers/theme_toggle.html" %}
-    <nav class="flex flex-wrap gap-4" aria-label="Navegación">
-      <a href="{% url 'search' %}" class="underline underline-offset-4">Volver a la búsqueda</a>
-      <a href="{% url 'pending_applications' %}" class="underline underline-offset-4">Pendientes de aplicar</a>
-    </nav>
-    <h1 class="mt-6 text-4xl font-bold tracking-tight">Perfil</h1>
-    <p class="mt-2"><a href="{% url 'cv_versions' %}" class="font-semibold underline underline-offset-4">Versiones guardadas</a></p>
-    {% if has_profile %}<p class="mt-2"><a href="{% url 'cv_preview' %}" class="font-semibold underline underline-offset-4">Ver vista previa del CV</a></p>{% endif %}
-    {% if saved %}<p class="mt-2 font-semibold" role="status">Perfil guardado.</p>{% endif %}
-    <form method="post" class="criteria-form mt-6 space-y-4">
+<body class="bg-emerald-50 text-emerald-950">
+  <main class="profile-page">
+    <div class="profile-nav">
+      <nav aria-label="Navegación">
+        <a href="{% url 'search' %}">← Volver a la búsqueda</a>
+        <a href="{% url 'pending_applications' %}">Pendientes de aplicar</a>
+      </nav>
+      {% include "offers/theme_toggle.html" %}
+    </div>
+    <h1>Mi perfil</h1>
+    <header class="profile-identity">
+      <span class="profile-avatar" aria-hidden="true">{{ initials|default:"JP" }}</span>
+      <div>
+        <h2>{{ profile.full_name|default:"Tu perfil profesional" }}</h2>
+        <p>{{ profile.headline|default:"Empieza por la sección que prefieras." }}</p>
+      </div>
+      <nav aria-label="Currículum">
+        {% if has_profile %}<a class="profile-button" href="{% url 'cv_preview' %}">Ver vista previa del CV</a>{% endif %}
+        <a href="{% url 'cv_versions' %}">Versiones guardadas</a>
+      </nav>
+    </header>
+    {% if saved %}<p role="status" class="profile-notice">Perfil guardado.{% if pending %} Aún tienes cambios en borrador.{% endif %}</p>{% endif %}
+    {% if invalid %}<p role="alert" class="profile-notice">Revisa las secciones marcadas. Los cambios siguen en borrador.</p>{% endif %}
+    {% if stale %}<p role="alert" class="profile-notice">El perfil confirmado ha cambiado desde que guardaste este borrador. Copia lo que quieras conservar y descarta el borrador para cargar la versión actual.</p>{% endif %}
+    <form method="post" class="criteria-form profile-layout" novalidate data-profile-form>
       {% csrf_token %}
-      {{ form.non_field_errors }}
-      <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="additional-context-heading">
-        <h2 id="additional-context-heading" class="text-xl font-semibold">Tu trayectoria en texto libre</h2>
-        <div>{{ form.additional_context.as_field_group }}</div>
-      </section>
-      <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="contact-heading">
-        <h2 id="contact-heading" class="text-xl font-semibold">Datos de contacto</h2>
-        {% for field in contact_fields %}<div>{{ field.as_field_group }}</div>{% endfor %}
-      </section>
-      <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="cv-profile-heading">
-        <h2 id="cv-profile-heading" class="text-xl font-semibold">Datos profesionales</h2>
-        {% for field in professional_fields %}<div>{{ field.as_field_group }}</div>{% endfor %}
-      </section>
-      {% for title, formset in sections %}
-        <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="heading-{{ formset.prefix }}" data-cv-section="{{ formset.prefix }}">
-          <h2 id="heading-{{ formset.prefix }}" class="text-xl font-semibold">{{ title }}</h2>
-          {{ formset.management_form }}
-          {{ formset.non_form_errors }}
-          <div class="space-y-3" data-cv-entries>
-            {% for entry in formset %}
-              {% include "offers/cv_profile_entry.html" with number=forloop.counter %}
-            {% endfor %}
-          </div>
-          <template data-cv-entry-template>
-            {% include "offers/cv_profile_entry.html" with entry=formset.empty_form number=None %}
-          </template>
-          <button type="button" class="cursor-pointer font-semibold underline underline-offset-4" data-add-cv-entry hidden>{% if formset.prefix == "experience" %}Añadir experiencia{% elif formset.prefix == "projects" %}Añadir proyecto{% else %}Añadir formación{% endif %}</button>
-        </section>
-      {% endfor %}
-      <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="languages-heading">
-        <h2 id="languages-heading" class="text-xl font-semibold">Idiomas</h2>
-        <div>{{ form.languages.as_field_group }}</div>
-      </section>
-      {% if auto_fit_limit %}
-        <p class="text-sm">Al cambiar tu perfil profesional, JobPilot podrá enviar a OpenAI hasta {{ auto_fit_limit }} ofertas recomendadas y tu perfil para actualizar el encaje. <a class="underline" href="{% url 'search' %}">Cambiar límite</a></p>
-      {% endif %}
-      <button type="submit" class="cursor-pointer rounded-md border border-emerald-800 bg-emerald-800 px-4 py-2 font-semibold text-white hover:bg-emerald-900">Guardar perfil</button>
+      <input type="hidden" name="version" value="{{ version }}">
+      {% if not stale %}<button type="submit" name="action" value="draft" hidden>Guardar borrador</button>{% endif %}
+      <div class="profile-sections">
+        <h2>Secciones del perfil</h2>
+        <p class="profile-muted">Abre una sección para editarla. Puedes guardar cada una por separado o todas a la vez.</p>
+        {% for key, block in blocks.items %}
+          <details class="profile-section" id="section-{{ key }}" data-section="{{ key }}" {% if block.invalid or block.pending or not has_profile and not pending and forloop.first %}open{% endif %}>
+            <summary>
+              <svg class="profile-symbol" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                {% if key == "contact" %}<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>
+                {% elif key == "professional" %}<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>
+                {% elif key == "experience" %}<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M8 7V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v3M2 12q10 5 20 0M12 13v3"/>
+                {% elif key == "projects" %}<path d="M3 19V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M12 11v5m-2.5-2.5h5"/>
+                {% elif key == "education" %}<path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-2v7"/>
+                {% elif key == "skills" %}<path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/>
+                {% elif key == "languages" %}<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/>
+                {% else %}<path d="M20 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h6m-2 8L19 2l3 3-10 10-4 1Z"/>
+                {% endif %}
+              </svg>
+              <span class="profile-label"><strong>{{ block.title }}</strong><span class="profile-muted">{{ block.summary|default:block.hint }}</span></span>
+              <span class="profile-tag" data-state="{% if block.invalid %}error{% elif block.pending %}pending{% endif %}" data-default="{% if block.summary %}Con datos{% else %}Sin datos{% endif %}">{% if block.invalid %}Revisar{% elif block.pending %}Borrador{% elif block.summary %}Con datos{% else %}Sin datos{% endif %}</span>
+              <span class="profile-arrow" aria-hidden="true"></span>
+            </summary>
+            <div class="profile-editor">
+              {% if block.formset %}
+                <div data-cv-section="{{ key }}">
+                  {{ block.formset.management_form }}
+                  {{ block.formset.non_form_errors }}
+                  <div class="space-y-3" data-cv-entries>
+                    {% for entry in block.formset %}
+                      {% include "offers/cv_profile_entry.html" with title=block.title number=forloop.counter %}
+                    {% endfor %}
+                  </div>
+                  <template data-cv-entry-template>
+                    {% include "offers/cv_profile_entry.html" with entry=block.formset.empty_form title=block.title number=None %}
+                  </template>
+                  <button type="button" class="profile-add" data-add-cv-entry hidden>+ {{ block.add_label }}</button>
+                </div>
+              {% else %}
+                {{ block.form.non_field_errors }}
+                <div class="profile-fields">
+                  {% for field in block.form %}<div>{{ field.as_field_group }}</div>{% endfor %}
+                </div>
+              {% endif %}
+              {% if not stale %}
+                <button class="profile-button" type="submit" name="section" value="{{ key }}">Guardar solo esta sección<span class="sr-only"> · {{ block.title }}</span></button>
+                <details data-reset {% if not block.pending %}hidden{% endif %}>
+                  <summary>Descartar cambios de esta sección</summary>
+                  <button class="profile-button" type="submit" name="reset_section" value="{{ key }}">Sí, restaurar la sección</button>
+                </details>
+              {% endif %}
+            </div>
+          </details>
+        {% endfor %}
+      </div>
+      <aside class="profile-save" aria-label="Guardar cambios">
+        <h2>Tus cambios</h2>
+        <p role="status" aria-live="polite" data-save-status>{% if pending %}Borrador recuperado · {{ pending }} {% if pending == 1 %}sección{% else %}secciones{% endif %}{% else %}Sin cambios pendientes{% endif %}</p>
+        {% if not stale %}
+          <p>El borrador se guarda automáticamente mientras escribes. Al guardar el perfil confirmas todas las secciones para el CV, las recomendaciones y el encaje.</p>
+          {% if auto_fit_limit %}
+            <p>Al confirmar cambios profesionales, JobPilot podrá enviar tu perfil y hasta {{ auto_fit_limit }} ofertas a OpenAI. <a href="{% url 'search' %}">Cambiar límite</a></p>
+          {% endif %}
+          <button type="submit" class="profile-button profile-primary" name="action" value="save">Guardar perfil</button>
+          <button type="submit" class="profile-button" name="action" value="draft">Guardar borrador</button>
+          <noscript><p>Guarda el borrador antes de salir. El guardado automático requiere JavaScript.</p></noscript>
+        {% endif %}
+        <details data-discard {% if not pending %}hidden{% endif %}>
+          <summary>Descartar borrador</summary>
+          <p>Se perderán los cambios sin confirmar de todas las secciones.</p>
+          <button type="submit" class="profile-button" name="action" value="discard">Sí, descartar cambios</button>
+        </details>
+      </aside>
     </form>
   </main>
 </body>

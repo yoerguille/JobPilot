@@ -1,5 +1,6 @@
-<fieldset class="space-y-3 rounded-md border border-emerald-200 p-5" data-cv-entry>
-  <legend class="font-semibold" data-cv-entry-title>{{ title }}{% if number %} {{ number }}{% endif %}</legend>
+<details class="profile-entry rounded-md border border-emerald-200" data-cv-entry {% if not number or entry.expanded or entry.errors %}open{% endif %}>
+  <summary class="font-semibold" data-cv-entry-title>{% if entry.heading %}{{ entry.heading }}{% else %}{{ block.entry_label }}{% if number %} {{ number }}{% endif %}{% endif %}</summary>
+  <div class="space-y-3">
   {{ entry.non_field_errors }}
   {% for field in entry.hidden_fields %}
     {{ field.errors }}
@@ -14,4 +15,5 @@
   </div>
   <div data-cv-delete-field>{{ entry.DELETE.as_field_group }}</div>
   <button type="button" class="cursor-pointer font-semibold underline underline-offset-4" data-toggle-cv-entry hidden>Eliminar bloque</button>
-</fieldset>
+  </div>
+</details>

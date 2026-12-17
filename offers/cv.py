@@ -3,131 +3,15 @@ import re
 from hashlib import sha256
 
 from django import forms
-from django.db import transaction
-from django.forms import BaseInlineFormSet, inlineformset_factory
-from django.forms.formsets import DELETION_FIELD_NAME
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from .automatic_fit import schedule_fits
 from .cv_ai import text_sections
 from .cv_pdf import PDF_STYLE_VERSION, render_cv_pdf
 from .matching import normalize, posting_identity
-from .models import Criteria, CVEducation, CVExperience, CVOfferDraft, CVProfile, CVProject, CVVersion, SearchSnapshot
-from .recommendations import recommended_matches
-
-
-class CVProfileForm(forms.ModelForm):
-    class Meta:
-        model = CVProfile
-        fields = [
-            "full_name", "headline", "email", "phone", "location", "portfolio_url", "linkedin_url", "github_url",
-            "summary", "skills", "languages", "additional_context",
-        ]
-        labels = {
-            "full_name": "Nombre completo",
-            "headline": "Título profesional",
-            "email": "Correo electrónico",
-            "phone": "Teléfono",
-            "location": "Ubicación",
-            "portfolio_url": "Enlace profesional",
-            "linkedin_url": "Enlace a LinkedIn",
-            "github_url": "Enlace a GitHub",
-            "summary": "Resumen profesional",
-            "skills": "Habilidades",
-            "languages": "Idiomas y niveles",
-            "additional_context": "README, CV o trayectoria",
-        }
-        help_texts = {
-            "skills": "Escribe una habilidad por línea.",
-            "languages": "Escribe un idioma y su nivel por línea, por ejemplo, Inglés B2.",
-            "additional_context": (
-                "Pega un README o cuenta tu trayectoria. Si es un proyecto en equipo, indica qué hiciste tú. "
-                "JobPilot envía este texto a OpenAI al adaptar un CV."
-            ),
-        }
-        widgets = {
-            field: forms.Textarea(attrs={"rows": 3})
-            for field in ("summary", "skills", "languages", "additional_context")
-        }
-
-
-class CVEntryFormSet(BaseInlineFormSet):
-    def add_fields(self, form, index):
-        super().add_fields(form, index)
-        form.fields[DELETION_FIELD_NAME].label = "Eliminar esta entrada"
-
-
-ExperienceFormSet = inlineformset_factory(
-    CVProfile, CVExperience, fields=["role", "company", "period", "description"],
-    formset=CVEntryFormSet,
-    labels={"role": "Puesto", "company": "Empresa", "period": "Periodo", "description": "Descripción"},
-    widgets={"description": forms.Textarea(attrs={"rows": 3})},
-)
-ProjectFormSet = inlineformset_factory(
-    CVProfile, CVProject, fields=["name", "period", "description", "contribution", "technologies", "url"],
-    formset=CVEntryFormSet,
-    labels={
-        "name": "Nombre del proyecto", "period": "Periodo", "description": "Contexto y problema resuelto",
-        "contribution": "Tu aportación", "technologies": "Tecnologías que usaste",
-        "url": "Enlace al código, demo o pruebas",
-    },
-    widgets={field: forms.Textarea(attrs={"rows": 3}) for field in ("description", "contribution", "technologies")},
-)
-EducationFormSet = inlineformset_factory(
-    CVProfile, CVEducation, fields=["qualification", "institution", "period", "description"],
-    formset=CVEntryFormSet,
-    labels={"qualification": "Título o curso", "institution": "Centro", "period": "Periodo",
-            "description": "Descripción"},
-    widgets={"description": forms.Textarea(attrs={"rows": 3})},
-)
-
-
-@require_http_methods(["GET", "POST"])
-def cv_profile(request):
-    criteria = Criteria.objects.filter(pk=1).first()
-    limit = criteria.auto_fit_limit if criteria else 0
-    saved_profile = CVProfile.objects.filter(pk=1).first()
-    profile = saved_profile or CVProfile()
-    data = request.POST if request.method == "POST" else None
-    form = CVProfileForm(data, instance=profile)
-    sections = [
-        ("Experiencia", ExperienceFormSet(data, instance=profile, prefix="experience")),
-        ("Proyectos", ProjectFormSet(data, instance=profile, prefix="projects")),
-        ("Formación", EducationFormSet(data, instance=profile, prefix="education")),
-    ]
-    if data is None:
-        for _, formset in sections:
-            formset.extra = 0 if formset.initial_form_count() else 1
-    if request.method == "POST":
-        valid = [form.is_valid(), *(formset.is_valid() for _, formset in sections)]
-        if all(valid):
-            changed = set(form.changed_data) & {
-                "headline", "summary", "location", "skills", "languages", "additional_context",
-            } or any(formset.has_changed() for _, formset in sections)
-            with transaction.atomic():
-                profile.pk = 1
-                form.save()
-                for _, formset in sections:
-                    formset.save()
-            if limit and changed:
-                snapshot = SearchSnapshot.objects.filter(pk=1).first()
-                if snapshot and snapshot.data["criteria"] == [criteria.keywords, criteria.location, criteria.modality]:
-                    recommended, _ = recommended_matches(snapshot.data["matches"])
-                    schedule_fits(recommended, limit)
-            return redirect(reverse("cv_profile", query={"guardado": "1"}))
-
-    return render(request, "offers/cv_profile.html", {
-        "auto_fit_limit": limit,
-        "form": form, "sections": sections, "saved": request.GET.get("guardado") == "1" and data is None,
-        "has_profile": saved_profile is not None,
-        "contact_fields": [form[field] for field in (
-            "full_name", "email", "phone", "location", "portfolio_url", "linkedin_url", "github_url",
-        )],
-        "professional_fields": [form[field] for field in ("headline", "summary", "skills")],
-    })
+from .models import CVOfferDraft, CVProfile, CVVersion, SearchSnapshot
 
 
 @require_safe
