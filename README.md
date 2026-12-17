@@ -80,7 +80,11 @@ Only the selected answer goes into one final assessment. **Comprobación técnic
 
 Open **Ver motivos** to compare up to ten requirements with excerpts from the posting and candidate evidence. JobPilot distinguishes prior sector knowledge from preferred work experience, and missing evidence from confirmed gaps. An explicitly missing core sector prerequisite can make a role low priority even when transferable skills exist. An unconfirmed prerequisite calls for clarification. Preferred extras do not reduce the rating.
 
-Stars express fit, not a probability of being interviewed. One star indicates a confirmed conflict with a non-negotiable condition. Two indicate a substantial mismatch or multiple confirmed gaps in core work. Three indicate unresolved fit. Four indicate a recommendation with secondary or manageable gaps. Five indicate evidence for all assessed requirements. Each rating includes a short explanation.
+Stars express fit. One star indicates a confirmed conflict with a non-negotiable condition. Two indicate a substantial mismatch or multiple confirmed gaps in core work. Three indicate unresolved fit. Four indicate a recommendation with secondary or manageable gaps. Five indicate evidence for all assessed requirements. Each rating includes a short explanation.
+
+A central responsibility may be learned after joining. JobPilot separates mentored or team-dependent tasks from the skills needed on entry. Demonstrated entry work can warrant four stars while future tasks remain to be learned. Optional experience never costs stars. A large gap between documented adjacent experience and a required core technical task warrants two stars. Missing profile evidence alone leaves that requirement unconfirmed.
+
+When the candidate already demonstrates a core duty, another large partial gap needs an entry requirement quoted from the posting to lower the rating to two stars. Otherwise JobPilot keeps three stars and flags the uncertainty. **Ver motivos** includes the supporting quote when it differs from the task.
 
 **Cómo enfocar tu candidatura** shows the strategy and the examples selected before drafting. CV lines must reference candidate evidence. The independent verification step separates unsupported lines and their citations from the draft. Only the generated text is checked. Manual edits remain the candidate's responsibility.
 

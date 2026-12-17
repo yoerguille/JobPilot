@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Weigh entry requirements separately from work learned on the job. Align verdicts and explanations with evidenced gaps in core work and keep optional tasks out of clarification and research.
+
 - Assess fit before researching a single decisive technical question. Reuse relevant sources and cached answers, show the consulted documentation and preserve the initial verdict with an explicit retry if verification fails.
 
 - Add optional background fit reviews for shortlisted results after a search or profile change. Cap new reviews per batch, reuse shared assessments and show live progress, questions and individual retries.

@@ -8,7 +8,7 @@ from .applications import record_application, saved_match
 from .assessment import assess_requirements, rate_fit
 from .cv_ai import CVGenerationError, SECTION_TITLES, generate_cv_text
 from .models import CVProfile, LatestPostingFit, OfferFitReview
-from .offer_fit import get_offer_fit
+from .offer_fit import build_fit_payload, get_offer_fit, request_fit_review
 from .tests import AuthenticatedTestCase
 
 
@@ -31,6 +31,89 @@ RESPONSE = {
 
 
 class RequirementTests(SimpleTestCase):
+    def test_weight_changes_with_entry_expectations_not_the_tool_name(self):
+        proven = SECTOR | {"area": "duty", "excerpt": "Build services", "status": "supported", "gap": "none"}
+        adjacent = SECTOR | {"area": "duty", "excerpt": "Maintain pipelines", "status": "partial",
+                             "entry_excerpt": "Must have maintained pipelines independently"}
+        for kind, expected in [
+            ("required", ("low_priority", 2)), ("learnable", ("apply", 4)), ("preferred", ("apply", 5)),
+        ]:
+            for draft in ("check", "apply", "low_priority"):
+                with self.subTest(kind=kind, draft=draft):
+                    self.assertEqual(rate_fit(draft, [proven, adjacent | {"kind": kind}])[:2], expected)
+
+    def test_unknowns_and_supporting_skills_do_not_establish_a_large_core_gap(self):
+        proven = SECTOR | {"area": "duty", "excerpt": "Write code", "status": "supported", "gap": "none"}
+        adjacent = SECTOR | {"area": "technology", "excerpt": "Build drivers", "status": "partial",
+                             "entry_excerpt": "Previous driver development experience required"}
+        self.assertEqual(rate_fit("apply", [proven, adjacent])[:2], ("low_priority", 2))
+        self.assertEqual(rate_fit("apply", [proven, adjacent | {"importance": "supporting"}])[:2], ("apply", 4))
+        self.assertEqual(rate_fit("apply", [proven, adjacent | {"status": "missing", "gap": "unknown"}])[:2],
+                         ("check", 3))
+        self.assertEqual(rate_fit("apply", [adjacent | {"kind": "learnable"}])[:2], ("check", 3))
+
+    def test_learnable_work_does_not_override_eligibility(self):
+        proven = SECTOR | {"area": "duty", "status": "supported", "gap": "none"}
+        later = SECTOR | {"area": "duty", "kind": "learnable", "status": "missing", "gap": "unknown"}
+        gate = SECTOR | {"area": "eligibility", "kind": "gate"}
+        self.assertEqual(rate_fit("apply", [proven, later, gate])[:2], ("low_priority", 1))
+        unknown = gate | {"status": "missing", "gap": "unknown"}
+        self.assertEqual(rate_fit("apply", [proven, later, unknown])[:2], ("check", 3))
+
+    def test_second_track_needs_grounded_entry_evidence_to_cancel_proven_work(self):
+        proven = SECTOR | {"area": "duty", "excerpt": "Build services", "status": "supported",
+                           "evidence": ["summary"]}
+        other = proven | {"excerpt": "Package releases", "status": "partial", "gap": "large"}
+        description = "Build services. Package releases. Must own releases independently."
+        data = {"vacancy": OFFER | {"description": description}, "candidate": {"summary": "Desarrollé servicios."}}
+        for quote, expected in [("", 3), ("Invented entry condition", 3), ("Must own releases independently.", 2)]:
+            with self.subTest(quote=quote):
+                result = RESPONSE | {"requirements": [proven, other | {"entry_excerpt": quote}]}
+                review = assess_requirements(result, data, "low_priority")
+                self.assertEqual(review["fit_stars"], expected)
+                self.assertEqual(review["requirements"][1]["entry_excerpt"], quote if expected == 2 else "")
+
+    @patch("offers.offer_fit.request_cv_response")
+    def test_optional_prior_practice_cannot_drive_the_question_or_rationale(self, request):
+        duty = SECTOR | {"area": "duty", "excerpt": "Develop services", "status": "supported",
+                         "explanation": "Has desarrollado servicios.", "evidence": ["summary"]}
+        later = duty | {"excerpt": "Help package software", "kind": "learnable",
+                        "status": "missing", "evidence": [], "explanation": "Se aprende con el equipo."}
+        payload = build_fit_payload({"summary": "Desarrollé servicios."}, {"offer": OFFER | {
+            "description": "Develop services. Help package software under supervision.",
+        }}, {})
+        request.return_value = RESPONSE | {
+            "verdict": "low_priority", "core_duty_evidence": "unsupported",
+            "rationale": "El empaquetado te aleja del puesto.", "requirements": [duty, later],
+            "question_duty": later["excerpt"], "question": "¿Qué paquetes publicaste?",
+        }
+        review = request_fit_review(payload)
+        self.assertEqual((review["verdict"], review["fit_stars"]), ("apply", 4))
+        self.assertNotIn("question", review)
+        self.assertNotIn("te aleja", review["rationale"])
+        self.assertIn(duty["explanation"], review["rationale"])
+        self.assertIn("aprender", review["requirements"][1]["kind_label"])
+        request.assert_called_once()
+
+    @patch("offers.offer_fit.request_cv_response")
+    def test_core_mismatch_overrides_transferable_but_keeps_useful_clarification(self, request):
+        driver = SECTOR | {"area": "duty", "excerpt": "Maintain the driver", "status": "partial",
+                           "explanation": "Usaste la biblioteca, pero falta demostrar su mantenimiento.",
+                           "evidence": ["summary"]}
+        payload = build_fit_payload({"summary": "Usé la biblioteca."}, {"offer": OFFER | {
+            "description": driver["excerpt"],
+        }}, {})
+        request.return_value = RESPONSE | {
+            "verdict": "apply", "core_duty_evidence": "transferable",
+            "rationale": "La brecha es pequeña.", "requirements": [driver],
+            "question_duty": driver["excerpt"], "question": "¿Has mantenido un controlador?",
+        }
+        review = request_fit_review(payload)
+        self.assertEqual((review["verdict"], review["fit_stars"]), ("low_priority", 2))
+        self.assertEqual(review["question"], request.return_value["question"])
+        self.assertIn(driver["explanation"], review["rationale"])
+        self.assertNotIn("pequeña", review["rationale"])
+
     def test_confirmed_sector_gap_outweighs_transferable_skills_without_becoming_a_gate(self):
         data = {"vacancy": OFFER, "candidate": {"summary": "Gestioné pedidos.", "offer_clarification": ANSWER}}
         review = assess_requirements(RESPONSE, data, "check")

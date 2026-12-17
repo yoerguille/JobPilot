@@ -89,7 +89,7 @@ class OnDemandTests(TestCase):
             ({"technical_question": "¿pg_net para Private skills?"}, {}),
             ({"technical_question": "¿pg_net para name@example.org?"}, {}),
             ({"technology": "Other", "technical_question": "¿Cómo funciona Other?"}, {}),
-            ({}, {"kind": "preferred"}), ({}, {"importance": "supporting"}),
+            ({}, {"kind": "preferred"}), ({}, {"kind": "learnable"}), ({}, {"importance": "supporting"}),
             ({}, {"kind": "gate", "area": "eligibility"}),
         ]:
             with self.subTest(change=change, requirement=requirement):
