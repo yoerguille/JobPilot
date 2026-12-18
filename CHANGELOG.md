@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a local guided profile interview with section diagnosis, questions prioritized by recurring gaps in saved assessments, private answer history, seven-day deferral and explicit review before adding answers to drafts or competency examples.
+
 - Add confirmed competency examples linked to jobs, projects, education or personal statements. Track autonomy, limits and dates per skill, flag changed sources for review, and keep assessment-only examples out of AI CV drafts.
 
 - Import text PDFs, DOCX, UTF-8 files or pasted CVs into a private review. Compare supported suggestions with the current profile, preserve manual edits and add selected changes to a draft before confirmation. Offer optional OpenAI extraction.

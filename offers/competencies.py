@@ -11,7 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from .evidence import TECHNOLOGIES, competency_summary, examples
 from .models import (
-    Competency, CompetencyEvidence, Criteria, CVProfile, Evidence, ProfileCompetency, ProfileSource,
+    Competency, CompetencyEvidence, Criteria, CVProfile, Evidence, InterviewAnswer, ProfileCompetency, ProfileSource,
     after_period, competency_key, example_source_label, validate_partial_date,
 )
 from .profile import profile_snapshot, refresh_recommendations
@@ -157,6 +157,17 @@ def edit_example(request, pk=None):
     if pk is not None and not item:
         raise Http404
     version = edit_version(profile, items)
+    answer = None
+    answer_id = request.GET.get("interview")
+    if answer_id:
+        if pk is not None or not answer_id.isdecimal():
+            raise Http404
+        answer = InterviewAnswer.objects.select_related("question").filter(
+            pk=answer_id, question__owner=request.user, evidence=None,
+        ).exclude(question__kind="").first()
+        if not answer or answer.question.profile_id not in (None, profile.pk):
+            raise Http404
+        version = sha256(f"{version}:{answer.pk}:{answer.updated_at}".encode()).hexdigest()
     criteria = Criteria.objects.filter(pk=1).first()
     data = request.POST if request.method == "POST" else None
     if data is not None and data.get("version") != version:
@@ -167,8 +178,11 @@ def edit_example(request, pk=None):
             competency = link.profile_competency.competency
             initial.append({"name": competency.name, "kind": competency.kind,
                             **{key: getattr(link, key) for key in DETAILS}})
-    form = ExampleForm(data, instance=item or Evidence(profile=profile), profile=profile,
-                       initial={} if item else {"origin": request.GET.get("origin", "personal")})
+    values = {} if item else {"origin": request.GET.get("origin", "personal")}
+    if answer:
+        values = {"action": answer.text, "origin": answer.question.origin or "personal"}
+        initial.append({"name": answer.question.target, "kind": answer.question.kind})
+    form = ExampleForm(data, instance=item or Evidence(profile=profile), profile=profile, initial=values)
     skills = Skills(data, initial=initial, prefix="skills", example=form.instance)
     needs_review = item and not item.active
     if data is not None:
@@ -193,6 +207,11 @@ def edit_example(request, pk=None):
                 example.confirmed = True
                 example.save()
                 save_skills(example, skills)
+                if answer:
+                    answer.evidence = example
+                    answer.save(update_fields=["evidence"])
+                    answer.question.profile = profile
+                    answer.question.save()
                 messages.success(request, "Ejemplo confirmado en tu perfil.")
             else:
                 operation = None
@@ -202,12 +221,12 @@ def edit_example(request, pk=None):
             profile.competencies.filter(links__isnull=True).delete()
             if criteria and criteria.auto_fit_limit:
                 transaction.on_commit(lambda: refresh_recommendations(criteria))
-            return redirect("competencies")
+            return redirect("interview" if answer else "competencies")
     names = {skill.strip() for skill in profile.skills.splitlines() if skill.strip()}
     names.update(link.profile_competency.competency.name for row in items for link in row.details)
     names.update(tech["name"] for tech in TECHNOLOGIES.values())
     return render(request, "offers/edit_example.html", {
-        "form": form, "skills": skills, "item": item, "version": version,
+        "form": form, "skills": skills, "item": item, "version": version, "interview_answer": answer,
         "names": sorted(names, key=str.casefold), "needs_review": needs_review,
         "auto_fit_limit": criteria.auto_fit_limit if criteria else 0,
     })

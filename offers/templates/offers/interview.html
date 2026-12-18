@@ -1,0 +1,121 @@
+{% extends "offers/import_base.html" %}
+{% load static %}
+{% block title %}Entrevista guiada{% endblock %}
+{% block scripts %}<link rel="stylesheet" href="{% static 'offers/interview.css' %}">{% endblock %}
+{% block navigation %}<a href="{% url 'competencies' %}">Competencias y ejemplos</a>{% endblock %}
+{% block content %}
+  <h1>Entrevista guiada</h1>
+  <p>Responde a tu ritmo. JobPilot usa el perfil confirmado y las valoraciones guardadas. La entrevista funciona en local.</p>
+  <div class="profile-layout interview">
+    <div>
+      {% if current %}
+        <section class="import-panel next-question">
+          <div class="profile-nav">
+            <span class="profile-tag">{% if editing %}Editar respuesta{% elif current.kind %}{{ current.get_kind_display }}{% else %}Tu trayectoria{% endif %}</span>
+            <span class="profile-muted">{{ pending|length }} pendiente{{ pending|length|pluralize }}</span>
+          </div>
+          <h2>{{ current.question }}</h2>
+          <p class="profile-muted">{{ current.trigger }}</p>
+          {% if current.offers %}
+            <details>
+              <summary>Ver {{ current.offers|length }} oferta{{ current.offers|length|pluralize }} relacionada{{ current.offers|length|pluralize }}</summary>
+              {% for offer in current.offers %}
+                <div class="interview-row">
+                  <strong>{{ offer.title }} · {{ offer.company }}</strong>
+                  <blockquote>{{ offer.excerpt }}</blockquote>
+                </div>
+              {% endfor %}
+            </details>
+          {% endif %}
+          <form method="post" action="{% url 'interview' %}">
+            {% csrf_token %}
+            <input type="hidden" name="question" value="{{ current.pk }}">
+            <input type="hidden" name="version" value="{{ version }}">
+            {{ form.text.as_field_group }}
+            <p class="profile-muted">Guardar la respuesta solo la añade a tu entrevista privada.
+              {% if editing and current.answer.evidence_id %}
+                Para actualizar el perfil, <a href="{% url 'edit_example' current.answer.evidence_id %}">edita el ejemplo vinculado</a>.
+              {% elif editing and current.answer.proposal_id %}
+                La copia enviada al borrador se edita en <a href="{% url 'cv_profile' %}#section-{{ current.section }}">Mi perfil</a>.
+              {% elif can_prepare and current.kind %}
+                Si describes algo que has hecho, puedes revisarlo como ejemplo antes de confirmarlo en tu perfil.
+              {% elif can_prepare %}
+                También puedes añadirla al borrador y confirmarla después en Mi perfil.
+              {% endif %}
+            </p>
+            <div class="interview-actions">
+              <button type="submit" class="profile-button profile-primary" name="operation" value="answer">{% if editing %}Guardar corrección{% else %}Guardar y continuar{% endif %}</button>
+              {% if can_prepare %}
+                <button type="submit" class="profile-button" name="operation" value="prepare">{% if current.kind %}Revisar como ejemplo{% else %}Añadir al borrador{% endif %}</button>
+              {% endif %}
+            </div>
+            {% if editing %}
+              <a href="{% url 'interview' %}">Volver a la entrevista</a>
+            {% else %}
+              <div class="interview-actions">
+                <button type="submit" name="operation" value="later" formnovalidate>Posponer 7 días</button>
+                <button type="submit" name="operation" value="skip" formnovalidate>Omitir pregunta</button>
+              </div>
+              <p class="profile-muted">Posponer u omitir deja el texto sin guardar. No afecta al encaje.</p>
+            {% endif %}
+          </form>
+        </section>
+      {% else %}
+        <section class="import-panel next-question">
+          <h2>Estás al día</h2>
+          <p>No hay preguntas abiertas ahora. Puedes revisar tus respuestas o volver cuando hayas valorado más ofertas.</p>
+          <a class="profile-button" href="{% url 'cv_profile' %}">Volver a mi perfil</a>
+        </section>
+      {% endif %}
+      {% if pending|length > 1 or editing and pending %}
+        <details class="import-panel">
+          <summary>Elegir otra pregunta ({{ pending|length }})</summary>
+          {% for row in pending %}
+            <div class="interview-row">
+              <a href="{% url 'interview' %}?question={{ row.pk }}">{{ row.question }}</a>
+              {% if row.offers %}<span class="profile-muted">{{ row.offers|length }} oferta{{ row.offers|length|pluralize }}</span>{% endif %}
+            </div>
+          {% endfor %}
+        </details>
+      {% endif %}
+      {% if waiting %}
+        <details class="import-panel" {% if not current %}open{% endif %}>
+          <summary>Pospuestas y omitidas ({{ waiting|length }})</summary>
+          {% for row in waiting %}
+            <form class="interview-row" method="post" action="{% url 'interview' %}">
+              {% csrf_token %}
+              <input type="hidden" name="question" value="{{ row.pk }}">
+              <input type="hidden" name="version" value="{{ row.version }}">
+              <p>{{ row.question }}</p>
+              <span class="profile-muted">{% if row.snooze_until %}Hasta el {{ row.snooze_until|date:"j M Y" }}{% else %}Omitida{% endif %}</span>
+              <button class="profile-button" name="operation" value="resume">Retomar</button>
+            </form>
+          {% endfor %}
+        </details>
+      {% endif %}
+      <details class="import-panel" {% if not current and answered %}open{% endif %}>
+        <summary>Respuestas ({{ answered|length }})</summary>
+        {% for row in answered %}
+          <div class="interview-row">
+            <strong>{{ row.question }}</strong>
+            <p>{{ row.answer.text|linebreaksbr }}</p>
+            <span class="profile-muted">{{ row.answer.updated_at|date:"j M Y" }} · {% if row.answer.evidence_id %}Ejemplo vinculado{% elif row.answer.proposal_id %}Enviada al borrador{% else %}Privada{% endif %}</span>
+            <a href="{% url 'interview' %}?question={{ row.pk }}">Revisar respuesta</a>
+          </div>
+        {% empty %}<p>Aquí podrás corregir tus respuestas y decidir cuáles incorporar al perfil.</p>{% endfor %}
+      </details>
+    </div>
+    <aside class="import-panel diagnosis">
+      <h2>Diagnóstico del perfil</h2>
+      <p class="profile-muted">Una sección vacía indica que falta información. Puedes completarla cuando quieras.</p>
+      {% for section in diagnosis %}
+        <div class="interview-row">
+          <a href="{% url 'cv_profile' %}#section-{{ section.key }}">{{ section.title }}</a>
+          <span class="profile-muted">{% if section.summary %}Con datos{% elif not section.examples %}Sin datos{% endif %}{% if section.examples %}{% if section.summary %} · {% endif %}{{ section.examples }} ejemplo{{ section.examples|pluralize }}{% endif %}{% if section.draft %} · Borrador{% endif %}</span>
+          {% if section.open %}<span class="profile-tag">{{ section.open }} pregunta{{ section.open|pluralize }}</span>{% endif %}
+        </div>
+      {% endfor %}
+      {% if review_count %}<a href="{% url 'competencies' %}">{{ review_count }} ejemplo{{ review_count|pluralize }} en pausa o por revisar</a>{% endif %}
+    </aside>
+  </div>
+{% endblock %}

@@ -18,6 +18,8 @@
 .profile-identity, .profile-save, .profile-section { background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; }
 .profile-identity { padding: 1.5rem; }
 .profile-examples { margin-bottom: 1.25rem; padding: 1.15rem; }
+.interview-start { margin-top: 1rem; padding: 1.15rem 1.5rem; }
+.interview-start .profile-primary { background: var(--accent); color: var(--panel); }
 .profile-examples .profile-tag { width: fit-content; margin-top: .5rem; }
 .profile-identity > div { flex: 1 1 14rem; }
 .profile-identity h2 { font-size: 1.4rem; }

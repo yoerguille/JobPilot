@@ -8,6 +8,9 @@
 {% block navigation %}<a href="{% url 'competencies' %}">Competencias y ejemplos</a>{% endblock %}
 {% block content %}
   <h1>{% if needs_review %}Revisar ejemplo{% elif item %}Editar ejemplo{% else %}Añadir ejemplo{% endif %}</h1>
+  {% if interview_answer %}
+    <p class="profile-notice">Tu respuesta sigue siendo privada. Confirma solo una tarea que hayas realizado. Si te falta experiencia, puedes <a href="{% url 'interview' %}">volver a la entrevista</a> sin crear un ejemplo.</p>
+  {% endif %}
   {% if needs_review %}
     <p class="profile-notice" role="status">Este ejemplo está en pausa o ha cambiado su origen. Antes estaba vinculado a «{{ item.source_label }}». Comprueba que la tarea sigue siendo correcta.</p>
   {% endif %}
@@ -59,7 +62,7 @@
       <p>Solo si lo autorizas, la IA podrá usar el ejemplo para redactar tu CV. El permiso se aplica a este ejemplo. La información que ya aparece en otras secciones conserva su uso.</p>
       {% if auto_fit_limit %}<p>Al confirmar, pausar o eliminar, se podrán volver a valorar hasta {{ auto_fit_limit }} ofertas con OpenAI.</p>{% endif %}
       <button class="profile-button profile-primary" type="submit" name="operation" value="confirm">Confirmar ejemplo</button>
-      <p><a href="{% url 'competencies' %}">Volver sin guardar</a></p>
+      <p><a href="{% if interview_answer %}{% url 'interview' %}{% else %}{% url 'competencies' %}{% endif %}">Volver sin guardar</a></p>
       {% if item %}
         <details>
           <summary>Pausar o eliminar ejemplo</summary>

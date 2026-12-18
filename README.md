@@ -114,7 +114,17 @@ Run `.venv/bin/python manage.py migrate` to add private profile drafts. Open **P
 
 Edits are saved automatically after a short pause. Wait for **Borrador guardado** before leaving. **Guardar borrador** also works without JavaScript. **Guardar solo esta sección** confirms one section while preserving unfinished edits in the others. **Guardar perfil** confirms all pending sections together. You can discard a single section or the entire draft. Drafts never trigger AI calls or change recommendations. Confirming professional changes can trigger a batch when automatic reviews are enabled.
 
-See the [profile data model](PROFILE_DATA_MODEL.md) for the current storage contract and the proposed entities for interviews, clarification reuse, preferences and repositories.
+See the [profile data model](PROFILE_DATA_MODEL.md) for the current storage contract and the proposed entities for clarification reuse, preferences and repositories.
+
+### Guided interview and profile diagnosis
+
+Run `.venv/bin/python manage.py migrate` to install migration 0027. Open **Mi perfil → Revisar mi perfil**. This saves unfinished section edits as a private draft. The interview compares confirmed fields and examples with saved assessments of pending applications and the latest search. It runs locally, without requesting additional assessments or sending answers to OpenAI.
+
+Each question explains why it appears. Expand related postings to inspect the original requirements. The local rules recognize selected English and Spanish tasks and technology aliases. Unrecognized or ambiguous requirements may not generate a question. The sidebar lists the status of each section, active examples, drafts and pending questions.
+
+**Guardar y continuar** saves a private answer and advances to the next question. **Respuestas** allows corrections. **Posponer 7 días** and **Omitir pregunta** leave the profile unchanged. Resume either from **Pospuestas y omitidas**. Unsubmitted text is discarded on navigation.
+
+Choose **Añadir al borrador** to stage a missing field, then confirm it in **Mi perfil**. For a task you performed, **Revisar como ejemplo** opens the competency editor with the answer filled in. Check the source, autonomy and CV permission before confirming. A correction to the private answer leaves any previously staged or confirmed copy unchanged. Edit that copy in its corresponding profile section or example. Confirming professional changes follows the existing automatic assessment settings.
 
 ### Competencies and examples
 
