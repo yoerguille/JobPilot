@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass, field
 
+from .clarification_facts import confirmed_facts
 from .evidence import TECHNOLOGIES, examples
 from .matching import normalize, posting_identity
 from .models import Application, ApplicationStatus, Competency, LatestPostingFit, SearchSnapshot
@@ -107,6 +108,7 @@ def diagnosis_topics(profile, saved):
     evidence = examples(profile)
     covered = {normalize(link.profile_competency.competency.name)
                for item in evidence for link in item.details}
+    covered.update(normalize(fact.topic) for fact in confirmed_facts(profile))
     linked = {f"{key}:{pk}" for item in evidence for key, pk in (
         ("projects", item.project_id), ("experience", item.experience_id), ("education", item.education_id),
     ) if pk}

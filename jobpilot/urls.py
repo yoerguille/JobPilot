@@ -3,6 +3,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import path
 
 from offers.competencies import competencies, edit_example
+from offers.clarifications import clarifications, edit_clarification
 from offers.interview import interview
 from offers.cv import cv_offer_draft, cv_preview, cv_version, cv_versions, download_cv_version, save_cv_version
 from offers.profile import cv_profile
@@ -25,6 +26,8 @@ urlpatterns = [
     path("ofertas/<str:posting>/encaje/", search_offer_fit, name="search_offer_fit"),
     path("perfil/", cv_profile, name="cv_profile"),
     path("perfil/entrevista/", interview, name="interview"),
+    path("perfil/aclaraciones/", clarifications, name="clarifications"),
+    path("perfil/aclaraciones/<str:posting>/", edit_clarification, name="edit_clarification"),
     path("perfil/competencias/", competencies, name="competencies"),
     path("perfil/competencias/nuevo/", edit_example, name="new_example"),
     path("perfil/competencias/<int:pk>/", edit_example, name="edit_example"),

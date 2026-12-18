@@ -281,7 +281,9 @@ def attach_latest_reviews(applications):
         linked = [latest[key] for key in keys_by_application[app.pk] if key in latest]
         review = app.fit_review
         if linked:
-            review = max(linked, key=lambda fit: fit.updated_at).review.review
+            latest_fit = max(linked, key=lambda fit: fit.updated_at)
+            review = latest_fit.review.review
+            app.clarification_posting = latest_fit.posting_key
         elif review.get("question_id") in saved_questions:
             review = saved_questions[review["question_id"]].review
         app.latest_review = review

@@ -30,6 +30,7 @@
       <nav aria-label="Currículum">
         {% if not stale %}
           <button type="submit" form="profile-editor" class="profile-button" name="action" value="import">Importar CV{% if suggestions %} · {{ suggestions }} por revisar{% endif %}</button>
+          <button type="submit" form="profile-editor" class="profile-button" name="action" value="clarifications">Aclaraciones de ofertas</button>
         {% endif %}
         {% if has_profile %}<a class="profile-button" href="{% url 'cv_preview' %}">Ver vista previa del CV</a>{% endif %}
         <a href="{% url 'cv_versions' %}">Versiones guardadas</a>

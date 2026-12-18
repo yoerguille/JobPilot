@@ -445,6 +445,34 @@ class InterviewAnswer(models.Model):
     evidence = models.OneToOneField(Evidence, null=True, on_delete=models.SET_NULL)
 
 
+class ClarificationProposal(models.Model):
+    class Use(models.TextChoices):
+        UNKNOWN = "unknown", "Aún no lo sé · guardar solo como propuesta"
+        ABSENCE = "absence", "No tengo esta experiencia · solo encaje"
+        ASSESSMENT = "assessment", "Tengo esta experiencia · solo encaje"
+        CV = "cv", "Tengo esta experiencia · encaje y adaptación del CV"
+
+    profile = models.ForeignKey(CVProfile, on_delete=models.CASCADE, related_name="clarifications")
+    creator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    review = models.ForeignKey(OfferFitReview, on_delete=models.CASCADE)
+    posting_key = models.CharField(max_length=64)
+    origin = models.TextField()
+    topic = models.CharField("Tema", max_length=120)
+    statement = models.TextField("Información que quieres reutilizar", max_length=2000)
+    use = models.CharField("Uso permitido", max_length=16, choices=Use, default=Use.UNKNOWN)
+    confirmed = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["profile", "creator", "posting_key"], name="one_editor_clarification"),
+            models.UniqueConstraint(fields=["profile", "posting_key"], condition=models.Q(confirmed=True),
+                                    name="one_confirmed_clarification"),
+            models.CheckConstraint(condition=models.Q(confirmed=False) | models.Q(use__in=["absence", "assessment", "cv"]),
+                                   name="confirmed_clarification_has_scope"),
+        ]
+
+
 class CVOfferDraft(models.Model):
     posting_key = models.CharField(max_length=64, primary_key=True)
     offer_title = models.TextField()
