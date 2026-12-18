@@ -7,7 +7,8 @@ from django import forms
 from django.conf import settings
 
 
-from .applications import saved_match
+from .applications import related_posting_keys, saved_match
+from .clarification_facts import Use, confirmed_facts, fact_excerpts, restricted_text
 from .evidence import confirmed_examples, example_excerpts
 from .models import Evidence
 from .role_context import record_unknown_technologies
@@ -239,7 +240,7 @@ def text_sections(content):
     ]
 
 
-def candidate_evidence(profile, *, for_cv=False, examples=None):
+def candidate_evidence(profile, *, for_cv=False, examples=None, facts=None):
     candidate = {
         field: getattr(profile, field)
         for field in ("headline", "summary", "skills", "languages", "additional_context")
@@ -265,7 +266,9 @@ def candidate_evidence(profile, *, for_cv=False, examples=None):
         examples = confirmed_examples(profile)
     if for_cv:
         examples = [item for item in examples if item.visibility == Evidence.Visibility.CV]
-    return indexed_excerpts(evidence) | example_excerpts(examples, positions)
+    if facts is None:
+        facts = confirmed_facts(profile)
+    return indexed_excerpts(evidence) | example_excerpts(examples, positions) | fact_excerpts(facts, for_cv=for_cv)
 
 
 def indexed_excerpts(fields):
@@ -286,6 +289,8 @@ def evidence_refs(keys, candidate):
         "offer_clarification": "Tu aclaración", "experience": "Experiencia", "projects": "Proyecto",
         "education": "Formación", "skills": "Habilidades", "additional_context": "Información adicional",
         "example": "Ejemplo de competencia",
+        "clarification": "Aclaración del perfil",
+        "absence": "Ausencia confirmada",
     }
     return [
         {"source": key, "label": labels.get(key.split(".")[0], "Tu perfil"), "excerpt": candidate[key]}
@@ -300,7 +305,8 @@ def generate_cv_text(profile, application, language, *, clarification=None):
         raise CVGenerationError("Configura OPENAI_API_KEY en el servidor para generar un borrador con IA.")
 
     examples = confirmed_examples(profile)
-    candidate = candidate_evidence(profile, for_cv=True, examples=examples)
+    facts = confirmed_facts(profile)
+    candidate = candidate_evidence(profile, for_cv=True, examples=examples, facts=facts)
     if not candidate:
         raise CVGenerationError("Añade algún proyecto, formación o experiencia a tu perfil para adaptar el CV.")
     if profile.location:
@@ -315,7 +321,17 @@ def generate_cv_text(profile, application, language, *, clarification=None):
         assessment = get_offer_fit(profile, match, generate=True)
     # Free-text strategies, answers and rationale can repeat assessment-only examples.
     # Keep only verified vacancy excerpts and classification for the drafting request.
-    if any(item.visibility == Evidence.Visibility.ASSESSMENT for item in examples):
+    answer = (assessment.get("clarification") or {}).get("answer", "")
+    denied = any(
+        req.get("status") == "not_met" and any(
+            ref.get("source") == "offer_clarification" for ref in req.get("evidence", [])
+        )
+        for req in assessment.get("requirements", [])
+    )
+    if (any(item.visibility == Evidence.Visibility.ASSESSMENT for item in examples)
+            or any(fact.use != Use.CV for fact in facts)
+            or (answer and (denied or restricted_text(answer)))
+            or (answer and facts and related_posting_keys(match).intersection(fact.posting_key for fact in facts))):
         assessment = {"requirements": [
             {key: item[key] for key in ("excerpt", "area", "importance", "kind")}
             for item in assessment.get("requirements", [])

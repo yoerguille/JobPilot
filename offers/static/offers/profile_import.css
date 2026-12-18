@@ -9,7 +9,7 @@
 .import-panel > * + *, .import-panel label:not(:first-child), .import-check { margin-top: .9rem; }
 .import-panel label, .import-panel summary { display: block; font-weight: 650; }
 .import-panel summary { display: list-item; cursor: pointer; color: var(--accent); }
-.import-panel input[type="file"], .import-panel textarea {
+.import-panel input[type="file"], .import-panel input[type="text"], .import-panel textarea {
   display: block;
   width: 100%;
   border-radius: .65rem;
@@ -36,6 +36,7 @@
 .import-panel blockquote { padding: .75rem; border-left: .2rem solid var(--line); margin-top: .75rem; }
 @media (max-width: 54rem) {
   .import-page .profile-save { grid-row: 1; }
+  .clarification-editor .profile-save { grid-row: auto; }
 }
 @media (max-width: 32rem) {
   .comparison { grid-template-columns: minmax(0, 1fr); }

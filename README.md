@@ -114,7 +114,13 @@ Run `.venv/bin/python manage.py migrate` to add private profile drafts. Open **P
 
 Edits are saved automatically after a short pause. Wait for **Borrador guardado** before leaving. **Guardar borrador** also works without JavaScript. **Guardar solo esta sección** confirms one section while preserving unfinished edits in the others. **Guardar perfil** confirms all pending sections together. You can discard a single section or the entire draft. Drafts never trigger AI calls or change recommendations. Confirming professional changes can trigger a batch when automatic reviews are enabled.
 
-See the [profile data model](PROFILE_DATA_MODEL.md) for the current storage contract and the proposed entities for clarification reuse, preferences and repositories.
+See the [profile data model](PROFILE_DATA_MODEL.md) for the current storage contract and the proposed entities for preferences and repositories.
+
+### Reuse an offer clarification
+
+Run `.venv/bin/python manage.py migrate` to install migration 0028. Open **Mi perfil → Aclaraciones de ofertas** or **Revisar para mi perfil** next to an answered fit question. The original answer stays with the offer. Edit the topic and statement to keep only the relevant detail. **Guardar propuesta privada** saves work for the current editor. Uncertain answers can stay here without affecting assessments.
+
+**Confirmar en mi perfil** makes the statement available to future fit reviews and the offer assistant, including OpenAI requests. Positive experience can inform local recommendations. Select the CV option explicitly to allow it in AI drafts. Explicit absences are for assessment only. The editor who confirmed a statement can update it or use **Retirar del perfil** to stop reuse. Prior assessments, conversations and CV versions retain their history.
 
 ### Guided interview and profile diagnosis
 

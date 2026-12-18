@@ -3,5 +3,6 @@
   <p>{{ review.clarification.previous_rationale }}</p>
   <p>{{ review.clarification.question }}</p>
   <p>Tu respuesta · {{ review.clarification.answer }}</p>
+  {% if posting %}<a class="underline underline-offset-4" href="{% url 'edit_clarification' posting %}">Revisar para mi perfil</a>{% endif %}
   <h3 class="font-semibold">Veredicto revisado</h3>
 {% endif %}

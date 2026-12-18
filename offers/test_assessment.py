@@ -159,7 +159,7 @@ class SharedAssessmentTests(AuthenticatedTestCase):
     @patch("offers.assistant.request_cv_response", return_value={"answer": "Falta conocimiento sanitario."})
     @patch("offers.cv_ai.request_cv_response")
     @patch("offers.offer_fit.request_cv_response")
-    def test_fit_clarification_reaches_cv_and_chat_without_reassessment(self, fit, draft, chat):
+    def test_negative_clarification_reaches_chat_but_stays_out_of_cv_without_reassessment(self, fit, draft, chat):
         fit.side_effect = [self.initial, RESPONSE]
         self.client.post(self.fit_url)
         question = self.client.get(self.fit_url).context["review"]
@@ -177,12 +177,14 @@ class SharedAssessmentTests(AuthenticatedTestCase):
         self.assertContains(result, "Destacar la gestión de pedidos.")
         self.assertNotContains(result, "Revisar encaje y actualizar borrador")
         payload = json.loads(draft.call_args_list[0].args[0]["input"])
-        self.assertEqual(payload["candidate"]["offer_clarification"], ANSWER)
-        self.assertEqual(payload["assessment"]["verdict"], "low_priority")
+        self.assertNotIn(ANSWER, str(payload))
+        self.assertNotIn("offer_clarification", payload["candidate"])
+        self.assertEqual(list(payload["assessment"]), ["requirements"])
         self.client.post(self.detail, {"action": "ask_assistant", "question": "¿Qué me falta?"})
         assistant = json.loads(chat.call_args.args[0]["input"])["assessment"]
-        for field in ("requirements", "strategy", "fit_stars", "clarification"):
-            self.assertEqual(assistant[field], payload["assessment"][field])
+        self.assertEqual(assistant["clarification"]["answer"], ANSWER)
+        self.assertEqual(assistant["verdict"], "Poco probable")
+        self.assertEqual(assistant["requirements"][0]["excerpt"], payload["assessment"]["requirements"][0]["excerpt"])
         self.assertEqual(fit.call_count, 2)
         self.assertContains(self.client.get(reverse("pending_applications")), "Poco probable")
 

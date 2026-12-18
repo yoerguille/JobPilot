@@ -1,0 +1,51 @@
+{% extends "offers/import_base.html" %}
+{% block title %}Revisar aclaración{% endblock %}
+{% block navigation %}<a href="{% url 'clarifications' %}">Aclaraciones de ofertas</a>{% endblock %}
+{% block content %}
+  <h1>Revisar aclaración</h1>
+  <section class="import-panel">
+    <h2>{{ entry.origin }}</h2>
+    <p>{{ entry.answer.question }}</p>
+    <blockquote>{{ entry.answer.answer }}</blockquote>
+    <p class="profile-muted">La respuesta original y las valoraciones guardadas se conservan aunque cambies el perfil.</p>
+  </section>
+  {% if entry.proposal and entry.proposal.creator_id != user.pk %}
+    <section class="import-panel">
+      <h2>{{ entry.proposal.topic }}</h2>
+      <p>{{ entry.proposal.statement }}</p>
+      <p>{{ entry.proposal.get_use_display }}. Solo quien confirmó esta aclaración puede editarla o retirarla.</p>
+    </section>
+  {% else %}
+    <form method="post" class="profile-layout clarification-editor" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="version" value="{{ version }}">
+      <section class="import-panel">
+        <h2>{% if entry.proposal.confirmed %}Información del perfil{% else %}Propuesta para tu perfil{% endif %}</h2>
+        {{ form.non_field_errors }}
+        {{ form.topic.as_field_group }}
+        <p>Escribe una frase que se entienda fuera de la oferta. Conserva solo lo que siga siendo cierto y concreta hasta dónde llega tu experiencia.</p>
+        {{ form.statement.as_field_group }}
+        <fieldset>
+          <legend><strong>Uso permitido</strong></legend>
+          {{ form.use.errors }}
+          {% for option in form.use %}
+            <label class="import-check">{{ option.tag }} {{ option.choice_label }}</label>
+          {% endfor %}
+        </fieldset>
+      </section>
+      <aside class="profile-save">
+        <h2>{% if entry.proposal.confirmed %}En el perfil{% else %}Solo en esta oferta{% endif %}</h2>
+        <p>Al confirmar, la frase pasa al perfil compartido. JobPilot podrá enviarla a OpenAI al valorar otras ofertas y al responder en el asistente.</p>
+        <p>Solo la experiencia positiva puede mejorar tus recomendaciones y pasar al CV si lo autorizas.</p>
+        {% if not entry.proposal.confirmed %}
+          <button type="submit" class="profile-button" name="action" value="draft">Guardar propuesta privada</button>
+        {% endif %}
+        <button type="submit" class="profile-button profile-primary" name="action" value="confirm">{% if entry.proposal.confirmed %}Confirmar cambios{% else %}Confirmar en mi perfil{% endif %}</button>
+        {% if entry.proposal %}
+          <button type="submit" class="profile-button" name="action" value="remove">{% if entry.proposal.confirmed %}Retirar del perfil{% else %}Descartar propuesta{% endif %}</button>
+        {% endif %}
+        <p><a href="{% url 'clarifications' %}">Volver sin guardar</a></p>
+      </aside>
+    </form>
+  {% endif %}
+{% endblock %}

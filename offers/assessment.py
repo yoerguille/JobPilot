@@ -95,6 +95,8 @@ def assess_requirements(result, data, verdict):
         if entry and entry not in " ".join(data["vacancy"]["description"].split()):
             entry = ""
         refs = evidence_refs(item["evidence"], candidate)
+        if item["status"] in {"supported", "partial"}:
+            refs = [ref for ref in refs if not ref["source"].startswith("absence.")]
         status = item["status"] if refs else "missing"
         gap = "unknown" if status == "missing" else "none" if status == "supported" else item["gap"]
         requirements.append({

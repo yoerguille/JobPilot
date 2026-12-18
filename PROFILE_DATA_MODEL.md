@@ -62,13 +62,15 @@ The interview refreshes the editor's queue locally on access. Inputs are the con
 
 Each section shows confirmed data, active examples, draft presence and open questions. Missing answers, deferrals and skips carry no negative signal. The interview does not copy offer clarifications, chat text or private answers into candidate evidence, rankings, fit cache keys or CV claims.
 
+## Phase 5 · Reuse of offer clarifications
+
+ClarificationProposal links an editor and the shared profile to the original OfferFitReview and posting key. A saved application groups posting aliases. A new review can carry the same answer forward without creating a new proposal. The original question and answer remain in the review. The proposal keeps the origin label, topic, edited statement, allowed use, confirmation flag and update time. Only the creator can change or withdraw it. An edit token covers the source and proposal revision.
+
+Pending proposals are private. Unknown statements cannot be confirmed. A confirmed absence describes only the stated gap. It never counts as a skill or a CV citation. Confirmed experience may inform recommendations, assessment and chat. CV drafting requires explicit CV permission for reuse. The fit fingerprint depends on the approved statement and its meaning, independently of CV permission. Restricted answers and free-text strategies that can repeat them are excluded from CV drafting. Changing or removing a proposal leaves historical reviews and CV versions intact. Chat messages cannot create proposals.
+
 ## Planned entities and relationships
 
 Introduce the remaining entities with their first consumer. Extend ProfileSource with other kinds, external references and retention metadata as needed. Before supporting separate candidates in one installation, add explicit ownership to CVProfile, reviews, applications, versions and drafts and scope every query to the active candidate. The owner of a draft alone does not isolate a confirmed profile.
-
-### Phase 5 · Reuse of offer clarifications
-
-Keep each clarification in its offer review by default. A separate opt-in action can create a proposal referencing the review and posting key. A candidate may confirm, limit, edit or revoke reuse. Distinguish explicit absence from missing evidence. Keep negative information assessment-only and allow later corrections. Chat messages do not automatically become profile facts.
 
 ### Phase 6 · Job preferences
 

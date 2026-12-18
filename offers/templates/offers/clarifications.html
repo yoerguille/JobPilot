@@ -1,0 +1,25 @@
+{% extends "offers/import_base.html" %}
+{% block title %}Aclaraciones de ofertas{% endblock %}
+{% block content %}
+  <h1>Aclaraciones de ofertas</h1>
+  <p>Por defecto, cada respuesta se usa solo en su oferta. Elige qué parte quieres reutilizar y para qué.</p>
+  {% for entry in entries %}
+    <article class="import-panel">
+      <p class="profile-muted">{% if entry.proposal.confirmed %}En el perfil · {{ entry.proposal.get_use_display }}{% elif entry.proposal %}Propuesta privada{% else %}Solo en esta oferta{% endif %}</p>
+      <h2>{{ entry.origin }}</h2>
+      <p>{{ entry.answer.question }}</p>
+      {% if entry.proposal %}
+        <blockquote><strong>{{ entry.proposal.topic }}</strong> · {{ entry.proposal.statement }}</blockquote>
+      {% else %}
+        <blockquote>{{ entry.answer.answer }}</blockquote>
+      {% endif %}
+      <p><a href="{% url 'edit_clarification' entry.posting %}">{% if entry.proposal.confirmed %}Revisar uso{% elif entry.proposal %}Continuar propuesta{% else %}Revisar para mi perfil{% endif %}</a></p>
+    </article>
+  {% empty %}
+    <div class="import-panel">
+      <h2>Aún no hay respuestas que revisar</h2>
+      <p>Cuando respondas a una pregunta de «Ver encaje», podrás revisarla aquí. Las conversaciones con el asistente quedan fuera.</p>
+      <p><a href="{% url 'pending_applications' %}">Ver pendientes de aplicar</a></p>
+    </div>
+  {% endfor %}
+{% endblock %}

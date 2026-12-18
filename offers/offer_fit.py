@@ -81,6 +81,14 @@ def build_fit_payload(candidate, match, task_notes):
             "Do not count overlapping dates twice or infer full-time employment, duration from "
             "imprecise dates, or operational responsibility from study or independent projects."
         )
+    if any(key.startswith(("clarification.", "absence.")) for key in candidate):
+        guidance += (
+            "\nUse confirmed profile clarifications only within their stated scope. "
+            "An explicit absence is evidence of a gap only for the exact task or skill denied. "
+            "Missing evidence is unknown. Never infer a broader absence or proficiency. "
+            "Prefer the current confirmed statement over a conflicting older offer answer. "
+            "Do not repeat a question already resolved by a confirmed statement."
+        )
     payload = {
         **model_options(),
         "store": False,
