@@ -1,0 +1,17 @@
+{% if personal %}
+  <details class="mt-2 text-sm">
+    <summary class="cursor-pointer {% if personal.conflicts or personal.pending %}text-amber-900{% else %}text-emerald-800{% endif %}">
+      Encaje personal · <strong>{{ personal.label }}</strong>{% if personal.conflicts and personal.pending %} · {{ personal.pending }} por confirmar{% endif %}
+    </summary>
+    <ul class="mt-2 space-y-3">
+      {% for detail in personal.details %}
+        <li>
+          <p><strong>{{ detail.dimension }} · {{ detail.status }}</strong> · {{ detail.importance }}{% if detail.scope %} · {{ detail.scope }}{% endif %}</p>
+          <p>{{ detail.value }}</p>
+          <p>{{ detail.reason }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="mt-2"><a class="underline" href="{% url 'preferences' %}">Revisar preferencias</a> · El encaje profesional se valora por separado.</p>
+  </details>
+{% endif %}

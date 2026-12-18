@@ -1,0 +1,28 @@
+.preference-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, .55fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+.preference-fields { display: grid; gap: 1.15rem; }
+.preference-fields .import-options { margin-top: .6rem; }
+.preference-fields .import-check input { align-self: center; margin: 0; }
+.preference-fields .profile-muted p + p { margin-top: .3rem; }
+.preference-fields label { font-size: .95rem; }
+.preference-fields select, .preference-fields input[type="number"] {
+  width: 100%;
+  padding: .8rem;
+  margin-top: .55rem;
+  background: var(--tint);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+}
+.preference-fields fieldset, .pay-fields > div { min-width: 0; }
+.pay-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .9rem; }
+.profile-page .preference-tabs { gap: .4rem; margin-bottom: 1.6rem; }
+.preference-tabs .profile-button { padding: .5rem .75rem; background: var(--tint); }
+.preference-tabs [aria-current] { background: var(--accent); color: var(--panel); }
+@media (max-width: 50rem) {
+  .preference-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

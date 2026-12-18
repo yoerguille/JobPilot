@@ -114,7 +114,15 @@ Run `.venv/bin/python manage.py migrate` to add private profile drafts. Open **P
 
 Edits are saved automatically after a short pause. Wait for **Borrador guardado** before leaving. **Guardar borrador** also works without JavaScript. **Guardar solo esta sección** confirms one section while preserving unfinished edits in the others. **Guardar perfil** confirms all pending sections together. You can discard a single section or the entire draft. Drafts never trigger AI calls or change recommendations. Confirming professional changes can trigger a batch when automatic reviews are enabled.
 
-See the [profile data model](PROFILE_DATA_MODEL.md) for the current storage contract and the proposed entities for preferences and repositories.
+See the [profile data model](PROFILE_DATA_MODEL.md) for the current storage contract and the planned repository analysis.
+
+### Job preferences and personal fit
+
+Run `.venv/bin/python manage.py migrate` to install migration 0029. After saving a profile, open **Mi perfil → Preferencias laborales**. Choose roles, sectors, locations, work arrangements, travel, relocation, start conditions, learning interests or pay. Save each preference explicitly. Multiple values are alternatives. A location can apply only to hybrid and onsite jobs so that it does not restrict remote work. Preferences are shared with other editors of the same local profile. Only the creator can change or remove them.
+
+Expand **Encaje personal** on a result, pending application, saved posting or fit page to see how each condition was assessed. **Indispensable** requires a match. **Excluyente** marks an unwanted condition. A clear conflict removes a job from **Recomendadas para ti** while keeping it in **Todas**. Matching **Preferible** conditions improve the order of professionally relevant results. Unknown terms remain pending and do not disqualify an offer.
+
+The comparison uses local Spanish and English patterns and can miss unusual wording. Explicit travel frequencies of one to four trips per year count as occasional. A duration in weeks alone leaves frequency open. Salary comparisons require an explicit currency (EUR, USD, GBP or CHF), gross or net basis and yearly, monthly or hourly period. Partial overlaps and incomparable units need confirmation. JobPilot performs no currency or payroll conversions. Preferences are kept out of CVs, chat and professional fit requests. Editing them updates the next local comparison without starting a new AI batch.
 
 ### Reuse an offer clarification
 

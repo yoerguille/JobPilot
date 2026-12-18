@@ -1,0 +1,88 @@
+{% extends "offers/import_base.html" %}
+{% load static %}
+{% block title %}Preferencias laborales{% endblock %}
+{% block scripts %}<link rel="stylesheet" href="{% static 'offers/preferences.css' %}">{% endblock %}
+{% block navigation %}<a href="{% url 'search' %}?resultados=recomendadas">Ver recomendaciones</a>{% endblock %}
+{% block content %}
+  <h1>Preferencias laborales</h1>
+  <p>Define qué buscas en tu próximo empleo. El encaje personal se calcula en JobPilot y queda fuera de tu CV y de la valoración profesional.</p>
+  <div class="preference-layout">
+    <section class="import-panel">
+      {% if current %}
+        <h2>Editar · {{ dimension.label }}</h2>
+      {% else %}
+        <h2>Añadir preferencia</h2>
+        <nav class="preference-tabs" aria-label="Tipo de preferencia">
+          {% for key, name in dimensions %}
+            <a class="profile-button" href="{% url 'preferences' %}?tipo={{ key }}"{% if dimension == key %} aria-current="page"{% endif %}>{{ name }}</a>
+          {% endfor %}
+        </nav>
+      {% endif %}
+      <form method="post" class="preference-fields" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="version" value="{{ version }}">
+        {{ form.non_field_errors }}
+        {% if dimension == "pay" %}
+          <p>Indica uno o ambos límites. Para pedir al menos 22.000 € al año, escribe 22000 en el mínimo y elige «Indispensable».</p>
+          <div class="pay-fields">
+            <div>{{ form.minimum.as_field_group }}</div>
+            <div>{{ form.maximum.as_field_group }}</div>
+            <div>{{ form.currency.as_field_group }}</div>
+            <div>{{ form.basis.as_field_group }}</div>
+            <div>{{ form.period.as_field_group }}</div>
+          </div>
+        {% elif form.values.field.widget.allow_multiple_selected %}
+          <fieldset>
+            <legend><strong>{{ dimension.label }}</strong> · basta con una de las opciones</legend>
+            {{ form.values.errors }}
+            <div class="import-options">
+              {% for option in form.values %}
+                <label class="import-check">{{ option.tag }} {{ option.choice_label }}</label>
+              {% endfor %}
+            </div>
+          </fieldset>
+        {% else %}
+          <div>{{ form.values.as_field_group }}</div>
+          <p class="profile-muted">Separa las alternativas con comas. Basta con que coincida una.</p>
+        {% endif %}
+        <div class="pay-fields">
+          <div>{{ form.importance.as_field_group }}</div>
+          {% if form.scope %}<div>{{ form.scope.as_field_group }}</div>{% endif %}
+        </div>
+        <div class="profile-muted">
+          <p><strong>Indispensable</strong> · Necesitas que se cumpla.</p>
+          <p><strong>Preferible</strong> · Suma prioridad si se cumple.</p>
+          <p><strong>Excluyente</strong> · Quieres evitar esta condición.</p>
+        </div>
+        <p class="profile-muted">Las incompatibilidades claras quedan fuera de «Recomendadas». Podrás seguir viendo esas ofertas en «Todas». Si falta información, la oferta sigue siendo candidata.</p>
+        <div class="import-options">
+          <button type="submit" class="profile-button profile-primary" name="action" value="confirm">{% if current %}Confirmar cambios{% else %}Guardar preferencia{% endif %}</button>
+          {% if current %}
+            <a class="profile-button" href="{% url 'preferences' %}">Cancelar</a>
+            <button type="submit" class="profile-button" name="action" value="remove">Eliminar preferencia</button>
+          {% endif %}
+        </div>
+      </form>
+    </section>
+    <aside class="import-panel">
+      <h2>En tu perfil · {{ items|length }}</h2>
+      {% for item in items %}
+        <div class="source-row">
+          <p class="profile-muted">{{ item.get_dimension_display }} · {{ item.get_importance_display }}</p>
+          <strong>{{ item.label }}</strong>
+          <p>{{ item.get_scope_display }}</p>
+          <p class="profile-muted">Confirmada el {{ item.confirmed_at|date:"j M Y" }}</p>
+          {% if item.creator_id == user.pk %}
+            <a href="{% url 'edit_preference' item.pk %}">Editar o eliminar<span class="sr-only"> {{ item.label }}</span></a>
+          {% else %}
+            <p class="profile-muted">Solo quien la guardó puede cambiarla.</p>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p>Aún no has guardado preferencias. Empieza por la condición que más te importa.</p>
+        <p class="profile-muted">Por ejemplo, limita la ubicación a Sevilla solo para las ofertas presenciales e híbridas.</p>
+      {% endfor %}
+      <p class="profile-muted">Las preferencias guardadas son visibles para los usuarios de este perfil compartido.</p>
+    </aside>
+  </div>
+{% endblock %}

@@ -24,9 +24,10 @@ from .manual_import import ImportOfferForm
 from .matching import find_matches, posting_identity
 from .models import (
     Application, ApplicationPosting, ApplicationStatus, Criteria, CVProfile, CVVersion, JobBoard, LatestPostingFit,
-    OfferFitReview, SearchSnapshot, TechnologyNote,
+    OfferFitReview, ProfilePreference, SearchSnapshot, TechnologyNote,
 )
 from .offer_fit import get_offer_fit
+from .personal_fit import personal_fit
 from .recommendations import recommended_matches
 
 
@@ -224,6 +225,7 @@ def offer_fit_response(request, match, fit_url, back_url, *, pending=False):
     keys = {posting_identity(url) for _, url in application_links(match)}
     return render(request, "offers/search_offer_fit.html", {
         "match": match,
+        "personal": personal_fit(match, list(profile.preferences.all()) if profile else []),
         "posting": posting_identity(match["offer"]["url"]),
         "review": review,
         "assistant": assistant,
@@ -269,6 +271,7 @@ def application_list(request):
 
 
 def attach_latest_reviews(applications):
+    preferences = list(ProfilePreference.objects.filter(profile_id=1))
     keys_by_application = {
         app.pk: [posting_identity(url) for _, url in app.original_links] for app in applications
     }
@@ -278,6 +281,7 @@ def attach_latest_reviews(applications):
         app.fit_review["question_id"] for app in applications if app.fit_review.get("question_id")
     })
     for app in applications:
+        app.personal_fit = personal_fit(saved_match(app), preferences)
         linked = [latest[key] for key in keys_by_application[app.pk] if key in latest]
         review = app.fit_review
         if linked:

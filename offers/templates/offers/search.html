@@ -118,6 +118,7 @@
                 {% if match.is_new %}<strong>Nueva</strong> · {% endif %}Vista por primera vez el {{ match.first_seen }}
               </p>
               <p class="text-sm text-emerald-800">{{ match.experience }}</p>
+              {% include "offers/personal_fit.html" with personal=match.personal_fit %}
               {% if match.recommendation %}
                 <p class="text-sm text-emerald-800">
                   <strong>Recomendada por tu perfil</strong>
