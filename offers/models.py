@@ -166,6 +166,64 @@ class CVProfile(models.Model):
     additional_context = models.TextField(blank=True)
 
 
+class ProfilePreference(models.Model):
+    class Dimension(models.TextChoices):
+        ROLE = "role", "Puestos"
+        SECTOR = "sector", "Sectores"
+        LOCATION = "location", "Ubicación"
+        MODE = "mode", "Modalidad"
+        PAY = "pay", "Salario"
+        TRAVEL = "travel", "Viajes"
+        RELOCATION = "relocation", "Traslado"
+        AVAILABILITY = "availability", "Incorporación"
+        LEARNING = "learning", "Aprendizaje"
+
+    class Importance(models.TextChoices):
+        REQUIRED = "required", "Indispensable"
+        PREFERRED = "preferred", "Preferible"
+        EXCLUDED = "excluded", "Excluyente"
+
+    class Scope(models.TextChoices):
+        ALL = "all", "Todas las ofertas"
+        OFFICE = "office", "Presenciales e híbridas"
+        ONSITE = "onsite", "Solo presenciales"
+        HYBRID = "hybrid", "Solo híbridas"
+        REMOTE = "remote", "Solo en remoto"
+
+    class Basis(models.TextChoices):
+        GROSS = "gross", "Bruto"
+        NET = "net", "Neto"
+
+    class Period(models.TextChoices):
+        YEAR = "year", "Anual"
+        MONTH = "month", "Mensual"
+        HOUR = "hour", "Por hora"
+
+    profile = models.ForeignKey(CVProfile, related_name="preferences", on_delete=models.CASCADE)
+    creator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    dimension = models.CharField(max_length=16, choices=Dimension)
+    importance = models.CharField(max_length=12, choices=Importance)
+    scope = models.CharField(max_length=8, choices=Scope, default=Scope.ALL)
+    values = models.JSONField(default=list, blank=True)
+    minimum = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    maximum = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=3, blank=True)
+    basis = models.CharField(max_length=5, choices=Basis, blank=True)
+    period = models.CharField(max_length=5, choices=Period, blank=True)
+    confirmed_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["profile", "dimension", "scope", "importance"],
+                                    name="one_preference_per_priority"),
+            models.CheckConstraint(
+                condition=models.Q(minimum__lte=models.F("maximum")) | models.Q(minimum=None) | models.Q(maximum=None),
+                name="ordered_preference_range",
+            ),
+        ]
+
+
 class ProfileDraft(models.Model):
     """Unconfirmed edits to the local profile, isolated by signed-in editor."""
 

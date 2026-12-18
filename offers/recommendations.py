@@ -9,6 +9,7 @@ from .evidence import confirmed_examples
 from .experience import experience_of
 from .matching import JUNIOR_TITLE, normalize, posting_identity
 from .models import ApplicationPosting, ApplicationStatus, CVProfile
+from .personal_fit import personal_fit
 from .role_context import CATALOG
 
 
@@ -145,7 +146,8 @@ def shortlist(results, signals, submitted):
 
     ranked = []
     for result in results:
-        if submitted.intersection(result["application_ids"]):
+        personal = result.get("personal_fit")
+        if submitted.intersection(result["application_ids"]) or (personal and personal.conflicts):
             continue
         offer = result["offer"]
         title = normalize(offer["title"])
@@ -175,6 +177,8 @@ def shortlist(results, signals, submitted):
             score -= 6
         if score < 6:
             continue
+        if personal:
+            score += 2 * min(personal.preferred, 2)
         reasons = sorted(shared, key=lambda s: (s not in direct, not s.headline, s.coursework, s.name))
         ranked.append((score, result, [(s.name, s.source) for s in reasons[:3]]))
 
@@ -204,8 +208,11 @@ def recommended_matches(results):
         applications[key] = application_id
         if status != ApplicationStatus.INTERESTED:
             submitted.add(application_id)
+    profile = CVProfile.objects.filter(pk=1).first()
+    preferences = list(profile.preferences.all()) if profile else []
     for result, group in keyed_results:
+        result["personal_fit"] = personal_fit(result, preferences)
         result["posting_identity"] = posting_identity(result["offer"]["url"])
         result["application_ids"] = sorted({applications[key] for key in group if key in applications})
-    signals = profile_signals(CVProfile.objects.filter(pk=1).first())
+    signals = profile_signals(profile)
     return shortlist(results, signals, submitted), bool(signals)

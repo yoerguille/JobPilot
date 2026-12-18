@@ -68,14 +68,17 @@ ClarificationProposal links an editor and the shared profile to the original Off
 
 Pending proposals are private. Unknown statements cannot be confirmed. A confirmed absence describes only the stated gap. It never counts as a skill or a CV citation. Confirmed experience may inform recommendations, assessment and chat. CV drafting requires explicit CV permission for reuse. The fit fingerprint depends on the approved statement and its meaning, independently of CV permission. Restricted answers and free-text strategies that can repeat them are excluded from CV drafting. Changing or removing a proposal leaves historical reviews and CV versions intact. Chat messages cannot create proposals.
 
+## Phase 6 · Job preferences
+
+Migration 0029 adds ProfilePreference. Each record links the shared profile and its editor to one dimension, importance (required, preferred or excluded), work mode scope and confirmation time. Within a scope, each dimension has one record per importance. Values in a record are alternatives. Roles, sectors, locations and learning interests use text terms. Work modes, travel, relocation and start conditions use controlled choices. Pay uses decimal bounds, currency, gross or net basis and period. Missing bounds remain open.
+
+The editor explicitly confirms every change. Only the creator may edit or remove a preference. The revision covers the editor, form target and saved preference set. The shared profile exposes confirmed values to all its editors. Opening the page from the profile preserves unfinished section edits in the private draft.
+
+Personal fit is derived locally from the current preferences and advertised conditions at read time. Scope mismatches are skipped. Unknown conditions stay unresolved. Direct conflicts exclude a result from the shortlist. Confirmed preferred matches add two points each, capped at four, after the professional eligibility threshold. The complete search and saved offers remain accessible. Preferences never enter professional evidence, AI requests, cache keys, stored review snapshots or CVs. Saving preferences does not schedule an AI batch.
+
 ## Planned entities and relationships
 
 Introduce the remaining entities with their first consumer. Extend ProfileSource with other kinds, external references and retention metadata as needed. Before supporting separate candidates in one installation, add explicit ownership to CVProfile, reviews, applications, versions and drafts and scope every query to the active candidate. The owner of a draft alone does not isolate a confirmed profile.
-
-### Phase 6 · Job preferences
-
-- **ProfilePreference** — profile, dimension, typed value, importance (required, preferred or excluded), last confirmation and optional scope. Store roles, sectors, locations, work modes, travel, relocation, availability and learning interests separately from qualifications.
-- Represent pay as a numeric range, currency, gross or net basis and period. Preserve unknown terms. Assess preferences separately from professional fit and keep them off the CV by default.
 
 ### Phase 7 · Repository analysis
 

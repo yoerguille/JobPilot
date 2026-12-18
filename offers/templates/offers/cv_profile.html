@@ -44,6 +44,15 @@
         </div>
         <button type="submit" form="profile-editor" class="profile-button profile-primary" name="action" value="interview">Revisar mi perfil</button>
       </div>
+      {% if has_profile %}
+        <div class="profile-identity interview-start">
+          <div>
+            <h2>Preferencias laborales</h2>
+            <p>Compara las condiciones de cada oferta con lo que buscas. Tus preferencias quedan fuera del CV.</p>
+          </div>
+          <button type="submit" form="profile-editor" class="profile-button" name="action" value="preferences">{% if preference_count %}Mis preferencias · {{ preference_count }}{% else %}Definir preferencias{% endif %}</button>
+        </div>
+      {% endif %}
     {% endif %}
     {% if saved %}<p role="status" class="profile-notice">Perfil guardado.{% if pending %} Aún tienes cambios en borrador.{% endif %}</p>{% endif %}
     {% if invalid %}<p role="alert" class="profile-notice">Revisa las secciones marcadas. Los cambios siguen en borrador.</p>{% endif %}

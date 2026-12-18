@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add job preferences and a separate, local personal fit assessment for search results and saved postings. Explain conflicts and missing conditions, and use confirmed preferences to refine recommendations without changing professional assessments or CVs.
+
 - Review offer clarifications from the profile or fit result. Save private proposals, confirm specific statements for assessment or CV use, correct them and withdraw reuse while keeping the original answer. Explicit gaps stay out of CV drafting.
 
 - Add a local guided profile interview with section diagnosis, questions prioritized by recurring gaps in saved assessments, private answer history, seven-day deferral and explicit review before adding answers to drafts or competency examples.

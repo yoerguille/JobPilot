@@ -248,7 +248,7 @@ def cv_profile(request):
             if draft:
                 draft.delete()
             return redirect("cv_profile")
-        if (action not in {"save", "draft", "autosave", "import", "examples", "interview", "clarifications"}
+        if (action not in {"save", "draft", "autosave", "import", "examples", "interview", "clarifications", "preferences"}
                 or (target and target not in SECTIONS)
                 or (reset and reset not in SECTIONS)):
             return HttpResponseBadRequest("Acción de perfil no válida.")
@@ -284,7 +284,7 @@ def cv_profile(request):
             return JsonResponse({"version": version, "pending": list(changes)})
         if action == "import":
             return redirect("profile_import")
-        if action in {"interview", "clarifications"}:
+        if action in {"interview", "clarifications", "preferences"}:
             return redirect(action)
         if action == "examples":
             if origin:
@@ -303,6 +303,7 @@ def cv_profile(request):
         "initials": "".join(word[0].upper() for word in name.split()[:2]),
         "auto_fit_limit": limit, "blocks": blocks, "version": version,
         "pending": len(changes), "stale": stale, "has_profile": bool(profile.pk),
+        "preference_count": profile.preferences.count() if profile.pk else 0,
         "example_count": len(items), "review_count": sum(not item.active for item in items),
         "suggestions": ProfileProposal.objects.filter(
             source__creator=request.user, state=ProfileProposal.State.PENDING,

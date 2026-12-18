@@ -20,6 +20,7 @@
     <article class="mt-6 space-y-3 rounded-xl border border-emerald-200 bg-white p-5">
       <h1 class="text-xl font-semibold">{{ application.title }}</h1>
       <p>{{ application.company }} · {{ application.location|default:"Ubicación sin indicar" }}</p>
+      {% include "offers/personal_fit.html" with personal=application.personal_fit %}
       <p><strong>{{ application.get_status_display }}</strong>{% if application.applied_at %} · Fecha de aplicación: {{ application.applied_at|date:"SHORT_DATE_FORMAT" }}{% endif %}</p>
       {% with offer=application.offer_snapshot %}
         {% if offer.modality %}<p>{{ offer.modality }}{% if offer.geography %} · {{ offer.geography }}{% endif %}</p>{% endif %}
