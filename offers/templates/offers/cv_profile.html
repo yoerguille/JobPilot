@@ -35,6 +35,15 @@
         <a href="{% url 'cv_versions' %}">Versiones guardadas</a>
       </nav>
     </header>
+    {% if not stale %}
+      <div class="profile-identity interview-start">
+        <div>
+          <h2>Entrevista guiada</h2>
+          <p>Descubre qué información falta y completa tu perfil con una pregunta cada vez.</p>
+        </div>
+        <button type="submit" form="profile-editor" class="profile-button profile-primary" name="action" value="interview">Revisar mi perfil</button>
+      </div>
+    {% endif %}
     {% if saved %}<p role="status" class="profile-notice">Perfil guardado.{% if pending %} Aún tienes cambios en borrador.{% endif %}</p>{% endif %}
     {% if invalid %}<p role="alert" class="profile-notice">Revisa las secciones marcadas. Los cambios siguen en borrador.</p>{% endif %}
     {% if stale %}<p role="alert" class="profile-notice">El perfil confirmado ha cambiado desde que guardaste este borrador. Copia lo que quieras conservar y descarta el borrador para cargar la versión actual.</p>{% endif %}

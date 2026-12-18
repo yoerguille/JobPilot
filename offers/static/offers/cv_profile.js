@@ -20,6 +20,8 @@ function enableRemoval(entry) {
 }
 
 const form = document.querySelector("[data-profile-form]");
+const requestedSection = document.getElementById(window.location.hash.slice(1));
+if (requestedSection?.matches("details[data-section]")) requestedSection.open = true;
 if (form && form.querySelector('button[name="action"][value="draft"]')) {
     const status = form.querySelector("[data-save-status]");
     const version = form.elements.namedItem("version");

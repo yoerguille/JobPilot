@@ -1,0 +1,24 @@
+.interview .next-question { margin-top: 0; }
+.interview .next-question h2 { font-size: 1.45rem; line-height: 1.35; }
+.interview .next-question form { margin-top: 1.4rem; }
+.interview .next-question textarea { margin-bottom: .65rem; }
+.interview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1rem; margin: 1rem 0 .55rem; }
+.interview-actions button:not(.profile-button) {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: .2rem;
+  font-size: .92rem;
+}
+.interview-row { border-top: 1px solid var(--line); padding-top: .9rem; margin-top: .9rem; }
+.interview-row p { margin: .4rem 0; }
+.interview-row span { display: block; width: fit-content; margin: .25rem 0; }
+.interview-row a, .diagnosis > a { font-weight: 600; }
+.interview-row button, .next-question > a { display: inline-block; margin-top: .75rem; }
+.interview details > .interview-row:first-of-type { border: 0; padding-top: 0; }
+.interview .diagnosis .interview-row { padding-top: .65rem; margin-top: .65rem; }
+.interview .diagnosis .interview-row > a { text-decoration: none; }
+.interview .diagnosis .interview-row > a:hover { text-decoration: underline; }
+@media (max-width: 34rem) {
+  .interview-actions .profile-button { width: 100%; }
+  .interview .next-question h2 { font-size: 1.2rem; }
+}

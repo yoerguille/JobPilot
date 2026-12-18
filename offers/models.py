@@ -408,6 +408,43 @@ def validate_example_ownership(sender, instance, action, model, pk_set, **kwargs
         raise ValidationError("La competencia y el ejemplo deben pertenecer al mismo perfil.")
 
 
+class ProfileQuestion(models.Model):
+    class State(models.TextChoices):
+        OPEN = "open"
+        ANSWERED = "answered"
+        SKIPPED = "skipped"
+        OBSOLETE = "obsolete"
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    profile = models.ForeignKey(CVProfile, null=True, on_delete=models.CASCADE)
+    fact = models.CharField(max_length=180)
+    section = models.CharField(max_length=32)
+    target = models.CharField(max_length=100)
+    origin = models.CharField(max_length=48, blank=True)
+    kind = models.CharField(max_length=16, blank=True, choices=Competency.Kind)
+    question = models.TextField()
+    trigger = models.TextField()
+    posting_keys = models.JSONField(default=list)
+    priority = models.PositiveIntegerField()
+    state = models.CharField(max_length=12, choices=State, default=State.OPEN)
+    snooze_until = models.DateTimeField(null=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "fact"], name="unique_interview_fact_per_editor"),
+        ]
+        ordering = ["-priority", "fact"]
+
+
+class InterviewAnswer(models.Model):
+    question = models.OneToOneField(ProfileQuestion, related_name="answer", on_delete=models.CASCADE)
+    text = models.TextField()
+    updated_at = models.DateTimeField(auto_now=True)
+    proposal = models.OneToOneField(ProfileProposal, null=True, on_delete=models.SET_NULL)
+    evidence = models.OneToOneField(Evidence, null=True, on_delete=models.SET_NULL)
+
+
 class CVOfferDraft(models.Model):
     posting_key = models.CharField(max_length=64, primary_key=True)
     offer_title = models.TextField()

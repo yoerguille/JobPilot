@@ -51,15 +51,20 @@ Period text remains intact. Optional structured dates accept YYYY or YYYY-MM and
 
 The model boundary resolves linked rows by ID and emits temporary keys such as `projects.1.example.2.1`. Each excerpt keeps its limits and autonomy together with the task. Assessment-only examples support local recommendations, fit and the offer assistant. CV generation filters them out before building the schema. When such examples are present, only employer excerpts and requirement classifications pass from the fit analysis to the CV drafting request. Free-text strategy, rationale and clarification can repeat restricted content. The fact checker receives only eligible citations. Historical snapshots are independent.
 
+## Phase 4 · Guided interview and profile diagnosis
+
+Migration 0027 adds two tables and leaves existing profiles, drafts, examples, saved CVs and assessments intact.
+
+- **ProfileQuestion** belongs to an editor and can precede the first confirmed profile. A unique fact per editor identifies a missing field, a saved row by ID, a technology or an activity. The question records its section, target, optional origin, prompt, trigger, posting keys, priority and update time. An open question can be deferred for seven days or skipped indefinitely. Both can be resumed. Open questions that lose their trigger become obsolete. Answered questions stay in private history.
+- **InterviewAnswer** holds one editable response and timestamp per question. Editing is versioned against the question, profile and draft. A field answer can produce an accepted **ProfileProposal** with a private **ProfileSource** of kind `interview`. Only an empty, unchanged target can be staged. Competency answers can prefill the existing evidence form, which requires separate confirmation. The answer links to the resulting evidence. Later corrections to the private text do not rewrite either destination.
+
+The interview refreshes the editor's queue locally on access. Inputs are the confirmed profile, linked examples and the most recent saved assessments for pending applications or results of the last search. Grouped posting URLs count once. Submitted applications are excluded. The local vocabulary maps selected task phrases and technology aliases to facts. Only missing or partial entry gates and core requirements for tasks or technologies contribute posting priority. Each additional distinct posting outweighs the single-posting priority. Entry gates and uncertain verdicts get priority within that tier. Other questions cover incomplete fields and skills without concrete examples.
+
+Each section shows confirmed data, active examples, draft presence and open questions. Missing answers, deferrals and skips carry no negative signal. The interview does not copy offer clarifications, chat text or private answers into candidate evidence, rankings, fit cache keys or CV claims.
+
 ## Planned entities and relationships
 
 Introduce the remaining entities with their first consumer. Extend ProfileSource with other kinds, external references and retention metadata as needed. Before supporting separate candidates in one installation, add explicit ownership to CVProfile, reviews, applications, versions and drafts and scope every query to the active candidate. The owner of a draft alone does not isolate a confirmed profile.
-
-### Phase 4 · Guided interview and profile diagnosis
-
-- **ProfileQuestion** — profile, target competency or field, question, trigger, affected posting keys, priority, state and optional snooze time. Track open, answered, skipped and obsolete questions. Deduplicate on the unresolved fact.
-- **InterviewAnswer** — question, answer, timestamp and proposal or evidence link. Resume from open questions and support corrections. Prioritize recurring gaps that could change a verdict. A missing field or a skipped question never proves lack of ability.
-- Derive section status from evidence and open questions. Avoid arbitrary completeness percentages. Use existing data before asking again.
 
 ### Phase 5 · Reuse of offer clarifications
 

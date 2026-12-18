@@ -248,7 +248,7 @@ def cv_profile(request):
             if draft:
                 draft.delete()
             return redirect("cv_profile")
-        if (action not in {"save", "draft", "autosave", "import", "examples"} or (target and target not in SECTIONS)
+        if (action not in {"save", "draft", "autosave", "import", "examples", "interview"} or (target and target not in SECTIONS)
                 or (reset and reset not in SECTIONS)):
             return HttpResponseBadRequest("Acción de perfil no válida.")
         try:
@@ -283,6 +283,8 @@ def cv_profile(request):
             return JsonResponse({"version": version, "pending": list(changes)})
         if action == "import":
             return redirect("profile_import")
+        if action == "interview":
+            return redirect("interview")
         if action == "examples":
             if origin:
                 return redirect(reverse("new_example", query={"origin": origin}))
