@@ -1,0 +1,8 @@
+<ul class="text-sm">
+  {% for ref in proposal.fields.references %}
+    <li>
+      <a href="{{ repository.repository_url }}/blob/{{ repository.revision }}/{{ ref.path }}#L{{ ref.line }}" target="_blank" rel="noopener noreferrer">{{ ref.path }} · línea {{ ref.line }}<span class="sr-only"> (abre GitHub en otra pestaña)</span></a>
+      · {{ repository.revision|slice:":10" }}
+    </li>
+  {% endfor %}
+</ul>

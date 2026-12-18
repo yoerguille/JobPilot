@@ -240,6 +240,11 @@ class ProfileSource(models.Model):
     profile = models.ForeignKey(CVProfile, null=True, on_delete=models.CASCADE)
     kind = models.CharField(max_length=32, default="cv")
     digest = models.CharField(max_length=64)
+    repository_url = models.URLField(blank=True, max_length=250)
+    revision = models.CharField(max_length=40, blank=True)
+    scope = models.CharField(max_length=300, blank=True)
+    files_reviewed = models.PositiveSmallIntegerField(default=0)
+    partial = models.BooleanField(default=False)
     used_ai = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -265,6 +270,7 @@ class ProfileProposal(models.Model):
     state = models.CharField(max_length=12, choices=State, default=State.PENDING)
     decided_at = models.DateTimeField(null=True)
     accepted_fields = models.JSONField(default=dict)
+    evidence = models.ForeignKey("Evidence", null=True, blank=True, on_delete=models.SET_NULL)
 
 
 class CVExperience(models.Model):
