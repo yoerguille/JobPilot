@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Review public GitHub projects from the profile. Inspect a chosen folder locally, trace suggested tasks to a specific revision and line, and confirm personal contributions before using them as competency examples.
+
 - Add job preferences and a separate, local personal fit assessment for search results and saved postings. Explain conflicts and missing conditions, and use confirmed preferences to refine recommendations without changing professional assessments or CVs.
 
 - Review offer clarifications from the profile or fit result. Save private proposals, confirm specific statements for assessment or CV use, correct them and withdraw reuse while keeping the original answer. Explicit gaps stay out of CV drafting.

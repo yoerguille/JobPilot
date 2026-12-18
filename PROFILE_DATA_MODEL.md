@@ -76,13 +76,17 @@ The editor explicitly confirms every change. Only the creator may edit or remove
 
 Personal fit is derived locally from the current preferences and advertised conditions at read time. Scope mismatches are skipped. Unknown conditions stay unresolved. Direct conflicts exclude a result from the shortlist. Confirmed preferred matches add two points each, capped at four, after the professional eligibility threshold. The complete search and saved offers remain accessible. Preferences never enter professional evidence, AI requests, cache keys, stored review snapshots or CVs. Saving preferences does not schedule an AI batch.
 
-## Planned entities and relationships
+## Phase 7 · Repository analysis
 
-Introduce the remaining entities with their first consumer. Extend ProfileSource with other kinds, external references and retention metadata as needed. Before supporting separate candidates in one installation, add explicit ownership to CVProfile, reviews, applications, versions and drafts and scope every query to the active candidate. The owner of a draft alone does not isolate a confirmed profile.
+Migration 0030 extends ProfileSource with a public GitHub URL, immutable commit SHA, authorized relative folder, file count and partial coverage flag. A blank folder represents the whole repository. The digest covers the canonical URL, revision and folder. The existing per-editor source constraint makes a repeat analysis idempotent. Each revision has its own private history.
 
-### Phase 7 · Repository analysis
+ProfileProposal stores a controlled task label, question, suggested skill and up to three path and line references per rule. The source supplies the pinned revision. Repository content is untrusted. Never execute it, follow embedded links, save source text or forward it to a model. Commit authors, messages, file excerpts and dependency lists are excluded. Rules look for implementation patterns. A match establishes neither authorship nor operational responsibility.
 
-Use a ProfileSource with repository URL, revision and authorized scope. Track proposed evidence by file path and revision. Treat repository contents as untrusted input. Exclude secrets, generated files and unrelated personal data. Confirm the user's contribution before attributing team code. A dependency proves neither ownership nor production experience.
+Only the importing editor can review, dismiss, restore and delete private findings. The example editor checks the proposal revision, profile and current examples. It requires the editor to describe the task, select autonomy and confirm personal contribution. Saving the shared Evidence and recording its link on the proposal are atomic. Normal example visibility, source changes and correction rules apply. Removing an analysis deletes its proposals while preserving confirmed examples. Removing an example clears its reference and permits explicit reconsideration. Unconfirmed findings never enter professional evidence or rankings.
+
+## Future ownership
+
+Before supporting separate candidates in one installation, add explicit ownership to CVProfile, reviews, applications, versions and drafts and scope every query to the active candidate. The owner of a draft alone does not isolate a confirmed profile.
 
 ## Cross-phase rules
 

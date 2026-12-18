@@ -1,0 +1,45 @@
+{% extends "offers/import_base.html" %}
+{% block title %}Proyectos de GitHub{% endblock %}
+{% block navigation %}<a href="{% url 'competencies' %}">Competencias y ejemplos</a>{% endblock %}
+{% block content %}
+  <h1>Proyectos de GitHub</h1>
+  <p>Encuentra tareas que puedas explicar en una entrevista. Tú decides qué hiciste y qué quieres añadir a tu perfil.</p>
+  <section class="import-panel">
+    <h2>Analizar un repositorio</h2>
+    <form method="post" class="profile-fields" novalidate>
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div>
+        {{ form.url.as_field_group }}
+        <datalist id="project-repositories">
+          {% for name, url in projects %}<option value="{{ url }}">{{ name }}</option>{% endfor %}
+        </datalist>
+        {% if projects %}<p class="profile-muted">También puedes elegir un repositorio de tus proyectos guardados.</p>{% endif %}
+      </div>
+      <div>{{ form.scope.as_field_group }}</div>
+      <p class="profile-muted">Deja la carpeta vacía para incluir todo el repositorio. Para centrarte en un módulo, indica su ruta desde la raíz.</p>
+      <details>
+        <summary>¿Qué se lee y qué se guarda?</summary>
+        <p>JobPilot consulta en GitHub la última revisión de la rama principal y el listado de rutas. Lee hasta {{ limit }} archivos por orden de ruta dentro del ámbito elegido, de hasta 96 KiB cada uno.</p>
+        <p>Busca tareas en Python, JavaScript, TypeScript, Java y SQL. Omite rutas sensibles, dependencias instaladas y archivos generados reconocibles.</p>
+        <p>El análisis es local. No se ejecuta ni se guarda el código. Se conservan la URL, la revisión, la carpeta y referencias a los archivos. Este análisis no envía datos a OpenAI.</p>
+      </details>
+      <div>
+        {{ form.consent.errors }}
+        <label class="import-check">{{ form.consent }} {{ form.consent.label }}</label>
+      </div>
+      <div><button type="submit" class="profile-button profile-primary">Analizar repositorio</button></div>
+    </form>
+  </section>
+  <section class="import-panel">
+    <h2>Mis análisis privados</h2>
+    {% for item in history %}
+      <div class="source-row">
+        <a href="{% url 'review_repository' item.pk %}"><strong>{{ item.repository_url }}</strong> · {{ item.revision|slice:":10" }}</a>
+        <p>{{ item.scope|default:"Todo el repositorio" }} · {{ item.created_at|date:"j M Y" }} · {{ item.pending }} por revisar{% if item.partial %} · Análisis parcial{% endif %}</p>
+      </div>
+    {% empty %}
+      <p>Aquí podrás retomar la revisión de tus proyectos. Las propuestas quedan fuera del perfil hasta que las confirmes.</p>
+    {% endfor %}
+  </section>
+{% endblock %}

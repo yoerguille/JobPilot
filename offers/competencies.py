@@ -7,14 +7,17 @@ from django.contrib import messages
 from django.db import transaction
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .evidence import TECHNOLOGIES, competency_summary, examples
+from .github_repository import canonical_url
 from .models import (
     Competency, CompetencyEvidence, Criteria, CVProfile, Evidence, InterviewAnswer, ProfileCompetency, ProfileSource,
-    after_period, competency_key, example_source_label, validate_partial_date,
+    ProfileProposal, after_period, competency_key, example_source_label, validate_partial_date,
 )
 from .profile import profile_snapshot, refresh_recommendations
+from .repositories import sources as repository_sources
 
 
 SOURCES = {"experience": "experience", "projects": "project", "education": "education"}
@@ -36,8 +39,13 @@ class ExampleForm(forms.ModelForm):
             "visibility": forms.RadioSelect,
         }
 
-    def __init__(self, *args, profile, **kwargs):
+    def __init__(self, *args, profile, from_repository=False, **kwargs):
         super().__init__(*args, **kwargs)
+        if from_repository:
+            self.fields["personal_work"] = forms.BooleanField(
+                label="Confirmo que realicé la tarea descrita y he distinguido mi aportación de la del equipo.",
+                error_messages={"required": "Confirma tu aportación antes de añadir este ejemplo."},
+            )
         self.origins = {"personal": (None, None)}
         choices = [("personal", "Ejemplo personal sin vincular")]
         if profile.pk:
@@ -159,6 +167,19 @@ def edit_example(request, pk=None):
     version = edit_version(profile, items)
     answer = None
     answer_id = request.GET.get("interview")
+    proposal = None
+    proposal_id = request.GET.get("repository")
+    if proposal_id is not None:
+        if pk is not None or answer_id or not proposal_id.isdecimal() or len(proposal_id) > 18:
+            raise Http404
+        proposal = ProfileProposal.objects.select_for_update().select_related("source").filter(
+            pk=proposal_id, source__in=repository_sources(request.user), section="repository",
+        ).first()
+        if not proposal:
+            raise Http404
+        if proposal.state != ProfileProposal.State.PENDING:
+            return HttpResponse("Esta propuesta ya se ha revisado. Vuelve al análisis.", status=409)
+        version = sha256(f"{version}:{proposal.pk}:{proposal.source.digest}:{proposal.decided_at}".encode()).hexdigest()
     if answer_id:
         if pk is not None or not answer_id.isdecimal():
             raise Http404
@@ -182,7 +203,14 @@ def edit_example(request, pk=None):
     if answer:
         values = {"action": answer.text, "origin": answer.question.origin or "personal"}
         initial.append({"name": answer.question.target, "kind": answer.question.kind})
-    form = ExampleForm(data, instance=item or Evidence(profile=profile), profile=profile, initial=values)
+    if proposal:
+        if profile.pk:
+            projects = [p for p in profile.projects.all() if canonical_url(p.url) == proposal.source.repository_url]
+            if len(projects) == 1:
+                values["origin"] = f"projects:{projects[0].pk}"
+        initial.append({"name": proposal.fields["skill"], "kind": Competency.Kind.TECHNOLOGY})
+    form = ExampleForm(data, instance=item or Evidence(profile=profile), profile=profile, initial=values,
+                       from_repository=bool(proposal))
     skills = Skills(data, initial=initial, prefix="skills", example=form.instance)
     needs_review = item and not item.active
     if data is not None:
@@ -207,6 +235,11 @@ def edit_example(request, pk=None):
                 example.confirmed = True
                 example.save()
                 save_skills(example, skills)
+                if proposal:
+                    proposal.evidence = example
+                    proposal.state = ProfileProposal.State.ACCEPTED
+                    proposal.decided_at = timezone.now()
+                    proposal.save(update_fields=["evidence", "state", "decided_at"])
                 if answer:
                     answer.evidence = example
                     answer.save(update_fields=["evidence"])
@@ -221,11 +254,19 @@ def edit_example(request, pk=None):
             profile.competencies.filter(links__isnull=True).delete()
             if criteria and criteria.auto_fit_limit:
                 transaction.on_commit(lambda: refresh_recommendations(criteria))
+            if proposal:
+                return redirect("review_repository", pk=proposal.source_id)
             return redirect("interview" if answer else "competencies")
     names = {skill.strip() for skill in profile.skills.splitlines() if skill.strip()}
     names.update(link.profile_competency.competency.name for row in items for link in row.details)
     names.update(tech["name"] for tech in TECHNOLOGIES.values())
+    origin = proposal
+    if item:
+        origin = ProfileProposal.objects.select_related("source").filter(
+            source__in=repository_sources(request.user), evidence=item,
+        ).first()
     return render(request, "offers/edit_example.html", {
+        "repository_origin": origin,
         "form": form, "skills": skills, "item": item, "version": version, "interview_answer": answer,
         "names": sorted(names, key=str.casefold), "needs_review": needs_review,
         "auto_fit_limit": criteria.auto_fit_limit if criteria else 0,

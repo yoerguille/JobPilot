@@ -114,7 +114,17 @@ Run `.venv/bin/python manage.py migrate` to add private profile drafts. Open **P
 
 Edits are saved automatically after a short pause. Wait for **Borrador guardado** before leaving. **Guardar borrador** also works without JavaScript. **Guardar solo esta sección** confirms one section while preserving unfinished edits in the others. **Guardar perfil** confirms all pending sections together. You can discard a single section or the entire draft. Drafts never trigger AI calls or change recommendations. Confirming professional changes can trigger a batch when automatic reviews are enabled.
 
-See the [profile data model](PROFILE_DATA_MODEL.md) for the current storage contract and the planned repository analysis.
+See the [profile data model](PROFILE_DATA_MODEL.md) for the current storage contract and confirmation rules.
+
+### Review a public GitHub project
+
+Run `.venv/bin/python manage.py migrate` to install migration 0030. Open **Mi perfil → Proyectos de GitHub → Analizar repositorio**. Enter the public repository URL or select one from your saved projects. Optionally enter a relative folder such as `backend/api`. A blank folder includes the whole repository. Explicitly authorize the read for each analysis.
+
+JobPilot reads the latest commit on the default branch and the list of paths through the public GitHub REST API. It reads only eligible blobs in the selected folder, using the pinned tree and blob identifiers. It uses no GitHub credentials. A rate limit or unavailable project leaves existing reviews intact. The implementation uses the [commits](https://docs.github.com/en/rest/commits/commits), [trees](https://docs.github.com/en/rest/git/trees) and [blobs](https://docs.github.com/en/rest/git/blobs) endpoints.
+
+Local rules inspect up to 15 UTF-8 files of at most 96 KiB each, in path order, across Python, JavaScript, TypeScript, Java and SQL. Hidden paths, common secret and data files, vendored code, symlinks, submodules and recognizable generated files are skipped. These are conservative patterns and may miss implementations or misread code. A partial review can be narrowed to a smaller folder. A repeated URL, folder and commit reopens the existing private review.
+
+Follow the pinned file links to check a suggestion. Use **Describir mi aportación** to describe your own task, choose your level of autonomy and confirm your contribution. The default visibility is assessment only. CV drafting requires explicit permission. Private references and source code stay out of AI requests. Only confirmed examples use the existing shared profile and automatic assessment settings. Deleting the analysis preserves confirmed examples. Edit, pause or delete those independently under **Competencias y ejemplos**.
 
 ### Job preferences and personal fit
 

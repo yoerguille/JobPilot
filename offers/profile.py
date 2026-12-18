@@ -248,7 +248,8 @@ def cv_profile(request):
             if draft:
                 draft.delete()
             return redirect("cv_profile")
-        if (action not in {"save", "draft", "autosave", "import", "examples", "interview", "clarifications", "preferences"}
+        if (action not in {"save", "draft", "autosave", "import", "examples", "interview", "clarifications",
+                           "preferences", "repositories"}
                 or (target and target not in SECTIONS)
                 or (reset and reset not in SECTIONS)):
             return HttpResponseBadRequest("Acción de perfil no válida.")
@@ -284,7 +285,7 @@ def cv_profile(request):
             return JsonResponse({"version": version, "pending": list(changes)})
         if action == "import":
             return redirect("profile_import")
-        if action in {"interview", "clarifications", "preferences"}:
+        if action in {"interview", "clarifications", "preferences", "repositories"}:
             return redirect(action)
         if action == "examples":
             if origin:
@@ -306,7 +307,7 @@ def cv_profile(request):
         "preference_count": profile.preferences.count() if profile.pk else 0,
         "example_count": len(items), "review_count": sum(not item.active for item in items),
         "suggestions": ProfileProposal.objects.filter(
-            source__creator=request.user, state=ProfileProposal.State.PENDING,
+            source__creator=request.user, source__kind="cv", state=ProfileProposal.State.PENDING,
         ).count(),
         "saved": request.GET.get("guardado") == "1" and request.method == "GET",
         "invalid": request.method == "POST",

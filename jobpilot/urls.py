@@ -6,6 +6,7 @@ from offers.competencies import competencies, edit_example
 from offers.clarifications import clarifications, edit_clarification
 from offers.interview import interview
 from offers.preferences import preferences
+from offers.repositories import repositories, review_repository
 from offers.cv import cv_offer_draft, cv_preview, cv_version, cv_versions, download_cv_version, save_cv_version
 from offers.profile import cv_profile
 from offers.profile_import import profile_import, review_import
@@ -27,6 +28,8 @@ urlpatterns = [
     path("ofertas/<str:posting>/encaje/", search_offer_fit, name="search_offer_fit"),
     path("perfil/", cv_profile, name="cv_profile"),
     path("perfil/entrevista/", interview, name="interview"),
+    path("perfil/repositorios/", repositories, name="repositories"),
+    path("perfil/repositorios/<int:pk>/", review_repository, name="review_repository"),
     path("perfil/preferencias/", preferences, name="preferences"),
     path("perfil/preferencias/<int:pk>/", preferences, name="edit_preference"),
     path("perfil/aclaraciones/", clarifications, name="clarifications"),

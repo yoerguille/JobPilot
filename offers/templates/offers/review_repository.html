@@ -1,0 +1,52 @@
+{% extends "offers/import_base.html" %}
+{% block title %}Revisar proyecto{% endblock %}
+{% block navigation %}<a href="{% url 'repositories' %}">Proyectos de GitHub</a>{% endblock %}
+{% block content %}
+  <h1>Revisar proyecto</h1>
+  <section class="import-panel">
+    <h2>{{ repository.repository_url }}</h2>
+    <p>{{ repository.scope|default:"Todo el repositorio" }} · {{ repository.files_reviewed }} archivo{{ repository.files_reviewed|pluralize }} · <a href="{{ repository.repository_url }}/tree/{{ repository.revision }}" target="_blank" rel="noopener noreferrer">Revisión {{ repository.revision|slice:":10" }}</a></p>
+    {% if repository.partial %}
+      <p class="profile-notice" role="status">Análisis parcial. Hay archivos que quedaron fuera por los límites de lectura. Puedes <a href="{% url 'repositories' %}">analizar una carpeta más concreta</a>.</p>
+    {% endif %}
+    <p>Estas propuestas son privadas. La presencia de código o dependencias no demuestra autoría, nivel ni experiencia en producción.</p>
+  </section>
+  {% for proposal in items %}
+    <article class="import-panel">
+      <p class="profile-muted">{{ proposal.fields.skill }} · {% if proposal.evidence_id %}Ejemplo guardado{% elif proposal.state == "accepted" %}Ejemplo eliminado{% elif proposal.state == "rejected" %}Descartada{% else %}Por revisar{% endif %}</p>
+      <h2>{{ proposal.excerpt }}</h2>
+      {% if proposal.state == "pending" %}<p>{{ proposal.fields.question }}</p>{% endif %}
+      {% include "offers/repository_references.html" %}
+      {% if proposal.evidence_id %}
+        <p>{{ proposal.evidence.action }}</p>
+        <p><a href="{% url 'edit_example' proposal.evidence_id %}">Revisar, pausar o eliminar el ejemplo</a></p>
+      {% else %}
+        <form method="post" class="import-options">
+          {% csrf_token %}
+          <input type="hidden" name="version" value="{{ version }}">
+          <input type="hidden" name="proposal" value="{{ proposal.pk }}">
+          {% if proposal.state == "pending" %}
+            <a class="profile-button profile-primary" href="{% url 'new_example' %}?repository={{ proposal.pk }}">Describir mi aportación</a>
+            <button type="submit" class="profile-button" name="action" value="reject">Descartar</button>
+          {% else %}
+            <button type="submit" class="profile-button" name="action" value="restore">Volver a revisar</button>
+          {% endif %}
+        </form>
+      {% endif %}
+    </article>
+  {% empty %}
+    <section class="import-panel">
+      <h2>Sin propuestas en estos archivos</h2>
+      <p>Puede haber tareas que las reglas actuales aún no reconocen. Prueba otra carpeta o <a href="{% url 'new_example' %}">añade un ejemplo manualmente</a>.</p>
+    </section>
+  {% endfor %}
+  <details class="import-panel">
+    <summary>Eliminar este análisis</summary>
+    <p>Se borrarán las referencias y propuestas privadas. Los ejemplos ya confirmados permanecerán en tu perfil.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="version" value="{{ version }}">
+      <button class="profile-button" type="submit" name="action" value="delete">Eliminar análisis</button>
+    </form>
+  </details>
+{% endblock %}
