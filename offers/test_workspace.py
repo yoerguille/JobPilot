@@ -39,6 +39,29 @@ class WorkspaceTests(TestCase):
         self.client.logout()
         self.assertRedirects(self.client.get(self.home), reverse("login") + "?next=/")
 
+    def test_loading_feedback_is_scoped_to_manual_analysis_actions(self):
+        first = self.snapshot()[0]
+        posting = posting_identity(first["offer"]["url"])
+        app = record_application(first, interested=True)
+        detail = reverse("application_detail", args=[app.pk])
+        fit = reverse("search_offer_fit", args=[posting])
+        for url in (reverse("search"), self.saved, detail, fit):
+            with self.subTest(url=url):
+                page = self.client.get(url)
+                self.assertContains(page, 'data-loading="Analizando encaje…"')
+                self.assertContains(page, 'class="jp-loading-status" role="status"', count=1)
+                self.assertNotContains(page, 'aria-busy="true"')
+        self.assertContains(self.client.get(detail), 'data-loading="Adaptando CV…"')
+        self.assertNotContains(self.client.get(self.board), "data-loading=")
+        with patch("offers.views.get_offer_fit", return_value={
+            "verdict": "check", "question": "What did you build?", "question_id": "test",
+            "pending_research": True,
+        }):
+            page = self.client.get(fit)
+            self.assertContains(page, 'data-loading="Revisando encaje…"')
+            self.assertContains(page, 'data-loading="Comprobando requisitos…"')
+            self.assertNotContains(page, 'data-loading="Analizando encaje…"')
+
     @patch("offers.views.schedule_fits")
     @patch("offers.views.fetch_job_board")
     @patch("offers.views.get_offer_fit")

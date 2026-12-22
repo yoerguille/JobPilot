@@ -1,6 +1,6 @@
 {% if application.offer_snapshot.posting_key %}
   <form method="post" action="{% url 'application_offer_fit' application.pk %}" class="mt-2">
     {% csrf_token %}
-    <button type="submit" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Ver encaje<span class="sr-only"> de {{ application.title }}</span></button>
+    <button type="submit" data-loading="Analizando encaje…" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Ver encaje<span class="sr-only"> de {{ application.title }}</span></button>
   </form>
 {% endif %}

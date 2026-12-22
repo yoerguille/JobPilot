@@ -15,6 +15,7 @@
           if (progress.textContent !== next.textContent) progress.replaceChildren(...next.childNodes);
           progress.dataset.active = next.dataset.active;
           for (const card of document.querySelectorAll("[data-fit-result]")) {
+            if (card.querySelector('[aria-busy="true"]')) continue;
             const replacement = page.getElementById(card.id);
             if (replacement && card.textContent !== replacement.textContent) {
               card.replaceChildren(...replacement.childNodes);

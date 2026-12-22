@@ -3,6 +3,47 @@
   const opener = document.querySelector(".jp-menu");
   const narrow = matchMedia("(max-width: 1000px)");
 
+  // Use native form navigation so validation, CSRF, redirects and errors stay intact.
+  const loadingStatus = document.querySelector(".jp-loading-status");
+  let pending = null;
+  function resetLoading() {
+    if (!pending) return;
+    const {button, label, timer} = pending;
+    clearTimeout(timer);
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    button.replaceChildren(...label);
+    loadingStatus.textContent = "";
+    loadingStatus.classList.remove("is-slow");
+    pending = null;
+  }
+
+  document.addEventListener("submit", event => {
+    const button = event.submitter;
+    if (event.defaultPrevented) return;
+    if (pending && (pending.button.form === event.target || button?.dataset.loading)) {
+      event.preventDefault();
+      return;
+    }
+    if (!button?.dataset.loading) return;
+
+    // Disabling a named submitter before serialization would drop its action.
+    event.target.addEventListener("formdata", () => {
+      const label = [...button.childNodes];
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      button.textContent = button.dataset.loading;
+      loadingStatus.textContent = button.dataset.loading;
+      const timer = setTimeout(() => {
+        loadingStatus.textContent = "Seguimos trabajando. No hace falta volver a pulsar.";
+        loadingStatus.classList.add("is-slow");
+      }, 8000);
+      pending = {button, label, timer};
+    }, {once: true});
+  });
+  window.addEventListener("pageshow", resetLoading);
+  window.navigation?.addEventListener("navigateerror", resetLoading);
+
   function toggleMenu(open) {
     document.body.classList.toggle("menu-open", open);
     opener.setAttribute("aria-expanded", String(open));

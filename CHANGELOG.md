@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show an accessible, motion-aware loading indicator during manual fit reviews and CV adaptation, prevent duplicate submissions and reassure users during longer waits.
+
 - Redesign the Django workspace with a dashboard, responsive navigation, searchable job and CV lists, application board, tabbed job and profile views, explicit interview privacy choices and live CV previews. Search now lives at `/explorar/`. Existing root search filters and submissions still work.
 
 - Add a standalone Spanish UX prototype in `docs/prototype/index.html` with fictional job search, fit, CV, application and profile workflows. Open the file directly in a browser to try the demo without connecting to Django or external services.

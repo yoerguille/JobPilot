@@ -50,6 +50,7 @@
   <main id="contenido" tabindex="-1" class="jp-main {% block layout %}{% endblock %}">
     {% block page %}{% endblock %}
   </main>
+  <div class="jp-loading-status" role="status" aria-atomic="true"></div>
   <nav class="jp-bottom" aria-label="Navegación móvil">
     {% for link in space.links %}
       {% if link.icon != "file" and link.icon != "stars" %}{% include "offers/nav_link.html" with compact=True %}{% endif %}

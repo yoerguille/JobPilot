@@ -29,7 +29,7 @@
           {% if review.pending_research %}
             <form method="post">
               {% csrf_token %}
-              <button type="submit" name="action" value="retry_research" class="rounded-md border px-4 py-2 font-semibold">Reintentar comprobación técnica</button>
+              <button type="submit" data-loading="Comprobando requisitos…" name="action" value="retry_research" class="rounded-md border px-4 py-2 font-semibold">Reintentar comprobación técnica</button>
             </form>
           {% endif %}
           {% include "offers/assessment.html" %}
@@ -38,7 +38,7 @@
           <p>Para valorar el encaje se enviarán tu perfil profesional y el anuncio a OpenAI.</p>
           <form method="post">
             {% csrf_token %}
-            <button type="submit" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">{% if error %}Reintentar análisis{% else %}Analizar encaje{% endif %}</button>
+            <button type="submit" data-loading="Analizando encaje…" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">{% if error %}Reintentar análisis{% else %}Analizar encaje{% endif %}</button>
             <a href="{% url 'cv_profile' %}" class="underline underline-offset-4">Editar perfil</a>
           </form>
         {% endif %}
