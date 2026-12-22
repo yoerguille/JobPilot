@@ -1,0 +1,98 @@
+<header class="jp-application-heading">
+  <span class="jp-mark" aria-hidden="true">{{ job.company|first|upper }}</span>
+  <div>
+    <h1>{{ job.title }}</h1>
+    <p>{{ job.company }} · {{ job.location|default:"Ubicación sin indicar" }}</p>
+  </div>
+  {% if application %}
+    <div class="jp-application-state">
+      <strong class="jp-badge">{{ application.get_status_display }}</strong>
+      {% if application.applied_at %}<p>Enviada el {{ application.applied_at|date:"j M Y" }}</p>{% endif %}
+    </div>
+  {% else %}
+    <div class="jp-summary-save" data-panel="resumen encaje asistente">
+      {% if application_ids %}
+        {% for application_id in application_ids %}
+          <a href="{% url 'application_detail' application_id %}" class="jp-link">Ver candidatura{% if application_ids|length > 1 %} {{ forloop.counter }}{% endif %}</a>
+        {% endfor %}
+      {% else %}
+        <form method="post" action="{% url 'save_interested_offer' posting %}">
+          {% csrf_token %}
+          <button type="submit" class="jp-button">Me interesa</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
+</header>
+{% include "offers/offer_tabs.html" %}
+<div id="resumen" data-panel="resumen">
+  <div class="jp-card">
+    <div class="jp-application-facts">
+      <dl>
+        {% if offer.modality %}
+          <div><dt>Modalidad</dt><dd>{{ offer.modality|cut:"Modalidad "|capfirst }}</dd></div>
+        {% endif %}
+        {% if offer.experience %}
+          <div><dt>Experiencia</dt><dd>{{ offer.experience|cut:"Experiencia indicada: "|cut:"Experiencia en años "|capfirst }}</dd></div>
+        {% endif %}
+        <div>
+          <dt>Encaje</dt>
+          <dd><a href="#encaje" class="jp-badge" data-verdict="{{ review.verdict }}">{{ verdict|default:"Sin valorar" }}</a></dd>
+        </div>
+      </dl>
+      {% if not application %}
+        <a class="jp-button" href="#encaje">{% if review.question and not review.clarification %}Resolver duda{% elif review %}Ver valoración{% else %}Ver mi encaje{% endif %}</a>
+      {% elif pending %}
+        {% if application.pending_question and offer.posting_key %}
+          <a class="jp-button" href="#encaje">Resolver duda</a>
+        {% elif application.prepared_cv_version_id %}
+          <a class="jp-button" href="#cv">Revisar CV</a>
+        {% elif not application.latest_review or application.latest_review.verdict == "low_priority" %}
+          <a class="jp-button" href="#encaje">Ver mi encaje</a>
+        {% else %}
+          <a class="jp-button" href="#cv">Preparar CV</a>
+        {% endif %}
+      {% else %}
+        <details class="jp-status-editor"{% if status_form.errors %} open{% endif %}>
+          <summary class="jp-button">Cambiar estado</summary>
+          <form method="post" class="criteria-form jp-actions">
+            {% csrf_token %}
+            <div>
+              {{ status_form.status.label_tag }}
+              {{ status_form.status }}
+              {{ status_form.status.errors }}
+            </div>
+            <button type="submit" class="jp-button">Guardar estado</button>
+          </form>
+        </details>
+      {% endif %}
+    </div>
+    {% if offer.geography %}<p class="jp-meta mt-2">{{ offer.geography }}</p>{% endif %}
+    {% include "offers/personal_fit.html" %}
+  </div>
+  {% if application and not pending %}
+    <details class="jp-card jp-disclosure">
+      <summary><svg class="jp-icon" aria-hidden="true"><use href="#jp-calendar"/></svg>Historial de estados</summary>
+      <ol class="jp-history">
+        {% for event in application.status_history.all %}
+          <li><time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"SHORT_DATETIME_FORMAT" }}</time> {{ event.get_status_display }}</li>
+        {% empty %}
+          <li>Todavía no hay cambios registrados.</li>
+        {% endfor %}
+      </ol>
+    </details>
+  {% endif %}
+  {% if description %}
+    <details class="jp-card jp-disclosure">
+      <summary><svg class="jp-icon" aria-hidden="true"><use href="#jp-file"/></svg>Descripción de la oferta</summary>
+      <p class="jp-description">{{ description|linebreaksbr }}</p>
+    </details>
+  {% endif %}
+  {% if links %}
+    <ul class="jp-actions jp-sources">
+      {% for source, url in links %}
+        <li><a href="{{ url }}" target="_blank" rel="noopener" class="jp-link">Ver anuncio original en {{ source }}<svg class="jp-icon" aria-hidden="true"><use href="#jp-up"/></svg><span class="sr-only"> (se abre en una pestaña nueva)</span></a></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</div>

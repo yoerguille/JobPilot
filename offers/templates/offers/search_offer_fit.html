@@ -6,66 +6,44 @@
 {% endblock %}
 {% block page %}
     <nav aria-label="Navegación">
-      <a href="{{ back_url }}" class="underline underline-offset-4">{% if pending %}Volver a pendientes de aplicar{% else %}Volver a la búsqueda{% endif %}</a>
+      <a href="{{ back_url }}" class="jp-link">← {% if pending %}Volver a pendientes de aplicar{% else %}Volver a la búsqueda{% endif %}</a>
     </nav>
-    <article class="mt-6 space-y-3 rounded-xl border border-emerald-200 bg-white p-5">
-      <h1 class="text-xl font-semibold">{{ match.offer.title }}</h1>
-      <p>{{ match.offer.company }} · {{ match.offer.location|default:"Ubicación sin indicar" }}</p>
-      {% include "offers/offer_tabs.html" %}
-      <section id="resumen" data-panel="resumen" class="space-y-3">
-        {% include "offers/personal_fit.html" %}
-        <p>{{ match.modality }} · {{ match.geography }}</p><p>{{ match.experience }}</p>
-        {% if match.offer.description %}<p>{{ match.offer.description|linebreaksbr }}</p>{% endif %}
-      <a href="{{ match.offer.url }}" target="_blank" rel="noopener" class="underline underline-offset-4">Ver anuncio original en {{ match.offer.source }}<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
-      </section>
-      <section id="encaje" data-panel="encaje" data-default class="mt-6 space-y-3" aria-labelledby="fit-heading">
-        <h2 id="fit-heading" class="text-lg font-semibold">Encaje con tu perfil</h2>
-        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-        {% if review %}
-          {% include "offers/fit_clarification.html" %}
-          <p><strong class="jp-badge" data-verdict="{{ review.verdict }}">{{ verdict }}</strong></p>
-          <p>{{ review.rationale }}</p>
-          {% if review.context_warning %}<p>{{ review.context_warning }}</p>{% endif %}
-          {% if review.pending_research %}
-            <form method="post">
-              {% csrf_token %}
-              <button type="submit" data-loading="Comprobando requisitos…" name="action" value="retry_research" class="rounded-md border px-4 py-2 font-semibold">Reintentar comprobación técnica</button>
-            </form>
-          {% endif %}
-          {% include "offers/assessment.html" %}
-          {% include "offers/fit_answer.html" %}
-        {% else %}
-          <p>Para valorar el encaje se enviarán tu perfil profesional y el anuncio a OpenAI.</p>
+    {% include "offers/offer_summary.html" with job=match.offer offer=match description=match.offer.description %}
+    <section id="encaje" data-panel="encaje" data-default class="jp-card space-y-3" aria-labelledby="fit-heading">
+      <h2 id="fit-heading" class="text-lg font-semibold">Encaje con tu perfil</h2>
+      {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+      {% if review %}
+        {% include "offers/fit_clarification.html" %}
+        <p><strong class="jp-badge" data-verdict="{{ review.verdict }}">{{ verdict }}</strong></p>
+        <p>{{ review.rationale }}</p>
+        {% if review.context_warning %}<p>{{ review.context_warning }}</p>{% endif %}
+        {% if review.pending_research %}
           <form method="post">
             {% csrf_token %}
-            <button type="submit" data-loading="Analizando encaje…" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">{% if error %}Reintentar análisis{% else %}Analizar encaje{% endif %}</button>
-            <a href="{% url 'cv_profile' %}" class="underline underline-offset-4">Editar perfil</a>
+            <button type="submit" data-loading="Comprobando requisitos…" name="action" value="retry_research" class="rounded-md border px-4 py-2 font-semibold">Reintentar comprobación técnica</button>
           </form>
         {% endif %}
-        {% if review %}<a class="jp-button" href="#cv">Continuar con el CV</a>{% endif %}
-      </section>
-      {% include "offers/offer_assistant.html" %}
-      <section id="cv" data-panel="cv">
-        {% if application_ids %}
-          {% for pk in application_ids %}<a class="jp-button" href="{% url 'application_detail' pk %}#cv">Abrir CV de la candidatura</a>{% endfor %}
-        {% else %}
-          <p>Para adaptar tu CV, guarda primero la oferta. Esto no envía tu candidatura.</p>
-          <form method="post" action="{% url 'save_interested_offer' posting %}">
-            {% csrf_token %}<button class="jp-button" name="next" value="cv">Guardar y preparar CV</button>
-          </form>
-        {% endif %}
-      </section>
-      <div class="jp-actions" data-panel="resumen encaje asistente">
-      {% if application_ids %}
-        {% for application_id in application_ids %}
-          <a href="{% url 'application_detail' application_id %}" class="underline underline-offset-4">Ver candidatura{% if application_ids|length > 1 %} {{ forloop.counter }}{% endif %}</a>
-        {% endfor %}
+        {% include "offers/assessment.html" %}
+        {% include "offers/fit_answer.html" %}
       {% else %}
-        <form method="post" action="{% url 'save_interested_offer' posting %}">
+        <p>Para valorar el encaje se enviarán tu perfil profesional y el anuncio a OpenAI.</p>
+        <form method="post">
           {% csrf_token %}
-          <button type="submit" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Me interesa</button>
+          <button type="submit" data-loading="Analizando encaje…" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">{% if error %}Reintentar análisis{% else %}Analizar encaje{% endif %}</button>
+          <a href="{% url 'cv_profile' %}" class="underline underline-offset-4">Editar perfil</a>
         </form>
       {% endif %}
-      </div>
-    </article>
+      {% if review %}<a class="jp-button" href="#cv">Continuar con el CV</a>{% endif %}
+    </section>
+    {% include "offers/offer_assistant.html" %}
+    <section id="cv" data-panel="cv" class="jp-card space-y-3">
+      {% if application_ids %}
+        {% for pk in application_ids %}<a class="jp-button" href="{% url 'application_detail' pk %}#cv">Abrir CV de la candidatura</a>{% endfor %}
+      {% else %}
+        <p>Para adaptar tu CV, guarda primero la oferta. Esto no envía tu candidatura.</p>
+        <form method="post" action="{% url 'save_interested_offer' posting %}">
+          {% csrf_token %}<button class="jp-button" name="next" value="cv">Guardar y preparar CV</button>
+        </form>
+      {% endif %}
+    </section>
 {% endblock %}

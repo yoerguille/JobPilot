@@ -39,6 +39,57 @@ class WorkspaceTests(TestCase):
         self.client.logout()
         self.assertRedirects(self.client.get(self.home), reverse("login") + "?next=/")
 
+    @patch("offers.views.get_offer_fit", return_value=None)
+    def test_search_overview_keeps_eligibility_and_sources_visible_without_generating_a_review(self, fit):
+        self.snapshot()
+        snapshot = SearchSnapshot.objects.get()
+        match = snapshot.data["matches"][0]
+        match["geography"] = "Pendiente de confirmar si admite trabajar desde España"
+        match["offer"]["description"] = "Python\nLong description & more"
+        match["links"].append(["Other board", "https://example.org/other"])
+        snapshot.save()
+        url = reverse("search_offer_fit", args=[posting_identity(match["offer"]["url"])])
+        page = self.client.get(url, {"resultados": "recomendadas"})
+        self.assertTemplateUsed(page, "offers/offer_summary.html")
+        self.assertContains(page, "Sin valorar")
+        self.assertContains(page, match["geography"])
+        self.assertContains(page, '<details class="jp-card jp-disclosure">', count=1)
+        self.assertContains(page, '<p class="jp-description">Python<br>Long description &amp; more</p>', html=True)
+        self.assertContains(page, "Ver anuncio original en Other board")
+        self.assertNotContains(page, "Historial de estados")
+        fit.assert_called_once_with(self.profile, match, generate=False)
+
+        fit.return_value = {"verdict": "check", "question": "Python?", "question_id": "test"}
+        page = self.client.get(url)
+        self.assertContains(page, '<a class="jp-button" href="#encaje">Resolver duda</a>', html=True)
+        self.assertContains(page, '<a href="#encaje" class="jp-badge" data-verdict="check">Tienes opciones</a>', html=True)
+
+    def test_submitted_overview_keeps_long_content_and_editors_collapsed(self):
+        match = self.snapshot()[0]
+        match["offer"]["description"] = "Long description\n<script>sample</script>"
+        match["experience"] = "Experiencia indicada: 2 años"
+        app = record_application(match)
+        url = reverse("application_detail", args=[app.pk])
+        page = self.client.get(url)
+        self.assertContains(page, "<div><dt>Experiencia</dt><dd>2 años</dd></div>", html=True)
+        self.assertContains(page, '<details class="jp-card jp-disclosure">', count=2)
+        self.assertContains(page, "Long description<br>&lt;script&gt;sample&lt;/script&gt;")
+        self.assertContains(page, '<details class="jp-status-editor">')
+        self.assertContains(self.client.post(url, {"status": "invalid"}), '<details class="jp-status-editor" open>')
+        for view in ("lista", "tablero"):
+            listing = self.client.get(self.board, {"vista": view})
+            self.assertContains(listing, '<details class="jp-card-editor">')
+            self.assertContains(listing, f'href="{url}"')
+
+    def test_saved_overview_prioritizes_pending_question_and_keeps_submission_separate(self):
+        match = self.snapshot()[0]
+        app = record_application(match, interested=True, fit_review={"verdict": "check", "question": "Python?"})
+        page = self.client.get(reverse("application_detail", args=[app.pk]))
+        self.assertContains(page, '<a class="jp-button" href="#encaje">Resolver duda</a>', html=True)
+        self.assertContains(page, '<details data-panel="resumen cv" class="jp-card jp-disclosure">')
+        self.assertNotContains(page, "Historial de estados")
+        self.assertNotContains(page, "jp-status-editor")
+
     def test_loading_feedback_is_scoped_to_manual_analysis_actions(self):
         first = self.snapshot()[0]
         posting = posting_identity(first["offer"]["url"])

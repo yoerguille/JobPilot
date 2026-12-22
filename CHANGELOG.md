@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Share the compact overview across search results, recommendations and applications. Keep the full posting collapsed and show the latest fit, work eligibility and original links at a glance.
+
+- Simplify saved and submitted application details with a compact overview, contextual actions and expandable descriptions and status history. Group board and list filters and collapse status editors until needed.
+
 - Show an accessible, motion-aware loading indicator during manual fit reviews and CV adaptation, prevent duplicate submissions and reassure users during longer waits.
 
 - Redesign the Django workspace with a dashboard, responsive navigation, searchable job and CV lists, application board, tabbed job and profile views, explicit interview privacy choices and live CV previews. Search now lives at `/explorar/`. Existing root search filters and submissions still work.

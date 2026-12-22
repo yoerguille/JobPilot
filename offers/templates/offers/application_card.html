@@ -1,6 +1,8 @@
 {% load l10n %}
 <article class="jp-card space-y-1" data-result data-modality="{{ application.offer_snapshot.modality|default:'Modalidad sin indicar' }}" data-pay="{{ application.annual_minimum|default_if_none:''|unlocalize }}">
-  <h2 class="text-lg font-semibold">{% if pending %}<a href="{% url 'application_detail' application.pk %}" class="underline underline-offset-4">{{ application.title }}</a>{% else %}{{ application.title }}{% endif %}</h2>
+  <h2 class="text-lg font-semibold">
+    <a href="{% url 'application_detail' application.pk %}" class="jp-link"{% if not pending %} aria-label="Ver candidatura de {{ application.title }} en {{ application.company }}"{% endif %}>{{ application.title }}</a>
+  </h2>
   <p>{{ application.company }} · {{ application.location|default:"Ubicación sin indicar" }}</p>
   {% for source, url in application.original_links %}
     <a href="{{ url }}" target="_blank" rel="noopener" class="text-sm underline underline-offset-4">{{ source }}<span class="sr-only"> · Ver anuncio original de {{ application.title }} (se abre en una pestaña nueva)</span></a>
@@ -19,22 +21,27 @@
       <a class="jp-link" href="{% url 'application_detail' application.pk %}#cv">{% if application.prepared_cv_version_id %}Revisar CV{% else %}Preparar CV{% endif %}</a>
     </div>
   {% else %}
-  <p class="text-sm"><strong>{{ application.get_status_display }}</strong> · Fecha de aplicación: {{ application.applied_at|date:"SHORT_DATE_FORMAT" }}</p>
-  <a href="{% url 'application_detail' application.pk %}" class="mt-2 inline-block font-semibold underline underline-offset-4">Ver candidatura<span class="sr-only"> de {{ application.title }}</span></a>
-  <form method="post" action="{% url 'application_detail' application.pk %}" class="criteria-form mt-2 flex flex-wrap gap-3">
-    {% csrf_token %}
-    {% if not board %}<input type="hidden" name="vista" value="lista">{% endif %}
-      <input type="hidden" name="return_to" value="application_list">
-    <input type="hidden" name="estado" value="{{ selected_status }}">
-    <div>
-      <label for="status-{{ application.pk }}">Cambiar estado<span class="sr-only"> de {{ application.title }}</span></label>
-      <select id="status-{{ application.pk }}" name="status">
-        {% for value, label in statuses %}
-          <option value="{{ value }}"{% if value == application.status %} selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
+    <div class="jp-application-state">
+      <strong class="jp-badge">{{ application.get_status_display }}</strong>
+      {% if application.applied_at %}<span>Enviada el {{ application.applied_at|date:"j M Y" }}</span>{% endif %}
     </div>
-    <button type="submit" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Guardar estado</button>
-  </form>
+    <details class="jp-card-editor">
+      <summary class="jp-link">Cambiar estado<span class="sr-only"> de {{ application.title }}</span></summary>
+      <form method="post" action="{% url 'application_detail' application.pk %}" class="criteria-form mt-2 flex flex-wrap gap-3">
+        {% csrf_token %}
+        {% if not board %}<input type="hidden" name="vista" value="lista">{% endif %}
+        <input type="hidden" name="return_to" value="application_list">
+        <input type="hidden" name="estado" value="{{ selected_status }}">
+        <div>
+          <label for="status-{{ application.pk }}">Nuevo estado<span class="sr-only"> de {{ application.title }}</span></label>
+          <select id="status-{{ application.pk }}" name="status">
+            {% for value, label in statuses %}
+              <option value="{{ value }}"{% if value == application.status %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="jp-button">Guardar estado</button>
+      </form>
+    </details>
   {% endif %}
 </article>
