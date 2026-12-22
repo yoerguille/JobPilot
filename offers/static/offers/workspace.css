@@ -168,6 +168,53 @@ a.jp-card:hover, .jp-job:hover, .jp-search:hover { border-color: var(--accent); 
 .jp-main .jp-tabs a[aria-current], .jp-main .jp-tabs a:hover { background: var(--wash); color: var(--accent); }
 .jp-actions { margin-top: 16px; flex-wrap: wrap; }
 .jp-actions form { margin-top: 0; }
+.jp-main button[data-loading][aria-busy="true"] {
+  cursor: progress;
+  color: var(--accent);
+  background: var(--wash);
+  border-color: var(--accent);
+}
+button[data-loading][aria-busy="true"]::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: jp-spin .8s linear infinite;
+}
+@keyframes jp-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+  button[data-loading][aria-busy="true"]::before { animation: none; }
+}
+.jp-loading-status:not(.is-slow) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.jp-loading-status.is-slow {
+  position: fixed;
+  z-index: 6;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 4px 16px #132d2826;
+}
+@media (max-width: 1000px) {
+  .jp-loading-status.is-slow { bottom: calc(85px + env(safe-area-inset-bottom)); }
+}
 .jp-filter { padding: 12px 17px; color: var(--sub); border-radius: 12px; }
 .jp-filter { flex-wrap: wrap; }
 .jp-filter input { min-width: 0; flex: 1 1 205px; }
