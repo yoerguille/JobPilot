@@ -5,7 +5,7 @@
 {% block navigation %}<a href="{% url 'competencies' %}">Competencias y ejemplos</a>{% endblock %}
 {% block content %}
   <h1>Entrevista guiada</h1>
-  <p>Responde a tu ritmo. JobPilot usa el perfil confirmado y las valoraciones guardadas. La entrevista funciona en local.</p>
+  <p>Responde a tu ritmo. Las respuestas son privadas hasta que decidas incorporarlas. La entrevista funciona en local.</p>
   <div class="profile-layout interview">
     <div>
       {% if current %}
@@ -14,7 +14,7 @@
             <span class="profile-tag">{% if editing %}Editar respuesta{% elif current.kind %}{{ current.get_kind_display }}{% else %}Tu trayectoria{% endif %}</span>
             <span class="profile-muted">{{ pending|length }} pendiente{{ pending|length|pluralize }}</span>
           </div>
-          <h2>{{ current.question }}</h2>
+          <div class="jp-question"><h2>{{ current.question }}</h2></div>
           <p class="profile-muted">{{ current.trigger }}</p>
           {% if current.offers %}
             <details>
@@ -44,9 +44,9 @@
               {% endif %}
             </p>
             <div class="interview-actions">
-              <button type="submit" class="profile-button profile-primary" name="operation" value="answer">{% if editing %}Guardar corrección{% else %}Guardar y continuar{% endif %}</button>
+              <button type="submit" class="profile-button{% if not can_prepare %} profile-primary{% endif %}" name="operation" value="answer">{% if editing %}Guardar corrección privada{% else %}Guardar en privado{% endif %}</button>
               {% if can_prepare %}
-                <button type="submit" class="profile-button" name="operation" value="prepare">{% if current.kind %}Revisar como ejemplo{% else %}Añadir al borrador{% endif %}</button>
+                <button type="submit" class="profile-button profile-primary" name="operation" value="prepare">{% if current.kind %}Revisar para mi perfil{% else %}Añadir al borrador del perfil{% endif %}</button>
               {% endif %}
             </div>
             {% if editing %}

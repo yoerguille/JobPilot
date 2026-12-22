@@ -20,6 +20,7 @@
               card.replaceChildren(...replacement.childNodes);
             }
           }
+          document.dispatchEvent(new Event("fits-updated"));
           if (Number(next.dataset.active) === 0) return;
         }
       }

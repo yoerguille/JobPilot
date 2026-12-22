@@ -1,16 +1,10 @@
-{% load static %}<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Administración · JobPilot</title>
-  <script src="{% static 'offers/theme.js' %}"></script>
-  <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
+{% extends "offers/base.html" %}
+{% load static %}
+{% block title %}Administración{% endblock %}
+{% block head %}
   <script defer src="{% static 'offers/technology_dashboard.js' %}"></script>
-</head>
-<body class="min-h-screen bg-emerald-50 font-sans text-emerald-950">
-<main class="mx-auto max-w-4xl px-5 py-10 space-y-4">
-  {% include "offers/theme_toggle.html" %}
+{% endblock %}
+{% block page %}
   <a href="{% url 'search' %}" class="font-semibold underline">Volver a JobPilot</a>
   {% if form %}
     <h1 class="text-4xl font-bold">{{ note.name }}</h1>
@@ -65,5 +59,4 @@
       {% empty %}<li>Todavía no hay fichas publicadas desde la cola.</li>{% endfor %}</ul>
     </section>
   {% endif %}
-</main>
-</body></html>
+{% endblock %}

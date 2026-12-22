@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Redesign the Django workspace with a dashboard, responsive navigation, searchable job and CV lists, application board, tabbed job and profile views, explicit interview privacy choices and live CV previews. Search now lives at `/explorar/`. Existing root search filters and submissions still work.
+
+- Add a standalone Spanish UX prototype in `docs/prototype/index.html` with fictional job search, fit, CV, application and profile workflows. Open the file directly in a browser to try the demo without connecting to Django or external services.
+
 - Review public GitHub projects from the profile. Inspect a chosen folder locally, trace suggested tasks to a specific revision and line, and confirm personal contributions before using them as competency examples.
 
 - Add job preferences and a separate, local personal fit assessment for search results and saved postings. Explain conflicts and missing conditions, and use confirmed preferences to refine recommendations without changing professional assessments or CVs.

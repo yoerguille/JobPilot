@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobPilot · Inicio</title>
+<style>
+*{box-sizing:border-box}
+:root{--accent:#007e60;--deep:#00694f;--wash:#e4f5ee;--ink:#172e2a;--sub:#60736f;--line:#e1e9e6;--muted:#f6f9f8;--side:235px;--radius:17px;--shadow:0 2px 3px #162c2404,0 1px 2px #162c2404}
+body{margin:0;color:var(--ink);background:var(--muted);font:15px/1.5 "Inter","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,a,input,select,textarea{font:inherit;color:inherit}
+button,a{cursor:pointer;transition:.16s;background:none;border:0;text-decoration:none;padding:0}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.55;cursor:default}
+button:hover,a:hover{color:var(--deep)}
+:focus-visible{outline:3px solid #009d82;outline-offset:3px}
+svg{display:block;flex:none}
+h1,h2,h3,h4,p{margin:0;overflow-wrap:anywhere}
+h1,h2,h3,h4{font-weight:680;line-height:1.26;letter-spacing:-.032em}
+h1{font-size:30px}h2{font-size:21px}h3{font-size:17px}p{color:var(--sub)}
+small,.small{font-size:13px;color:var(--sub)}
+.flex,.between,.btn,.nav,.icon,.link,.badge,.meta,.pill,.brand,.tabs,.avatar,.tool,.mark,.row,.tag,.switcher,.logo,.back{display:flex;align-items:center;gap:10px}
+.flex.wrap,.between.wrap,.meta,.choices{flex-wrap:wrap}
+.between{justify-content:space-between}
+.fill{flex:1;min-width:0}
+.stack{display:grid;gap:16px;align-content:start;min-width:0}
+.tight{gap:7px}.wide{gap:18px}.start{align-items:flex-start}
+.grid{display:grid;gap:22px;align-items:start;grid-template-columns:minmax(0,1.9fr) minmax(295px,1fr)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}
+.pad{padding:24px}
+.link,.back{display:inline-flex;color:var(--accent);font-weight:620;font-size:14px;gap:6px}
+.link:hover,.back:hover{text-decoration:underline}
+.btn{display:inline-flex;justify-content:center;gap:9px;font-weight:625;line-height:1.35;font-size:14px;padding:11px 17px;border-radius:10px;border:1px solid var(--line);background:white;min-height:42px}
+.btn:hover,.icon:hover,.nav:hover,.row:hover,.tool:hover{background:#f1f7f5}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:white;box-shadow:0 2px 3px #004a3512}
+.btn.primary:hover{background:var(--deep)}
+.btn.ghost{color:var(--deep);border-color:#b9dad0;background:#f4fcf8}
+.btn.danger{color:#ab3832}
+.icon{justify-content:center;border-radius:9px;width:36px;height:36px;color:#516861;flex:none;position:relative}
+.icon.on{color:var(--accent);background:#effaf6}
+.icon.on svg{fill:currentColor}
+.icon.unread:after{content:"";position:absolute;top:6px;right:7px;width:7px;height:7px;background:#f19a60;border-radius:50%;border:1.5px solid white}
+.sidebar{position:fixed;inset:0 auto 0 0;width:var(--side);background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:0 17px 18px;z-index:10;overflow:auto}
+.brand{height:85px;flex-shrink:0;padding:0 11px;font-size:25px;font-weight:760;letter-spacing:-1.1px;gap:9px}
+.brand b{color:var(--accent);font-weight:inherit}
+.nav{height:44px;padding:0 13px;border-radius:10px;gap:12px;font-size:14.5px;font-weight:515;color:#4a605b;margin:3px 0}
+.nav.selected{background:var(--wash);color:var(--deep);font-weight:680}
+.nav .count{margin-left:auto;font-size:12px;line-height:21px;min-width:23px;border-radius:7px;padding:0 6px;text-align:center;background:#f1f5f4;color:#536963;font-weight:650}
+.nav.selected .count,.count.green{color:var(--deep);background:#d7f3e7}
+.kicker{font-size:11px;letter-spacing:1.3px;font-weight:720;color:#7a8c88;text-transform:uppercase;margin:26px 13px 10px}
+.lower{margin-top:auto;padding-top:22px}
+.me strong{font-size:13px;letter-spacing:-.3px}.me{margin-top:15px;padding:19px 0 0;border-top:1px solid var(--line);font-size:13px;gap:7px}
+.avatar,.mark,.logo{justify-content:center;flex:none}
+.avatar{border-radius:50%;height:39px;width:39px;background:#d6eee4;color:#165e4c;font-weight:700;font-size:14px}
+.demo{display:flex;align-items:center;gap:7px;font-size:12px;color:#576b64;background:#f2f6f5;padding:6px 10px;border-radius:8px;font-weight:600}
+.demo:before{content:"";width:6px;height:6px;border-radius:50%;background:#20a87a}
+.frame{margin-left:var(--side)}
+.topbar{height:70px;background:white;border-bottom:1px solid var(--line);padding:0 3.2vw}
+.breadcrumb{font-size:16px;font-weight:640;letter-spacing:-.3px}
+.vline{width:1px;background:var(--line);height:22px}
+main{max-width:1320px;margin:auto;padding:28px clamp(24px,3.2vw,56px) 65px}
+.mobile,.bottom,.veil{display:none}
+.hero{background:#e1f4ec;position:relative;border-radius:21px;isolation:isolate;overflow:hidden;padding:32px 36px;min-height:210px;display:flex;align-items:center}
+.hero-art{position:absolute;height:100%;width:65%;right:0;bottom:0;z-index:-1}
+.hero h1{font-size:clamp(29px,2.4vw,39px);letter-spacing:-.045em;color:#103f34}
+.hero p{margin:8px 0 21px;color:#375e54;font-size:15px}
+.hero .btn{gap:15px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:20px 0 30px}
+.metric{padding:20px;position:relative;gap:14px}
+.metric b{font-size:26px;letter-spacing:-.9px;line-height:1.15;display:block}
+.metric p{font-size:13.5px;line-height:1.4;margin-top:3px;font-weight:500}
+.metric .up{position:absolute;right:15px;top:15px;color:#94a6a0}
+.mark{width:46px;height:46px;border-radius:14px}
+.mint{background:#dff6ec;color:#08795b}.sky{background:#e6f0ff;color:#3268bc}.violet{background:#eee9ff;color:#7354cc}.gold{background:#fff2dc;color:#aa640a}.rose{background:#ffebe7;color:#9e4d3c}
+.title-row{min-height:30px}
+.jobs{gap:13px}
+.job{padding:20px 22px;position:relative}
+.job a.stretch:after{content:"";position:absolute;inset:0;border-radius:var(--radius)}
+.job .icon{z-index:1;align-self:start;margin:-5px -5px 0 0}
+.job,.metric{transition:.18s}
+.job:has(a.stretch):hover,.metric:hover{border-color:#9fcebe;box-shadow:0 4px 15px #1a53370b;transform:translateY(-2px)}
+.logo{border-radius:13px;height:46px;width:46px;overflow:hidden}
+.logo.big{width:60px;height:60px;border-radius:17px}
+.job h3{margin-bottom:3px}
+.job p,.meta{font-size:13.5px}
+.meta{color:var(--sub);column-gap:18px;row-gap:7px}
+.meta>span{display:flex;align-items:center;gap:6px}
+.jobfoot{margin-top:16px;row-gap:12px}
+.badge,.pill,.tag{display:inline-flex;width:fit-content;font-weight:620;font-size:12.5px;border-radius:15px;padding:5px 10px;gap:6px;line-height:1.3;letter-spacing:-.1px}
+.pill,.tag{border-radius:7px;background:#f0f4f3;color:#4e6660;font-weight:540}
+.dot{width:7px;height:7px;display:inline-block;background:currentColor;border-radius:50%;flex:none}
+.mini{font-size:12px}
+.row{width:100%;padding:20px;text-align:left;gap:12px}
+.row:first-child{border-radius:var(--radius) var(--radius) 0 0}.row:last-child{border-radius:0 0 var(--radius) var(--radius)}
+.row+.row{border-top:1px solid var(--line)}
+.row .mark{width:39px;height:39px;border-radius:12px}
+.row strong{font-size:14.5px;letter-spacing:-.2px;font-weight:640;display:block}
+.row p{font-size:13px;margin-top:3px}
+.row>svg:last-child{color:#81938d}
+.ring{display:grid;place-items:center;position:relative;color:var(--accent);width:64px;height:64px;flex:none;border-radius:50%;background:conic-gradient(var(--accent) var(--n),#e2efe9 0)}
+.ring b{background:#fff;border-radius:50%;width:53px;height:53px;display:grid;place-items:center;font-size:14px}
+hr{border:none;border-top:1px solid var(--line);width:100%;margin:1px 0}
+.back{color:var(--sub)}
+.pagehead{margin-bottom:22px}.pagehead p{margin-top:6px}
+.tabs{gap:24px;overflow-x:auto;border-bottom:1px solid #d5e0dc;scrollbar-width:thin}
+.tabs a{white-space:nowrap;font-size:14.5px;font-weight:600;color:var(--sub);padding:14px 3px;border-bottom:3px solid transparent}
+.tabs a.active{color:var(--accent);border-color:var(--accent)}
+input,textarea,select{width:100%;min-width:0;border:1px solid #cddcd7;border-radius:10px;background:white;padding:11px 12px;font-size:14.5px}
+textarea{resize:vertical;min-height:90px;display:block}
+label{display:grid;gap:6px;font-size:14px;font-weight:605}
+label.check{display:flex;align-items:center;font-weight:500;gap:9px}
+input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:var(--accent)}
+.filters{display:grid;grid-template-columns:minmax(200px,1fr) repeat(3,auto);gap:10px}
+.field{position:relative}.field svg{position:absolute;left:12px;top:13px;color:var(--sub)}.field input{padding-left:40px}
+.switcher{background:#e8efec;border-radius:10px;padding:4px;gap:3px;overflow:auto}
+.switcher button{padding:6px 13px;font-size:13px;font-weight:600;border-radius:8px;white-space:nowrap}
+.switcher .active{color:var(--deep);background:white;box-shadow:var(--shadow)}
+.notice{padding:16px 18px;border-radius:12px;color:#365950;background:#edf7f3;font-size:14px}
+.notice p,.notice small{color:inherit}
+.empty{padding:40px 20px;text-align:center;justify-items:center}
+.section p+p{margin-top:10px}
+.section ul{color:var(--sub);padding-left:22px;margin:0}
+.section li+li{margin-top:8px}
+.section h3{margin-top:4px}
+summary{cursor:pointer;color:var(--deep);font-weight:620}
+summary+p{margin-top:8px}
+.actions{display:grid;gap:10px}
+.actions>.btn{width:100%}
+.sticky{position:sticky;top:18px}
+.paper{border:1px solid var(--line);background:#fff;padding:36px;min-height:485px;box-shadow:0 4px 14px #00291208;overflow-wrap:anywhere;white-space:pre-line}
+.paper h2{color:#154f43;font-size:24px}
+.paper h4{margin:22px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:1px;color:#175648;border-bottom:1px solid var(--line);padding-bottom:5px}
+.paper p{font-size:14px;color:#314942}
+.bubble{padding:14px 17px;border-radius:16px 16px 16px 3px;background:#f1f5f3;max-width:89%;width:fit-content;overflow-wrap:anywhere;white-space:pre-wrap}
+.bubble.own{margin-left:auto;border-radius:16px 16px 3px 16px;background:#dcf6ec;color:#105844}
+dialog{border:none;padding:27px;border-radius:20px;color:var(--ink);max-height:88dvh;width:min(510px,94vw);box-shadow:0 10px 60px #082c2633}
+dialog::backdrop{background:#0b241e59;backdrop-filter:blur(3px)}
+dialog>.between{margin-bottom:16px}
+#toast{position:fixed;z-index:40;bottom:24px;left:50%;transform:translateX(-50%);background:#123a30;color:white;padding:13px 20px;border-radius:12px;box-shadow:0 5px 22px #12262125;max-width:92vw;width:max-content;font-size:14px;display:flex;align-items:center;gap:15px}
+#toast:empty{display:none}#toast a,#toast button{color:white;font-weight:650;text-decoration:underline}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.column{background:#eaf1ee;border-radius:16px;padding:14px}
+.column .card{padding:16px}
+.major{font-size:18px;font-weight:650;letter-spacing:-.35px}
+@media(min-width:1001px){
+body.fold .sidebar{width:76px;padding:0 12px}body.fold .frame{margin-left:76px}
+body.fold .sidebar :is(.nav>span,.brand>span,.me div,.me>svg,.kicker){display:none}
+body.fold .nav,body.fold .brand,body.fold .me{justify-content:center;padding-inline:0}
+}
+@media(max-width:1220px){:root{--side:214px}.metric{padding:17px 14px;gap:10px}.metric .up{display:none}.grid{gap:16px;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr)}.row{padding:18px 14px}.job{padding:18px}.meta{column-gap:12px}.metrics{gap:12px}.filters{grid-template-columns:1fr 1fr}.hero{padding:28px}.hero p{max-width:355px}}
+@media(max-width:1000px){body:not(.open) .sidebar{visibility:hidden}.frame{margin:0}.sidebar{transform:translateX(-100%);transition:.2s;width:245px}.open .sidebar{transform:none}.open .veil{display:block;position:fixed;inset:0;background:#132d2866;z-index:9}.mobile{display:flex}.topbar{padding:0 22px}.brand{justify-content:center}.hero-art{width:64%}}
+@media(max-width:800px){.grid,.pair,.board{grid-template-columns:minmax(0,1fr)}.sticky{position:static}.metric{display:grid;gap:9px}.metric .mark{width:37px;height:37px;border-radius:11px}.metric b{font-size:23px}.hero p{max-width:300px}.hero-art{right:-5%;width:70%}.home-grid>.stack:last-child{grid-row:1}.home-grid .row{padding:13px 16px}.home-grid .profile-meter{display:none}.job h3{font-size:16px}}
+@media(max-width:620px){
+body{font-size:14px}.topbar{height:59px;padding:0 14px}.topbar .vline,.topbar .btn span,.topbar .demo{display:none}.topbar .btn{padding:9px;min-height:37px}.topbar .flex{gap:6px}
+main{padding:18px 15px 105px}.hero{padding:22px 18px;min-height:205px;align-items:start}.hero h1{font-size:25px}.hero p{font-size:14px;max-width:min(185px,49vw);margin:8px 0 17px}.hero-art{width:85%;height:68%;right:-16%;mask-image:linear-gradient(to right,transparent 0%,black 45%),linear-gradient(transparent,black 10%);mask-composite:intersect}.hero .btn{font-size:13px;padding:10px 12px;gap:5px}
+h1{font-size:25px}h2{font-size:19px}.pad,.job,.paper{padding:17px}.pagehead{margin-bottom:16px}
+.metrics{grid-template-columns:1fr 1fr;gap:9px;margin:14px 0 21px}.metric{display:flex;padding:12px 10px;gap:9px}.metric b{font-size:21px}.metric p{font-size:12px;margin:0}.metric .mark{width:34px;height:34px}
+.bottom{display:flex;position:fixed;bottom:0;inset-inline:0;background:#fff;border-top:1px solid var(--line);padding:9px 3px calc(9px + env(safe-area-inset-bottom));z-index:6;justify-content:space-around}
+.bottom a{display:grid;font-size:11px;justify-items:center;gap:3px;color:var(--sub)}.bottom .selected{color:var(--accent);font-weight:700}
+#toast{bottom:83px}.tabs{gap:17px}.tabs a{font-size:14px}.meta{font-size:12px}.job p{font-size:13px}.logo{height:40px;width:40px}.logo.big{width:44px;height:44px}.wide{gap:12px}.job .icon{width:28px}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters .field{grid-column:span 2}.filters select{padding-inline:6px;font-size:13px}.controls{align-items:stretch;flex-direction:column}.controls .btn{flex:1}.switcher{max-width:100%}dialog{padding:20px}.actions .btn{width:100%}.hero .btn svg{width:15px}
+}
+@media print{body{background:#fff}.sidebar,.topbar,.bottom,dialog,#toast,main>*:not(.printable){display:none!important}.frame{margin:0}main{padding:0}.paper{border:none;box-shadow:none;padding:0}.paper h2{font-size:29px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+const paths={
+home:'M3 10 12 3 21 10V20Q21 21 20 21H15V14H9V21H4Q3 21 3 20Z',
+compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M16.5 7.5 13.8 13.8 7.5 16.5 10.2 10.2Z',
+stars:'M10 3c1.2 6 2 7 8 8-6 1-6.8 2-8 9-1.2-7-2-8-8-9 6-1 6.8-2 8-8ZM19 2v5m-2.5-2.5h5M19 16v5m-2.5-2.5h5',
+save:'M6 3H18Q19 3 19 4V21L12 16 5 21V4Q5 3 6 3Z',
+work:'M4 7H20Q22 7 22 9V19Q22 21 20 21H4Q2 21 2 19V9Q2 7 4 7ZM8 7V5Q8 3 10 3H14Q16 3 16 5V7M2 12Q12 16 22 12M12 12v4',
+user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1',
+file:'M5 2H14L20 8V21Q20 22 19 22H5Q4 22 4 21V3Q4 2 5 2ZM14 2V8H20M8 12H16M8 16H14',
+config:'M10 2h4l.7 2.3 2.1 1.2 2.4-.5 2 3.5-1.7 1.9v3.2l1.7 1.9-2 3.5-2.4-.5-2.1 1.2L14 22h-4l-.7-2.3-2.1-1.2-2.4.5-2-3.5 1.7-1.9v-3.2L2.8 8.5l2-3.5 2.4.5 2.1-1.2ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
+send:'M21 3 2 10l8 3 3 8ZM10 13 21 3',
+arr:'M4 12H20M13 5l7 7-7 7',back:'M20 12H4M11 5l-7 7 7 7',right:'M9 5l7 7-7 7',up:'M5 19 19 5M6 5H19V18',
+plus:'M12 4v16M4 12h16',close:'M5 5l14 14M19 5 5 19',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2',
+menu:'M3 6h18M3 12h18M3 18h18',panel:'M5 3H19Q22 3 22 6V18Q22 21 19 21H5Q2 21 2 18V6Q2 3 5 3ZM9 3V21',
+bell:'M18 9a6 6 0 0 0-12 0C6 15 3 15 3 17h18c0-2-3-2-3-8M10 20q2 3 4 0',
+calendar:'M4 5H20Q21 5 21 6V20Q21 21 20 21H4Q3 21 3 20V6Q3 5 4 5ZM3 10H21M8 3V7M16 3V7M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1',
+pin:'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+cash:'M2 5H22V19H2ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M5 12h.2M19 12h.2',
+check:'M4 13l5 5L20 6',chat:'M3 6Q3 3 6 3H18Q21 3 21 6V15Q21 18 18 18H10L4 22V18Q3 17 3 15ZM8 9H16M8 13H13',
+find:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M16 16l6 6',
+edit:'M15 5l4 4M4 15 16 3q1-1 2 0l3 3q1 1 0 2L9 20l-6 1ZM13 21h8',
+refresh:'M3 11a9 9 0 1 1 2 7M3 4v7h7',board:'M3 4H21V20H3ZM9 4V20M15 4V20',
+download:'M12 2V16M6 10l6 6 6-6M3 16v5h18v-5',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7h.01',
+};
+const icon=(name,size=19)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+const brand=`<svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true"><path fill="#00825f" d="M2 15 36 2q3-1 2 2L25 37q-1 3-3 0l-6-13L32 8 13 21 2 18q-3-1 0-3Z"/><path fill="#50c49c" d="m13 23 2 6-9 5z"/></svg>`;
+const scene=`<svg class="hero-art" viewBox="0 0 700 230" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2="1" y2=".2"><stop stop-color="#e1f4ec"/><stop offset="1" stop-color="#b9e8dc"/></linearGradient>
+<linearGradient id="fade"><stop stop-color="#e1f4ec"/><stop offset=".36" stop-color="#e1f4ec" stop-opacity="0"/></linearGradient>
+<linearGradient id="hill" x1="0" x2="1" y2="0"><stop stop-color="#75c8ac"/><stop offset="1" stop-color="#128c72"/></linearGradient>
+<path id="pine" d="M0 0-8 22-4 20-12 35-6 33-15 47-2 44-2 51H2V44L15 47 7 33 12 35 4 20 8 22Z"/>
+</defs>
+<rect width="700" height="230" fill="url(#sky)"/>
+<circle cx="573" cy="93" r="52" fill="#ffefb8"/>
+<g fill="#f3fbf3" opacity=".8"><path d="M130 82q0-9 16-9 3-14 17-11 13-21 31-4 9-3 16 9 19-1 19 15Z"/><path d="M502 108q4-8 17-7 7-12 18-9 14-17 30 3 17-1 22 13Z"/><path d="M621 40q3-7 12-6 10-17 28-4 13-1 16 10Z"/></g>
+<path d="M60 196 190 130 225 144 274 116 341 149 401 138 469 158 545 113 568 124 635 85 700 105V230H0Z" fill="#9ad7c3"/>
+<path d="M450 186 552 135 584 148 658 111 700 116V230H420Z" fill="#64baa2"/>
+<path d="M75 199Q200 151 273 164T435 173Q546 137 700 165V230H0Z" fill="#72c4ab"/>
+<path d="M10 221Q100 154 236 191T470 184Q589 161 700 208V230H0Z" fill="#a2d9b8"/>
+<path d="M700 110Q621 130 554 171T434 204Q334 210 259 230H700Z" fill="url(#hill)"/>
+<path d="M568 230Q424 203 490 190T510 164Q570 190 523 197T647 230Z" fill="#d9eabb" opacity=".96"/>
+<path d="M171 230Q301 192 381 222L414 230Z" fill="#419e86"/>
+<path d="M539 230Q606 195 700 180V230Z" fill="#11765f"/>
+<g fill="#268f73"><use href="#pine" transform="translate(633 129) scale(.8)"/><use href="#pine" transform="translate(609 150) scale(.45)"/><use href="#pine" transform="translate(581 165) scale(.4)"/><use href="#pine" transform="translate(337 185) scale(.6)"/><use href="#pine" transform="translate(355 194) scale(.5)"/></g>
+<g fill="#0b6955"><use href="#pine" transform="translate(671 77) scale(2.6)"/><use href="#pine" transform="translate(629 132) scale(1.6)"/><use href="#pine" transform="translate(695 122) scale(1.8)"/><use href="#pine" transform="translate(603 162) scale(1)"/></g>
+<g fill="none" stroke="#226b57" stroke-linecap="round"><path stroke-width="1.6" d="M226 43q7-1 10 5 4-5 10-5m7-12q4 0 7 4 3-3 7-3m320 16q6-1 9 4 3-4 9-3"/><path d="M42 138C123 208 304 158 320 100 333 53 252 70 282 117S399 126 435 81" stroke-width="2.4" stroke-dasharray="6 8"/></g>
+<g stroke="#087457" stroke-linejoin="round" stroke-width="2.8">
+<path fill="#fff" d="m374 49 152-26-83 99-13-45Z"/>
+<path fill="#0f906c" d="m430 77 13 45 8-34 75-65Z"/>
+<path fill="#c6f4dd" d="m443 122 22-28-14-6Z"/>
+<path fill="#f9fffb" d="m451 88 75-65-34 87Z"/>
+</g>
+<rect width="700" height="230" fill="url(#fade)"/></svg>`;
+function logo(j,big=false){
+ const colors=['#2752e8','#ff684d','#202b37','#5c47ba','#047d65','#ffc344','#132c60'];
+ const shapes=[
+ '<path fill="white" d="M5 21 17 8q3-3 6 0l3 4L12 28Zm11 8 13-15 6 6-11 12q-3 3-6 0Z"/>',
+ Array.from({length:8},(_,i)=>'<ellipse cx="20" cy="11.5" rx="4" ry="7.5" transform="rotate('+45*i+' 20 20)" fill="#fff2dc"/>').join('')+'<circle cx="20" cy="20" r="5" fill="#ff684d"/>',
+ '<path d="M6 14 20 6l14 8-14 8ZM6 20l14 8 14-8M6 26l14 8 14-8" stroke="#adf5ae" stroke-width="3" fill="none" stroke-linejoin="round"/>',
+ '<path fill="white" d="M7 29V11H14L26 23V11H33V29H26L14 17V29Z"/>',
+ '<path fill="none" stroke="white" stroke-width="5" d="M10 29 20 10 30 29ZM8 23H32"/>',
+ '<rect x="11" y="11" width="18" height="18" rx="4" transform="rotate(45 20 20)" fill="#242929"/>',
+ '<circle stroke="#6de5ff" stroke-width="5" fill="none" cx="20" cy="20" r="11"/>'];
+ return `<span class="logo ${big?'big':''}" style="background:${colors[j.id%7]}"><svg viewBox="0 0 40 40" width="86%" aria-hidden="true">${shapes[j.id%7]}</svg></span>`;
+}
+// All examples and transitions are local to the demo.
+const sample=[
+ ['Desarrollador Backend Python','Nubia Tech','Sevilla','Híbrida','25.000 – 30.000 €','Python,Django,PostgreSQL','good','Crear servicios para automatizar la gestión de pedidos de comercios.'],
+ ['Analista funcional junior','Luma Digital','Sevilla','Híbrida','','SQL,Excel,Jira','maybe','Traducir necesidades de negocio en requisitos para una plataforma de operaciones.'],
+ ['Junior API Developer','Stackline','España','Remota','24.000 – 28.000 €','Python,FastAPI,Docker','good','Conectar sistemas de logística mediante APIs y automatizar pruebas.'],
+ ['Desarrollador de integraciones','Nexo Labs','España','Remota','26.000 – 31.000 €','Python,REST,Git','maybe','Integrar proveedores de pagos y mejorar el seguimiento de transacciones.'],
+ ['Python Developer','Álamo','Sevilla','Presencial','23.000 – 27.000 €','Python,SQL,Flask','good','Construir herramientas de gestión para cooperativas agrícolas.'],
+ ['Técnico de datos junior','Kubo','Madrid','Híbrida','','SQL,Excel,Power BI','none','Preparar informes y cuadros de mando para el equipo comercial.'],
+ ['Backend Engineer junior','Orbe','España','Remota','28.000 – 34.000 €','Python,Redis,Django','maybe','Desarrollar una plataforma de reservas e integrar pagos.'],
+ ['Programador de aplicaciones','Río Software','Sevilla','Híbrida','','Python,Git,PostgreSQL','none','Mantener la aplicación web de gestión de almacenes.'],
+ ['Junior Software Developer','Brava','Málaga','Remota','22.000 – 27.000 €','JavaScript,Python,SQL','good','Crear software para la planificación de rutas y entregas.'],
+ ['Analista de negocio','Prisma','Sevilla','Presencial','24.000 – 27.000 €','SQL,Excel,ERP','maybe','Modelar procesos de facturación y proponer mejoras al equipo técnico.'],
+ ['Desarrollador Java','Trama Cloud','Madrid','Presencial','28.000 – 32.000 €','Java,Spring,Kafka','low','Mantener servicios de mensajería en Java y administrar Kafka.'],
+ ['Especialista en datos','Valle','Barcelona','Híbrida','','Spark,Scala,SQL','low','Administrar procesos distribuidos de datos en Scala.'],
+ ['Python Developer junior','Mistral','España','Remota','25.000 – 28.000 €','Python,Git,REST','good','Desarrollar servicios de comercio electrónico.'],
+ ['Desarrollador web','Costa Tech','Sevilla','Híbrida','','Python,Django,SQL','maybe','Crear aplicaciones de gestión para comercios locales.'],
+ ['Backend Developer','Aster','España','Remota','26.000 – 30.000 €','Django,Git,REST','good','Integrar servicios de facturación.'],
+ ['Técnico de integraciones','Olivo','Sevilla','Híbrida','','SQL,REST,ERP','maybe','Conectar aplicaciones de gestión empresarial.']
+];
+const stages=['Enviada','Entrevista','Finalizada'];
+const fitLabels={good:'Buen encaje',maybe:'Tienes opciones',low:'Poco probable',none:'Sin valorar'};
+const tones={good:'mint',maybe:'sky',low:'rose',none:''};
+const sections=[['home','Inicio','home'],['search','Explorar','compass'],['rec','Recomendadas','stars'],['saved','Guardadas','save'],['apps','Candidaturas','work'],['profile','Mi perfil','user'],['cv','Mis CV','file']];
+const profileSections={info:'Información',experience:'Experiencia',prefs:'Preferencias',better:'Mejorar perfil'};
+const topicList=[
+ ['¿Cómo has comprobado que tu código funciona?','Las pruebas automatizadas aparecen en varias ofertas de backend.','En Club Ledger probé con pytest que un pago duplicado no modificara el saldo.','Pruebas automatizadas'],
+ ['¿Qué hiciste al conectar tu aplicación con otro servicio?','Las integraciones son importantes para los puestos de APIs.','Integré una API de pagos y gestioné las respuestas de error.','Integraciones'],
+ ['¿Qué consulta SQL te ayudó a tomar una decisión?','Los puestos de análisis piden interpretar datos.','Agrupé movimientos por cliente para localizar saldos pendientes.','Análisis de datos']
+];
+const key='jobpilot.demo.ux.v1';
+function seed(){
+ const data={name:'Guillermo Villalba',headline:'Desarrollador backend · Python',city:'Sevilla',summary:'Perfil técnico con experiencia en operaciones y desarrollo de aplicaciones de negocio.',project:'Club Ledger · Aplicación de gestión de cuentas y pagos. Diseñé modelos de datos e implementé validaciones con Django.',skills:'Python, Django, SQL, PostgreSQL, Git',experience:'Gestión de operaciones y comercio electrónico · Rroppas\nCoordiné pedidos con el taller y resolví incidencias.',education:'Administración y Dirección de Empresas · Desarrollo Full-Stack',min:22000,remoteOnly:false,near:true,answers:{},read:false,jobs:sample.map(([title,company,city,mode,pay,tech,fit,goal],id)=>({title,company,city,mode,pay,tags:tech.split(','),fit,goal,id,saved:[1,3,4,6,9].includes(id),question:id===1,stage:id>=12?stages[id===13?1:0]:'',chat:[],fresh:id<4}))};
+ for(const j of data.jobs)if([3,4,6,12,13,14,15].includes(j.id))j.cv=buildCV(j,data);
+ return data;
+}
+let state;
+try{state=JSON.parse(localStorage.getItem(key))}catch{}
+if(!state)state=seed();
+let filters={},lastRoute='',timer,origin='home',current,boardMode='board';
+const app=document.querySelector('#app'),dialog=document.querySelector('#dialog'),message=document.querySelector('#toast');
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
+const e=esc;
+const route=()=>location.hash.slice(1)||'home';
+const job=id=>state.jobs.find(j=>j.id===Number(id));
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
+const jobs=()=>state.jobs.filter(j=>!j.hidden);
+const saved=()=>jobs().filter(j=>j.saved&&!j.stage);
+const sent=()=>jobs().filter(j=>j.stage);
+const ready=()=>saved().filter(j=>j.cv);
+const due=()=>saved().filter(j=>j.question);
+const activeJobs=()=>sent().filter(j=>j.stage==='Entrevista');
+function match(j){
+ if(state.remoteOnly&&j.mode!=='Remota')return ['Incompatible','Has marcado el trabajo en remoto como indispensable.','rose'];
+ if(state.near&&j.mode!=='Remota'&&j.city.toLowerCase()!==state.city.toLowerCase())return ['Incompatible','La ubicación queda fuera de tu ciudad para puestos con asistencia presencial.','rose'];
+ const amounts=j.pay.replaceAll('.','').match(/\d+/g)?.map(Number);
+ if(state.min&&(!amounts||Math.min(...amounts)<state.min)){
+   if(amounts&&Math.max(...amounts)<state.min)return ['Incompatible','El salario máximo queda por debajo de tu mínimo.','rose'];
+   return ['Por confirmar',j.pay?'La banda salarial incluye cifras inferiores a tu mínimo.':'La oferta no especifica el salario.','gold'];
+ }
+ return ['Compatible','Se cumplen las preferencias que has indicado.','mint'];
+}
+const rec=()=>jobs().filter(j=>!j.stage&&j.fit!=='low'&&match(j)[0]!=='Incompatible').slice(0,10);
+function buildCV(j,s=state){
+ const relevant=s.skills.split(',').map(x=>x.trim()).filter(x=>j.tags.some(t=>t.toLowerCase()===x.toLowerCase()));
+ const notes=Object.values(s.answers).filter(a=>a.confirmed&&a.cv).map(a=>a.text);
+ return {name:s.name,headline:j.title,summary:s.summary+(relevant.length?' Conocimientos de '+relevant.join(', ')+'.':''),project:s.project,experience:s.experience,skills:s.skills,education:s.education,extra:notes.join('\n')};
+}
+function go(path){if(route()===path)render();else location.hash=path}
+const btn=(action,text,ico='',style='')=>`<button type="button" class="btn ${style}" data-act="${action}">${ico?icon(ico,17):''}${text}</button>`;
+const href=(path,text,ico='',style='link')=>`<a href="#${path}" class="${style}">${text}${ico?icon(ico,16):''}</a>`;
+const ib=(act,label,ico,cls='')=>`<button type="button" data-act="${act}" aria-label="${label}" title="${label}" class="icon ${cls}">${icon(ico,20)}</button>`;
+const badge=(text,color,ic='')=>`<span class="badge ${color||'pill'}">${ic?icon(ic,14):'<i class="dot"></i>'}${text}</span>`;
+const fit=j=>badge(fitLabels[j.fit],tones[j.fit]);
+const mark=(ico,color)=>`<span class="mark ${color}">${icon(ico,22)}</span>`;
+const empty=(text,action='')=>`<div class="card empty stack">${mark('compass','mint')}<h3>${text}</h3>${action}</div>`;
+const head=(title,desc,action='')=>`<div class="between wrap pagehead"><div><h1>${title}</h1><p>${desc}</p></div>${action}</div>`;
+const tabbar=(sections,path,selected)=>`<nav class="tabs">${Object.entries(sections).map(([id,t])=>href(path+'/'+id,t,'',id===selected?'active':'')).join('')}</nav>`;
+const row=(url,ico,color,title,desc)=>`<a class="row" href="#${url}">${mark(ico,color)}<div class="fill"><strong>${title}</strong><p>${desc}</p></div>${icon('right',16)}</a>`;
+const field=(key,label,value,rows=0)=>`<label>${label}${rows?`<textarea name="${key}" rows="${rows}" maxlength="1600">${e(value)}</textarea>`:`<input required name="${key}" value="${e(value)}" maxlength="160">`}</label>`;
+const check=(name,label,on=false)=>`<label class="check"><input type="checkbox" name="${name}" ${on?'checked':''}>${label}</label>`;
+const submit=text=>`<button type="submit" class="btn primary">${text}</button>`;
+function toast(text,action=''){
+ clearTimeout(timer);message.innerHTML=`<span>${text}</span>${action}`;timer=setTimeout(()=>message.innerHTML='',4200);
+}
+function modal(title,content){
+ dialog.innerHTML=`<div class="between"><h2 id="modalTitle">${title}</h2>${ib('close','Cerrar','close')}</div>${content}`;
+ dialog.setAttribute('aria-labelledby','modalTitle');if(!dialog.open)dialog.showModal();
+}
+function bookmark(j){return j.stage?badge(j.stage,'sky','check'):ib('save:'+j.id,j.saved?'Quitar de guardadas':'Guardar oferta','save',j.saved?'on':'')}
+function identity(j,large=false){
+ return `<div class="flex wide fill">${logo(j,large)}<div class="fill">${large?`<h2>${e(j.title)}</h2>`:`<h3><a class="stretch" href="#job/${j.id}/summary">${e(j.title)}</a></h3>`}<p>${e(j.company)}${j.fresh?' · Nueva':''}</p></div></div>`
+}
+const meta=j=>`<div class="meta"><span>${icon('pin',15)}${e(j.city)}</span><span>${icon('work',15)}${e(j.mode)}</span><span>${icon('cash',16)}${e(j.pay||'Sin indicar')}</span></div>`;
+function card(j,compact=false){
+ return `<article class="card job"><div class="between">${identity(j)}${bookmark(j)}</div>
+ <div class="between wrap jobfoot">${meta(j)}${fit(j)}</div>
+ ${compact?'':`<hr style="margin:15px 0 12px"><div class="between wrap"><div class="flex wrap tight"><small>Personal</small>${badge(match(j)[0],match(j)[2])}${j.question?badge('Pregunta pendiente','gold','chat'):''}${j.cv?badge('CV listo','mint','file'):''}</div>${href('job/'+j.id+'/'+next(j)[1],next(j)[0],'arr','link') .replace('class="link"','class="link" style="position:relative"')}</div>`}</article>`
+}
+function next(j){
+ if(j.stage)return ['Ver candidatura','summary'];
+ if(j.fit==='none')return ['Analizar encaje','fit'];
+ if(j.question)return ['Responder pregunta','fit'];
+ if(j.cv)return ['Revisar CV','cv'];
+ if(j.fit==='low')return ['Revisar brechas','fit'];
+ return ['Preparar CV','cv']
+}
+function nextRows(){
+ return (due().length?row('job/'+due()[0].id+'/fit','chat','gold','Resolver una duda',e(due()[0].company)+' · Mejora tu valoración'):'')+
+ (ready().length?row('cv/ready','file','sky','Revisar CV preparados',ready().length+' para revisar antes de enviar'):'')+
+ (activeJobs().length?row('job/'+activeJobs()[0].id+'/chat','calendar','violet','Preparar entrevista',e(activeJobs()[0].company)+' · Abrir asistente'):'')+
+ (!due().length||!ready().length?row('profile/better','stars','mint','Mejorar mi perfil','Continuar la entrevista guiada'):'')
+}
+function home(){
+ const metrics=[['saved','save','violet',saved().length,'Guardadas'],['cv/ready','file','sky',ready().length,'CV preparados'],['apps','send','mint',sent().length,'Enviadas'],['apps','calendar','gold',activeJobs().length,activeJobs().length===1?'Entrevista':'Entrevistas']];
+ const n=rec().length;
+ const count=Object.values(state.answers).filter(a=>a.confirmed).length;
+ const completed=Object.keys(cvLabels).filter(k=>state[k]?.trim()).length;
+ const progress=10*(completed+count);
+ return `<section class="hero">${scene}<div><h1>¡Hola, ${e(state.name.trim().split(' ')[0])}!</h1>
+ <p>${n?'Tienes <strong>'+n+' '+(n===1?'oferta recomendada':'ofertas recomendadas')+'</strong> para revisar.':'Explora las ofertas para encontrar tu próximo empleo.'}</p>
+ ${href(n?'rec':'search',n?'Ver recomendaciones':'Explorar ofertas','arr','btn primary')}</div></section>
+ <div class="metrics">${metrics.map(([url,ic,c,num,text])=>`<a href="#${url}" class="card metric flex">${mark(ic,c)}<div><b>${num}</b><p>${text}</p></div><span class="up">${icon('up',16)}</span></a>`).join('')}</div>
+ <div class="grid home-grid"><section class="stack"><div class="between title-row"><h2>Recomendadas para ti</h2>${href('rec','Ver todas','arr')}</div><div class="stack jobs">${rec().slice(0,4).map(j=>card(j,true)).join('')||empty('No hay recomendaciones',href('search','Explorar todas'))}</div></section>
+ <div class="stack"><h2 class="title-row">Próximos pasos</h2><section class="card">${nextRows()}</section>
+ <section class="card pad stack profile-meter"><div class="flex wide"><div class="ring" style="--n:${progress}%"><b>${progress}%</b></div><div><h3>Tu perfil</h3><p class="small">${count===3?'Entrevista completa':count===2?'1 tema por completar':(3-count)+' temas por completar'}</p></div></div>
+ <p class="small">${count===3?'Ya puedes revisar tus ejemplos.':'Añade ejemplos de tus proyectos para afinar el encaje.'}</p>${href('profile/better',count===3?'Revisar ejemplos':'Mejorar mi perfil','arr')}</section></div></div>`;
+}
+function options(values,sel){return values.map(v=>`<option ${v===sel?'selected':''}>${e(v)}</option>`).join('')}
+function listings(type){
+ const title={rec:'Recomendadas para ti',search:'Explorar ofertas',saved:'Guardadas'}[type];
+ const desc={rec:'Seleccionadas por tus habilidades y preferencias. El encaje se revisa por separado.',search:'Ofertas de ejemplo de varias fuentes. Filtra sin perder tus resultados.',saved:'Retoma una candidatura justo donde la dejaste.'}[type];
+ return head(title,desc,type==='rec'?href('profile/prefs','Mis preferencias','right','btn'):'')+`<div class="stack">
+ <div class="card pad stack"><div class="filters" id="filters">
+ <div class="field">${icon('find',18)}<input name="q" aria-label="Buscar" type="search" value="${e(filters.q)}" placeholder="Puesto, empresa o tecnología"></div>
+ <select name="mode" aria-label="Modalidad">${options(['Modalidad','Remota','Híbrida','Presencial'],filters.mode)}</select>
+ <select name="fit" aria-label="Encaje profesional">${options(['Encaje profesional',...Object.values(fitLabels)],filters.fit)}</select>
+ <select name="sort" aria-label="Ordenar">${options(['Orden sugerido','Mejor encaje','Mayor salario'],filters.sort)}</select></div>
+ <div class="between wrap"><div class="switcher">${['Todas',...(type==='search'?['Nuevas','Ocultas']:[]),'Con pregunta','CV listo'].map(x=>`<button data-act="filter:${x}" class="${(filters.tab||'Todas')===x?'active':''}">${x}</button>`).join('')}</div>
+ <button class="link" data-act="clear">Limpiar filtros</button></div></div>
+ <div id="list" class="stack jobs">${results(type)}</div></div>`
+}
+const norm=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function results(type){
+ let list=type==='rec'?rec():type==='saved'?saved():filters.tab==='Ocultas'?state.jobs.filter(j=>j.hidden):jobs();
+ list=list.filter(j=>(!filters.mode||filters.mode==='Modalidad'||filters.mode===j.mode)&&(!filters.fit||filters.fit==='Encaje profesional'||fitLabels[j.fit]===filters.fit)&&norm([j.title,j.company,j.city,...j.tags].join(' ')).includes(norm(filters.q||''))&&({'Nuevas':j.fresh,'Con pregunta':j.question,'CV listo':!!j.cv}[filters.tab]??true));
+ if(filters.sort==='Mejor encaje')list.sort((a,b)=>Object.keys(fitLabels).indexOf(a.fit)-Object.keys(fitLabels).indexOf(b.fit));
+ if(filters.sort==='Mayor salario')list.sort((a,b)=>(parseInt(b.pay.replaceAll('.',''),10)||0)-(parseInt(a.pay.replaceAll('.',''),10)||0));
+ return `<small aria-live="polite">${list.length} oferta${list.length===1?'':'s'}</small>`+(list.map(j=>card(j)).join('')||empty('No hay ofertas en esta vista',filters.tab||filters.fit||filters.mode||filters.q?btn('clear','Limpiar filtros'):href('search','Explorar ofertas','arr')))
+}
+const cvLabels={name:'Nombre',headline:'Título profesional',summary:'Resumen profesional',experience:'Experiencia',project:'Proyectos',skills:'Habilidades',education:'Formación',extra:'Otros ejemplos'};
+function paper(cv){
+ return `<article class="paper" id="paper">${Object.entries(cvLabels).filter(([k])=>cv[k]).map(([k,t])=>k==='name'?`<h2>${e(cv.name)}</h2>`:k==='headline'?`<p>${e(cv.headline)}</p>`:`<h4>${t}</h4><p>${e(cv[k])}</p>`).join('')}</article>`
+}
+function cvPanel(j){
+ const cv=j.draft||j.cv;
+ if(!cv)return `<div class="card pad stack">${mark('file','sky')}<h2>Prepara tu CV para ${e(j.company)}</h2><p>Usaremos tu perfil de demostración para preparar un borrador en español. Podrás editarlo antes de guardarlo.</p>
+ ${j.question?href('job/'+j.id+'/fit','Hay una pregunta pendiente. Responder ahora','right'):''}
+ <div>${btn('generate:'+j.id,'Crear borrador','stars','primary')}</div></div>`;
+ return `<div class="stack"><div class="between wrap"><div><h2>${j.stage?'CV de la candidatura':'Tu CV para '+e(j.company)}</h2><p class="small" id="draft-status">${j.draft?'Borrador guardado en la demo':'Versión guardada en Mis CV'}</p></div>
+ <div class="flex wrap">${btn('print:'+j.id,'Imprimir / PDF','download')}${j.stage?'':btn('send:'+j.id,'Registrar envío','send',j.draft?'':'primary')}</div></div>
+ <div class="pair">${j.stage?'<p class="notice">Esta es la versión vinculada al envío simulado. Puedes consultar el estado desde Candidaturas.</p>':`<form class="card pad stack" id="editor" data-id="${j.id}"><h3>Editar CV</h3>${Object.keys(cvLabels).map((k,i)=>i<2?field(k,cvLabels[k],cv[k]):`<details ${i===2?'open':''}><summary>${cvLabels[k]}</summary><textarea name="${k}" aria-label="${cvLabels[k]}" rows="5">${e(cv[k])}</textarea></details>`).join('')}
+ ${submit('Guardar versión')}${j.cv?btn('restorecv:'+j.id,'Recuperar versión guardada','refresh'):''}</form>`}
+ <div class="sticky stack"><h3>Vista previa</h3>${paper(cv)}</div></div></div>`
+}
+function cvList(sub){
+ const prepared=sub==='ready';
+ const items=prepared?ready():state.jobs.filter(j=>j.cv||j.draft);
+ return head('Mis CV','Revisa tus borradores y las versiones vinculadas a cada candidatura.')+`<div class="stack">${tabbar({all:'Todos',ready:'Preparados para enviar'},'cv',sub||'all')}
+ ${items.map(j=>`<div class="card pad between wrap"><div class="flex">${mark('file','sky')}<div><h3>${e(j.company)}</h3><p>${e(j.title)}</p><small>${j.stage?'Enviado':j.draft?'Borrador':'Guardado'}</small></div></div>
+ <div class="flex">${href('job/'+j.id+'/cv',j.stage?'Abrir CV':'Revisar CV','right','btn')}${ib('print:'+j.id,'Imprimir o guardar como PDF','download')}</div></div>`).join('')||empty('No tienes CV en esta vista',href('saved','Ver guardadas'))}</div>`
+}
+function assessment(j){
+ const [label,reason,color]=match(j);
+ const shared=j.tags.filter(t=>norm(state.skills).split(/,\s*/).includes(norm(t)));
+ const confirmed=j.answer&&j.answer!=='unknown';
+ const fitReason=j.custom?'Valoración simulada para probar el recorrido. Puedes revisar los requisitos de tu oferta en el resumen.':j.fit==='low'?'La tarea principal requiere experiencia específica que no figura en tu perfil.':j.id===1?('Tu experiencia con pedidos y SQL es transferible. '+(confirmed?'Has aclarado tu nivel con Excel.':'Falta comprobar tu nivel de Excel para preparar informes.')):`${shared.length?'Tu perfil incluye '+e(shared.join(', '))+'. ':''}${j.fit==='good'?'Tu experiencia en aplicaciones de negocio es relevante para las tareas del puesto.':'Hay experiencia transferible, aunque falta confirmar la autonomía que se exige.'}`;
+ return `<section class="stack"><div class="card pad stack">
+ <div class="between wrap"><h2>Encaje profesional</h2>${fit(j)}</div>
+ ${j.fit==='none'?`<p>Compara los requisitos del puesto con tu experiencia. La demo simula este análisis.</p><div>${btn('analyze:'+j.id,'Analizar encaje','stars','primary')}</div>`:`<p>${fitReason}</p>
+ ${shared.length?`<div class="flex wrap">${shared.map(t=>badge(e(t),'mint','check')).join('')}</div>`:''}
+ ${j.question?`<form class="notice stack" id="clarify"><h3>¿Has preparado informes con tablas dinámicas en Excel?</h3><p>Tu respuesta solo afecta a esta oferta. Puedes continuar sin responder.</p>
+ <select aria-label="Experiencia con Excel" name="answer" required><option value="">Elige una respuesta</option><option value="yes">Sí, de forma autónoma</option><option value="help">Sí, con ayuda</option><option value="no">Todavía no</option><option value="unknown">No lo recuerdo</option></select>
+ <div>${submit('Actualizar encaje')}</div></form>`:''}
+ ${j.answer?`<div class="notice">Respuesta registrada · ${e({yes:'Sí, de forma autónoma',help:'Sí, con ayuda',no:'Todavía no',unknown:'No lo recuerdo'}[j.answer])}<br><button class="link" data-act="reanswer:${j.id}">Corregir respuesta</button></div>`:''}
+ <details><summary>Ver requisitos y dudas</summary>${j.tags.map(t=>`<p>${e(t)} · ${shared.includes(t)?'Figura en tu perfil':t==='Excel'&&confirmed?'Respuesta registrada':'Falta información'}</p>`).join('')}<p>La oferta no especifica años de experiencia.</p></details>`}</div>
+ <div class="card pad stack"><div class="between wrap"><h2>Encaje personal</h2>${badge(label,color)}</div><p>${e(reason)}</p>${href('profile/prefs','Revisar preferencias','right')}</div></section>`
+}
+function assistant(j){
+ return `<div class="card pad stack"><div class="flex">${mark('chat','mint')}<h2>Pregunta sobre la oferta</h2></div>
+ <p class="small">Respuestas de ejemplo, sin conexión a IA. Esta conversación no modifica tu perfil ni el veredicto.</p>
+ ${j.chat.map(([q,a])=>`<div class="bubble own">${e(q)}</div><div class="bubble">${e(a)}</div>`).join('')}
+ <div class="flex wrap">${['Resumir condiciones','Explicar tecnologías','Preparar entrevista'].map((q,i)=>btn('ask:'+i,q)).join('')}</div>
+ <form id="chat" class="flex"><input name="q" placeholder="Pregunta sobre el puesto…" aria-label="Tu pregunta" required maxlength="400"><button type="submit" class="btn primary" aria-label="Enviar pregunta">${icon('send')}</button></form></div>`
+}
+function jobView(j,sub){
+ const nextStep=next(j),[label,reason,color]=match(j);
+ const summary=`<section class="stack"><div class="card pad section stack"><h2>Sobre el puesto</h2><p>${e(j.goal)}</p><h3>Herramientas y conocimientos</h3><div class="flex wrap">${j.tags.map(t=>`<span class="tag">${e(t)}</span>`).join('')||'Sin indicar'}</div><h3>Condiciones</h3>
+ <ul><li>${e(j.mode)} · ${e(j.city)}</li><li>${j.pay?e(j.pay)+' brutos al año':'Salario sin indicar'}</li><li>Experiencia en años sin indicar</li></ul></div>
+ <div class="card pad stack"><div class="between wrap"><h3>Encaje profesional</h3>${fit(j)}</div><div class="between wrap"><h3>Encaje personal</h3>${badge(label,color)}</div><p>${e(reason)}</p>${href('job/'+j.id+'/fit','Ver valoración completa','arr')}</div></section>`;
+ const detail=sub==='fit'?assessment(j):sub==='chat'?assistant(j):summary;
+ const back=sections.find(([key])=>key===origin.split('/')[0]);
+ return `<div class="stack"><div>${href(origin,icon('back',16)+' Volver a '+e(back?.[1]||'Inicio'),'','back')}</div>
+ <article class="card pad stack"><div class="between">${identity(j,true)}${bookmark(j)}</div>${meta(j)}</article>
+ ${tabbar({summary:'Resumen',fit:'Mi encaje',cv:j.stage?'CV enviado':'Preparar CV',chat:'Asistente'},'job/'+j.id,sub)}
+ ${sub==='cv'?cvPanel(j):`<div class="grid">${detail}<aside class="card pad stack sticky"><h3>${j.stage?'Candidatura':'Siguiente paso'}</h3>
+ ${j.stage?`<p>Estado actual · ${j.stage}</p>${href('apps','Ver seguimiento','right','btn primary')}`:
+ sub==='fit'&&(j.question||j.fit==='none')?`<p>${j.question?'Responde la pregunta para precisar la valoración o continúa directamente con tu CV.':'Analiza tu encaje o prepara tu CV directamente.'}</p>${href('job/'+j.id+'/cv','Preparar CV','arr','btn')}`:
+ `<p>${j.cv?'Ya tienes una versión para revisar antes de enviarla.':j.question?'Falta aclarar un requisito de la oferta.':j.fit==='none'||j.fit==='low'?'Comprueba los requisitos antes de decidir.':'Adapta tu CV a las responsabilidades del puesto.'}</p>${href('job/'+j.id+'/'+(sub===nextStep[1]?'cv':nextStep[1]),sub===nextStep[1]?'Preparar CV':nextStep[0],'arr','btn primary')}`}
+ <hr><div class="actions">${j.stage?'':btn('save:'+j.id,j.saved?'Quitar de guardadas':'Guardar oferta','save')}
+ ${sub==='chat'?'':href('job/'+j.id+'/chat','Preguntar al asistente','chat','btn')}
+ ${j.stage?'':btn('send:'+j.id,'Registrar envío','send')}
+ </div>${!j.stage&&!j.saved?`<button class="link" data-act="hide:${j.id}">${j.hidden?'Volver a mostrar':'Ocultar oferta'}</button>`:''}</aside></div>`}</div>`
+}
+function applications(){
+ const one=j=>`<article class="card pad stack"><div class="flex">${logo(j)}<div class="fill"><h3>${e(j.company)}</h3><p class="small">${e(j.title)}</p></div></div>
+ <label>Estado<select data-stage="${j.id}">${options(stages,j.stage)}</select></label>
+ <div class="between wrap">${href('job/'+j.id+'/summary','Ver oferta','right')}${j.cv?href('job/'+j.id+'/cv','Ver CV','file'):''}</div>
+ ${j.stage==='Entrevista'?href('job/'+j.id+'/chat','Preparar entrevista','chat','btn'):''}</article>`;
+ return head('Candidaturas','Cambia el estado de cada envío desde su tarjeta.',`<div class="switcher"><button class="${boardMode==='board'?'active':''}" data-act="board">Tablero</button><button class="${boardMode==='list'?'active':''}" data-act="list">Lista</button></div>`)+
+ (boardMode==='list'?`<div class="pair">${sent().map(one).join('')}</div>`:`<div class="board">${stages.map((s,i)=>{
+ const items=sent().filter(j=>j.stage===s);
+ return `<section class="column stack"><div class="between"><h3>${['Enviadas','Entrevistas','Finalizadas'][i]}</h3>${badge(items.length,['sky','violet','mint'][i])}</div>${items.map(one).join('')||'<p class="small">Sin candidaturas en esta fase.</p>'}</section>`
+ }).join('')}</div>`)
+}
+function profile(sub){
+ const fromDemo=Object.entries(state.answers);
+ const facts=fromDemo.filter(([,a])=>a.confirmed);
+ const edit=(title,fields)=>`<form class="card pad stack" id="profile"><h2>${title}</h2>${fields.map(([k,t,n])=>field(k,t,state[k],n)).join('')}<div>${submit('Guardar en mi perfil')}</div></form>`;
+ let panel;
+ if(sub==='info')panel=edit('Información personal',[['name','Nombre'],['headline','Título profesional'],['city','Ciudad'],['summary','Resumen',4],['education','Formación',3]]);
+ if(sub==='experience')panel=edit('Experiencia y proyectos',[['experience','Trayectoria profesional',4],['project','Proyecto destacado',4],['skills','Habilidades separadas por comas',2]])+
+ `<div class="card pad stack"><h2>Ejemplos confirmados</h2>${facts.map(([i,a])=>row('interview/'+i,'check','mint',topicList[i][3],e(a.text))).join('')||'<p>Todavía no has confirmado ningún ejemplo de la entrevista.</p>'}${href('profile/better','Mejorar mi perfil','arr')}</div>`;
+ if(sub==='prefs')panel=`<form class="card pad stack" id="prefs"><h2>Condiciones indispensables</h2><p>Prueba cómo cambian las recomendaciones al ajustar estas tres condiciones.</p>
+ <label>Salario bruto anual mínimo (€)<input type="number" min="0" max="200000" step="100" name="min" value="${state.min}"></label>
+ ${check('near','Solo acepto puestos presenciales o híbridos en '+e(state.city),state.near)}
+ ${check('remoteOnly','Solo acepto trabajo remoto',state.remoteOnly)}
+ <div class="notice">Si no se indica el salario, la oferta sigue disponible con la etiqueta «Por confirmar».</div>
+ <div>${submit('Guardar preferencias')}</div></form>`;
+ if(sub==='better')panel=`<div class="card pad stack"><div class="flex">${mark('chat','mint')}<h2>Entrevista guiada</h2></div>
+ <p>Convierte tus respuestas en ejemplos de lo que sabes hacer. Verás exactamente qué se añade y dónde se usará.</p>
+ <div>${href('interview/'+Math.max(0,topicList.findIndex((t,i)=>!state.answers[i])),'Continuar entrevista','arr','btn primary')}</div>
+ ${topicList.map((t,i)=>row('interview/'+i,state.answers[i]?.confirmed?'check':'chat',state.answers[i]?.confirmed?'mint':'sky',t[3],state.answers[i]?.confirmed?'En tu perfil'+(state.answers[i].cv?' y disponible para el CV':' · Solo para encaje'):state.answers[i]?'Respuesta privada':'Sin responder')).join('')}</div>
+ <div class="card pad stack"><h2>Otras formas de completar tu perfil</h2><p>En esta demo puedes probar la revisión de sugerencias con material de ejemplo.</p>
+ ${[['Importar CV','Revisar datos de un CV de ejemplo'],['Analizar GitHub','Revisar una tarea de un proyecto'],['Aclaraciones','Revisar una respuesta sobre una oferta']].map(([t,d],i)=>`<button class="row" data-act="example:${i}">${mark(['file','work','chat'][i],'violet')}<div class="fill"><strong>${t}</strong><p>${d}</p></div>${icon('right',17)}</button>`).join('')}</div>`;
+ return `<div class="stack">${head('Mi perfil','Gestiona qué información utiliza JobPilot.')}<div class="card pad flex wide"><span class="avatar" style="width:56px;height:56px;font-size:19px">${initials()}</span><div><h2>${e(state.name)}</h2><p>${e(state.headline)} · ${e(state.city)}</p></div></div>
+ ${tabbar(profileSections,'profile',sub)}
+ <div class="grid"><div class="stack">${panel}</div><aside class="card pad stack"><h3>${sub==='prefs'?'Encaje personal':'¿Qué se utiliza?'}</h3>
+ <p>${sub==='prefs'?'Las condiciones cambian tus recomendaciones. No se incluyen en el CV ni modifican tu encaje profesional.':'Tus datos guardados se usan en la demo. Las respuestas privadas no se incorporan hasta que las confirmes.'}</p>
+ ${href('rec','Ver recomendaciones · '+rec().length,'arr')}<hr>${href('cv','Revisar mis CV','right')}</aside></div></div>`
+}
+function interview(index,preview=false){
+ const t=topicList[index],answer=state.answers[index],nextIndex=(index+1)%topicList.length;
+ const proposal=preview||answer?.confirmed;
+ return `<div class="stack" style="max-width:780px;margin:auto"><div>${href('profile/better',icon('back',16)+' Mejorar mi perfil','','back')}</div>
+ <div class="between wrap"><h1>Entrevista guiada</h1><span class="pill">Tema ${index+1} de 3</span></div>
+ <div class="card pad stack"><div class="flex">${mark('chat','mint')}<div><h3>${t[3]}</h3><p class="small">${t[1]}</p></div></div>
+ <div class="bubble">${t[0]}</div>
+ <form id="interview" data-index="${index}" class="stack">
+ ${field('text',proposal?'Así aparecería en tu perfil':'Tu respuesta',answer?.text||'',4)}
+ ${proposal?`<div class="notice stack"><h3>${answer?.confirmed?'Ejemplo en uso':'Revisa tu ejemplo'}</h3>
+ <p>Se guardará en <strong>Experiencia → Ejemplos confirmados</strong>. Podrás editarlo o retirarlo cuando quieras.</p>
+ <label>¿Cómo hiciste la tarea?<select name="practice" required><option value="">Elige una opción</option>${options(['Como ejercicio','Con ayuda','De forma autónoma'],answer?.practice)}</select></label>
+ ${check('cv','Permitir también su uso en nuevos CV',answer?.cv)}
+ </div>`:`<div><button type="button" class="link" data-act="fill:${index}">Usar respuesta de ejemplo</button></div><p class="small">Podrás revisar el texto antes de incorporarlo. Guardarlo en privado no cambia tu perfil.</p>`}
+ <div class="flex wrap"><button type="submit" class="btn primary" value="${proposal?'confirm':'prepare'}">${answer?.confirmed?'Guardar cambios':proposal?'Confirmar en mi perfil':'Revisar para mi perfil'}${icon('arr',16)}</button>
+ <button type="submit" formnovalidate class="btn" value="private">${answer?.confirmed?'Retirar del perfil y dejar privada':'Guardar solo en privado'}</button>
+ ${href('interview/'+nextIndex,'Otra pregunta','right')}</div></form></div></div>`;
+}
+const initials=()=>e(state.name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase());
+function sidebar(active){
+ const link=([key,title,symbol])=>{
+ const count=key==='rec'?rec().length:key==='saved'?saved().length:null;
+ return `<a class="nav ${active===key?'selected':''}" ${active===key?'aria-current="page"':''} title="${title}" href="#${key}">${icon(symbol,20)}<span>${title}</span>${count!==null?`<span class="count ${key==='rec'?'green':''}">${count}</span>`:''}</a>`
+ };
+ return `<button class="veil" aria-label="Cerrar menú" data-act="menu"></button><aside class="sidebar"><a class="brand" href="#home">${brand}<span>Job<b>Pilot</b></span></a>
+ <nav aria-label="Principal">${link(sections[0])}<div class="kicker">Empleo</div>${sections.slice(1,5).map(link).join('')}<div class="kicker">Mi espacio</div>${sections.slice(5).map(link).join('')}</nav>
+ <div class="lower"><button class="nav" data-act="settings" title="Configuración" style="width:100%">${icon('config',20)}<span>Configuración</span></button>
+ <a href="#profile" class="flex me"><span class="avatar">${initials()}</span><div class="fill"><strong>${e(state.name)}</strong><p class="small">Ver perfil</p></div>${icon('right',16)}</a></div></aside>`
+}
+function render(){
+ const path=route(),[key,id,tab]=path.split('/');
+ if(path!==lastRoute){
+ if(key==='job'&&!lastRoute.startsWith('job/'))origin=lastRoute||'home';
+ if(key!==lastRoute.split('/')[0]&&key!=='job'&&!lastRoute.startsWith('job/'))filters={};
+ lastRoute=path;
+ }
+ current=key==='job'?job(id):null;
+ if(key==='job'&&!current){go('home');return}
+ let active=key==='job'?origin.split('/')[0]:key==='interview'?'profile':key;
+ const title=key==='job'?'Detalle de la oferta':key==='interview'?'Entrevista guiada':sections.find(s=>s[0]===active)?.[1]||'Inicio';
+ document.title='JobPilot · '+title;
+ const view=key==='job'?jobView(current,['summary','fit','chat','cv'].includes(tab)?tab:'summary'):['rec','search','saved'].includes(key)?listings(key):key==='apps'?applications():key==='cv'?cvList(id):key==='profile'?profile(Object.hasOwn(profileSections,id)?id:'info'):key==='interview'?interview(['0','1','2'].includes(id)?Number(id):0,tab==='review'):home();
+ app.innerHTML=sidebar(active)+`<div class="frame"><header class="between topbar"><div class="flex">${ib('menu','Alternar menú',innerWidth<=1000?'menu':'panel')}<span class="vline"></span><span class="breadcrumb">${title}</span></div>
+ <div class="flex wide"><button class="demo" data-act="settings">Modo demo</button>${ib('alerts','Notificaciones','bell',state.read?'':'unread')}<span class="vline"></span>
+ <button type="button" class="btn primary" aria-label="Añadir oferta" data-act="add">${icon('plus',18)}<span>Añadir oferta</span></button></div></header>
+ <main>${view}</main></div>
+ <nav class="bottom" aria-label="Navegación móvil">${[0,1,3,4,5].map(i=>`<a class="${active===sections[i][0]?'selected':''}" href="#${sections[i][0]}">${icon(sections[i][2],20)}${['Inicio','Explorar','','Guardadas','Enviadas','Perfil'][i]}</a>`).join('')}</nav>`;
+ const activeTab=app.querySelector('.tabs .active');
+ if(activeTab)activeTab.parentElement.scrollLeft=Math.max(0,activeTab.offsetLeft-activeTab.parentElement.offsetLeft-30);
+}
+function ask(q){
+ const j=current;
+ const a=[`${j.mode} · ${j.city}. ${j.pay?j.pay+' brutos al año.':'El anuncio no indica el salario.'} No se especifica el horario.`,
+ `Tecnologías del anuncio: ${j.tags.join(', ')||'Sin indicar'}. ${j.goal} Pregunta al equipo cuáles se usan a diario.`,
+ `Prepara un ejemplo relacionado con esta tarea: ${j.goal} Explica qué parte resolviste tú y cómo comprobaste el resultado.`];
+ const response=/salario|condicion|remoto|horario|ubicacion|sueldo/.test(norm(q))?a[0]:/tecnolog|python|herramient|sql/.test(norm(q))?a[1]:/entrevista/.test(norm(q))?a[2]:'En esta demo puedo resumir las condiciones, explicar las tecnologías o ayudarte a preparar la entrevista. Prueba uno de los accesos rápidos.';
+ j.chat.push([q,response]);save();render();document.querySelector('#chat input').focus()
+}
+function apply(j){
+ if(j.draft)return modal('Tienes cambios en el CV',`<p>Guarda la versión que estás editando antes de registrar el envío.</p><div style="margin-top:16px">${btn('savefirst:'+j.id,'Guardar y continuar','check','primary')}</div>`);
+ modal('Registrar envío',`<div class="stack"><h3>${e(j.title)} · ${e(j.company)}</h3><div class="notice">Acción simulada. No se enviará ningún CV ni se contactará con la empresa.</div>
+ <p>${j.cv?'Esta versión quedará vinculada a la candidatura.':'Puedes registrar el envío sin un CV de JobPilot.'}</p>
+ <div class="flex wrap">${btn('sent:'+j.id,'Simular envío','send','primary')}${btn('close','Cancelar')}</div></div>`)
+}
+function update(){save();render()}
+document.addEventListener('click',ev=>{
+ const a=ev.target.closest('a[href^="#"]');
+ if(a){dialog.close();document.body.classList.remove('open');message.innerHTML='';if(a.hash===location.hash)scrollTo(0,0);return}
+ const b=ev.target.closest('[data-act]');if(!b)return;
+ const [act,id]=b.dataset.act.split(':'),j=job(id);
+ if(act==='menu'){document.body.classList.toggle(innerWidth<=1000?'open':'fold');return}
+ if(act==='close'){dialog.close();return}
+ if(act==='alerts'){state.read=true;update();modal('Notificaciones',nextRows());return}
+ if(act==='settings'){
+ document.body.classList.remove('open');
+ modal('Configuración de la demo',`<div class="stack">
+ <p>Prototipo interactivo con ofertas ficticias. Los cambios se guardan solo en este navegador. Usa datos de ejemplo.</p>
+ <div class="notice">No hay conexión con JobPilot, portales de empleo ni OpenAI. Las respuestas y los envíos son simulados.</div>
+ ${href('profile/prefs','Preferencias laborales','right','btn')}
+ ${btn('reset','Reiniciar la demo','refresh','danger')}</div>`);return}
+ if(act==='reset'){modal('¿Volver al inicio de la demo?',`<div class="stack"><p>Se borrarán solo los cambios hechos en este prototipo.</p>${btn('resetok','Reiniciar demo','refresh','primary')}${btn('close','Cancelar')}</div>`);return}
+ if(act==='resetok'){state=seed();filters={};boardMode='board';origin='home';dialog.close();save();go('home');toast('Demo reiniciada');return}
+ if(act==='board'||act==='list'){boardMode=act;render();return}
+ if(act==='filter'||act==='clear'){filters=act==='clear'?{}:{...filters,tab:id};render();return}
+ if(act==='add'){modal('Añadir oferta',`<form class="stack" id="addjob">${field('title','Puesto','')}${field('company','Empresa','')}${field('city','Ciudad o país',state.city)}
+ <label>Modalidad<select name="mode">${options(['Remota','Híbrida','Presencial'])}</select></label>
+ ${field('goal','Descripción de ejemplo','',3)}<p class="small">Se añadirá solo a las ofertas guardadas de esta demo.</p>${submit('Guardar oferta')}</form>`);return}
+ if(act==='save'){j.saved=!j.saved;j.hidden=false;update();toast(j.saved?'Oferta guardada':'Eliminada de Guardadas',j.saved?href('saved','Ver guardadas'):`<button data-act="save:${id}">Deshacer</button>`);return}
+ if(act==='hide'){j.hidden=!j.hidden;save();go('search');filters={};toast(j.hidden?'Oferta oculta':'Oferta recuperada');return}
+ if(act==='analyze'){j.fit=j.custom?'maybe':j.id===5?'maybe':'good';update();toast('Valoración de ejemplo lista');return}
+ if(act==='reanswer'){j.question=true;j.answer='';j.fit='maybe';update();return}
+ if(act==='ask'){ask(b.textContent);return}
+ if(act==='generate'){j.draft=buildCV(j);j.saved=true;j.hidden=false;update();toast('Borrador creado · Oferta guardada');return}
+ if(act==='restorecv'){delete j.draft;update();toast('Versión guardada recuperada');return}
+ if(act==='savefirst'){j.cv=j.draft;delete j.draft;update();apply(j);return}
+ if(act==='send'){apply(j);return}
+ if(act==='sent'){j.stage=stages[0];j.saved=false;j.hidden=false;dialog.close();save();go('apps');toast('Envío simulado registrado');return}
+ if(act==='print'){
+ const copy=document.createElement('section');copy.className='printable';copy.innerHTML=paper(j.draft||j.cv);document.querySelector('main').append(copy);window.print();copy.remove();return}
+ if(act==='fill'){document.querySelector('#interview textarea').value=topicList[id][2];return}
+ if(act==='example'){
+ const index=[2,0,1][id];const t=topicList[index];
+ modal(['CV de ejemplo','Proyecto de ejemplo','Aclaración de ejemplo'][id],`<div class="stack"><p>Simulación con información ficticia. No se importará ningún archivo ni repositorio.</p><div class="notice">${t[2]}</div><p>Revisa y corrige la propuesta antes de confirmar tu aportación.</p>${state.answers[index]?href('interview/'+index,'Revisar tu respuesta','arr','btn primary'):btn('try:'+index,'Revisar propuesta','arr','primary')}</div>`);return}
+ if(act==='try'){state.answers[id]={text:topicList[id][2]};save();dialog.close();go('interview/'+id+'/review');return}
+});
+document.addEventListener('input',ev=>{
+ const el=ev.target;
+ if(el.closest('#filters')){filters[el.name]=el.value;document.querySelector('#list').innerHTML=results(route());return}
+ if(el.closest('#editor')){
+ const j=current;j.draft=Object.fromEntries(new FormData(el.form));save();
+ document.querySelector('#paper').outerHTML=paper(j.draft);
+ document.querySelector('#draft-status').textContent='Borrador guardado en la demo';
+ }
+});
+document.addEventListener('change',ev=>{
+ const id=ev.target.dataset.stage;
+ if(id){job(id).stage=ev.target.value;update();toast('Estado actualizado')}
+});
+document.addEventListener('submit',ev=>{
+ ev.preventDefault();const f=ev.target,d=Object.fromEntries(new FormData(f));
+ if(f.id==='addjob'){
+ const j={...d,id:state.jobs.length+21,saved:true,fit:'none',pay:'',tags:[],chat:[],fresh:true,custom:true};
+ state.jobs.unshift(j);dialog.close();save();origin='saved';go('job/'+j.id+'/summary');toast('Añadida a Guardadas');return}
+ if(f.id==='editor'){current.cv=d;delete current.draft;update();toast('Versión guardada en Mis CV',href('cv','Ver mis CV'));return}
+ if(f.id==='chat'){if(d.q.trim())ask(d.q.trim());return}
+ if(f.id==='clarify'){current.answer=d.answer;current.question=false;current.fit=d.answer==='yes'?'good':'maybe';update();toast('Encaje actualizado solo para esta oferta');return}
+ if(f.id==='profile'||f.id==='prefs'){
+ if(f.id==='prefs'){state.min=Number(d.min);state.near=!!d.near;state.remoteOnly=!!d.remoteOnly}
+ else{if(d.name!==undefined&&!d.name.trim()){toast('Escribe un nombre');return}Object.assign(state,d)}
+ update();toast(f.id==='prefs'?'Preferencias actualizadas':'Perfil actualizado',href('rec','Ver recomendaciones'));return}
+ if(f.id==='interview'){
+ const index=Number(f.dataset.index),op=ev.submitter?.value||'private';
+ if(!d.text.trim()){toast('Escribe una respuesta o usa el ejemplo');return}
+ state.answers[index]={text:d.text.trim(),cv:op==='confirm'&&!!d.cv,practice:d.practice,confirmed:op==='confirm'};save();
+ if(op==='prepare'){go('interview/'+index+'/review');return}
+ go('profile/better');toast(op==='confirm'?'Ejemplo añadido al perfil':'Respuesta privada · Fuera del perfil',op==='confirm'?href('profile/experience','Ver ejemplo'):'')
+ }
+});
+window.addEventListener('hashchange',()=>{dialog.close();document.body.classList.remove('open');render();window.scrollTo(0,0)});
+window.addEventListener('keydown',ev=>{if(ev.key==='Escape')document.body.classList.remove('open')});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<div class="jp-filter" hidden>
+  <svg class="jp-icon" aria-hidden="true"><use href="#jp-find"/></svg>
+  <input type="search" aria-label="Filtrar por puesto o empresa" placeholder="Filtrar por puesto o empresa">
+  {% if offers %}
+    <select aria-label="Filtrar por modalidad" data-mode><option value="">Modalidad</option></select>
+    <select aria-label="Filtrar por encaje profesional" data-fit>
+      <option value="">Encaje profesional</option>
+      <option value="none">Sin veredicto</option>
+    </select>
+    <select aria-label="Ordenar ofertas" data-order>
+      <option value="">Orden sugerido</option>
+      <option value="fit">Mejor encaje</option>
+      <option value="pay">Mayor mínimo anual (€)</option>
+    </select>
+  {% endif %}
+  <span role="status"></span>
+</div>

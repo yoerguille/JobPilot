@@ -1,27 +1,20 @@
-{% load static %}<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JobPilot · {% block title %}Importar CV{% endblock %}</title>
-  <script src="{% static 'offers/theme.js' %}"></script>
-  <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
+{% extends "offers/base.html" %}
+{% load static %}
+{% block title %}Importar CV{% endblock %}
+{% block head %}
   <link rel="stylesheet" href="{% static 'offers/profile.css' %}">
   <link rel="stylesheet" href="{% static 'offers/profile_import.css' %}">
   {% block scripts %}{% endblock %}
-</head>
-<body class="bg-emerald-50 text-emerald-950">
-  <main class="profile-page import-page">
+{% endblock %}
+{% block layout %}profile-page import-page{% endblock %}
+{% block page %}
     <div class="profile-nav">
       <nav aria-label="Navegación">
         <a href="{% url 'cv_profile' %}">← Mi perfil</a>
         {% block navigation %}{% endblock %}
         {% if source %}<a href="{% url 'profile_import' %}">Importaciones</a>{% endif %}
       </nav>
-      {% include "offers/theme_toggle.html" %}
     </div>
     {% for message in messages %}<p role="status" class="profile-notice">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
-  </main>
-</body>
-</html>
+{% endblock %}

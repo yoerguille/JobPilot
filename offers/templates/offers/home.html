@@ -1,0 +1,85 @@
+{% extends "offers/base.html" %}
+{% block page %}
+  <section class="jp-hero">
+    {% include "offers/landscape.html" %}
+    <div>
+      <h1>¡Hola{% if first_name %}, {{ first_name }}{% endif %}!</h1>
+      {% if recommended_count %}
+        <p>Tienes <strong>{{ recommended_count }} oferta{{ recommended_count|pluralize }} recomendada{{ recommended_count|pluralize }}</strong> para revisar.</p>
+        <a class="jp-button" href="{% url 'search' %}?resultados=recomendadas">Ver recomendaciones <svg class="jp-icon" aria-hidden="true"><use href="#jp-arr"/></svg></a>
+      {% elif not first_name %}
+        <p>Cuéntanos qué sabes hacer para encontrar ofertas afines.</p>
+        <a class="jp-button" href="{% url 'cv_profile' %}">Crear mi perfil <svg class="jp-icon" aria-hidden="true"><use href="#jp-arr"/></svg></a>
+      {% else %}
+        <p>{% if searched and not has_signals %}Añade habilidades o proyectos para recibir recomendaciones.{% elif searched %}Prueba con otros criterios para encontrar más ofertas.{% else %}Encuentra ofertas según tus preferencias.{% endif %}</p>
+        <a class="jp-button" href="{% url 'search' %}">Explorar ofertas <svg class="jp-icon" aria-hidden="true"><use href="#jp-arr"/></svg></a>
+      {% endif %}
+    </div>
+  </section>
+  <nav class="jp-metrics" aria-label="Actividad">
+    <a class="jp-card" href="{% url 'pending_applications' %}">
+      <span class="jp-mark purple"><svg class="jp-icon" aria-hidden="true"><use href="#jp-save"/></svg></span><span><b>{{ saved_count }}</b>Guardadas</span><svg class="jp-icon" aria-hidden="true"><use href="#jp-up"/></svg>
+    </a>
+    <a class="jp-card" href="{% url 'pending_applications' %}?filtro=cv">
+      <span class="jp-mark blue"><svg class="jp-icon" aria-hidden="true"><use href="#jp-file"/></svg></span><span><b>{{ ready_count }}</b>CV preparado{{ ready_count|pluralize }}</span><svg class="jp-icon" aria-hidden="true"><use href="#jp-up"/></svg>
+    </a>
+    <a class="jp-card" href="{% url 'application_list' %}">
+      <span class="jp-mark "><svg class="jp-icon" aria-hidden="true"><use href="#jp-send"/></svg></span><span><b>{{ sent_count }}</b>Enviadas</span><svg class="jp-icon" aria-hidden="true"><use href="#jp-up"/></svg>
+    </a>
+    <a class="jp-card" href="{% url 'application_list' %}?estado=interviews">
+      <span class="jp-mark gold"><svg class="jp-icon" aria-hidden="true"><use href="#jp-calendar"/></svg></span><span><b>{{ interview_count }}</b>Entrevistas y pruebas</span><svg class="jp-icon" aria-hidden="true"><use href="#jp-up"/></svg>
+    </a>
+  </nav>
+  <div class="jp-dashboard">
+    <section>
+      <div class="jp-between"><h2>Recomendadas para ti</h2><a href="{% url 'search' %}?resultados=recomendadas">Ver todas <svg class="jp-icon" aria-hidden="true"><use href="#jp-arr"/></svg></a></div>
+      {% for match in recommendations %}
+        <article class="jp-card jp-job">
+          <div class="jp-between">
+            <span class="jp-mark {% cycle 'blue' 'coral' 'purple' 'gold' %}">{{ match.offer.company|first|upper }}</span>
+            <div class="jp-grow">
+              <h3><a href="{% url 'search_offer_fit' match.posting_identity %}?resultados=recomendadas#resumen">{{ match.offer.title }}</a></h3>
+              <p>{{ match.offer.company }}{% if match.is_new %} · Nueva{% endif %}</p>
+            </div>
+            {% if match.application_ids %}
+              <a href="{% url 'application_detail' match.application_ids.0 %}" aria-label="Ver candidatura de {{ match.offer.title }}"><svg class="jp-icon" aria-hidden="true"><use href="#jp-save"/></svg></a>
+            {% else %}
+              <form method="post" action="{% url 'save_interested_offer' match.posting_identity %}">
+                {% csrf_token %}<button aria-label="Guardar {{ match.offer.title }}"><svg class="jp-icon" aria-hidden="true"><use href="#jp-save"/></svg></button>
+              </form>
+            {% endif %}
+          </div>
+          <div class="jp-between jp-meta">
+            <span>{{ match.offer.location|default:"Ubicación sin indicar" }} · {{ match.modality }} · {{ match.sources|join:" / " }}</span>
+            <span class="jp-badge" data-verdict="{{ match.fit_review.verdict }}">{% firstof match.fit_verdict match.fit_stage "Sin valorar" %}</span>
+          </div>
+        </article>
+      {% empty %}
+        <div class="jp-card">{% if not searched %}Haz una búsqueda para ver aquí tus recomendaciones.{% elif not has_signals %}Completa tu perfil para personalizar las recomendaciones.{% else %}Ninguna oferta de la última búsqueda destaca para tu perfil.{% endif %}
+          <a class="jp-link" href="{% url 'search' %}">Explorar ofertas</a>
+        </div>
+      {% endfor %}
+    </section>
+    <section>
+      <h2>Próximos pasos</h2>
+      <div class="jp-card jp-steps">
+        {% if question %}<a href="{% url 'application_detail' question.pk %}#encaje">
+          <span class="jp-mark gold"><svg class="jp-icon" aria-hidden="true"><use href="#jp-chat"/></svg></span><span class="jp-grow"><strong>Resolver una duda</strong><br>{{ question.company }} · Aclara un requisito</span><svg class="jp-icon" aria-hidden="true"><use href="#jp-right"/></svg>
+        </a>{% endif %}
+        {% if ready_count %}<a href="{% url 'pending_applications' %}?filtro=cv">
+          <span class="jp-mark blue"><svg class="jp-icon" aria-hidden="true"><use href="#jp-file"/></svg></span><span class="jp-grow"><strong>Revisar CV preparados</strong><br>{{ ready_count }} para revisar antes de enviar</span><svg class="jp-icon" aria-hidden="true"><use href="#jp-right"/></svg>
+        </a>{% endif %}
+        {% if next_interview %}<a href="{% url 'application_detail' next_interview.pk %}{% if next_interview.fit_review %}#asistente{% endif %}">
+          <span class="jp-mark purple"><svg class="jp-icon" aria-hidden="true"><use href="#jp-calendar"/></svg></span><span class="jp-grow"><strong>Preparar entrevista o prueba</strong><br>{{ next_interview.company }} · Ver candidatura</span><svg class="jp-icon" aria-hidden="true"><use href="#jp-right"/></svg>
+        </a>{% endif %}
+        <a href="{% url 'cv_profile' %}#mejorar">
+          <span class="jp-mark "><svg class="jp-icon" aria-hidden="true"><use href="#jp-stars"/></svg></span><span class="jp-grow"><strong>Mejorar mi perfil</strong><br>Entrevista guiada, CV y GitHub</span><svg class="jp-icon" aria-hidden="true"><use href="#jp-right"/></svg>
+        </a>
+      </div>
+      <a class="jp-card jp-meter" href="{% url 'cv_profile' %}">
+        <span class="jp-ring" style="--progress:{% widthratio filled section_count 100 %}%"><b>{% widthratio filled section_count 100 %}%</b></span>
+        <span><strong>Tu perfil</strong><br>{{ filled }} de {{ section_count }} secciones con datos</span>
+      </a>
+    </section>
+  </div>
+{% endblock %}

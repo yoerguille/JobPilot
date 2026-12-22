@@ -1,36 +1,12 @@
-{% load static %}<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JobPilot · Buscar ofertas</title>
-  <script src="{% static 'offers/theme.js' %}"></script>
+{% extends "offers/base.html" %}
+{% load static l10n %}
+{% block title %}Buscar ofertas{% endblock %}
+{% block head %}
   <script defer src="{% static 'offers/fit_progress.js' %}"></script>
-  <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
-</head>
-<body class="min-h-screen bg-emerald-50 font-sans text-emerald-950">
-  <main class="mx-auto max-w-4xl px-5 py-10">
-    {% include "offers/theme_toggle.html" %}
+{% endblock %}
+{% block page %}
     <header>
-      <h1 class="text-4xl font-bold tracking-tight">JobPilot</h1>
-      <nav class="mt-2 flex flex-wrap gap-4" aria-label="Navegación">
-        <a href="{% url 'import_offer' %}" class="font-semibold underline underline-offset-4">Añadir oferta</a>
-        <a href="{% url 'pending_applications' %}" class="font-semibold underline underline-offset-4">Pendientes de aplicar</a>
-        <a href="{% url 'application_list' %}" class="font-semibold underline underline-offset-4">Mis candidaturas</a>
-        <a href="{% url 'cv_profile' %}" class="font-semibold underline underline-offset-4">Perfil</a>
-        {% if user.is_staff and perms.offers.view_technologynote %}
-          <a href="{% url 'technology_dashboard' %}" class="font-semibold underline underline-offset-4">
-            {% if pending_technology_count %}<sup aria-label="{{ pending_technology_count }} tecnologías pendientes">🔔 {{ pending_technology_count }}</sup>{% endif %}Administración
-          </a>
-        {% elif user.is_staff and perms.offers.view_jobboard %}
-          <a href="{% url 'admin:offers_jobboard_changelist' %}" class="font-semibold underline underline-offset-4">Bolsas de empleo</a>
-        {% endif %}
-        {% if user.is_authenticated %}
-          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="font-semibold underline">Cerrar sesión</button></form>
-        {% else %}
-          <a href="{% url 'login' %}" class="font-semibold underline">Iniciar sesión</a>
-        {% endif %}
-      </nav>
+      <h1>{% if result_filter == "recomendadas" %}Recomendadas para ti{% else %}Explorar ofertas{% endif %}</h1>
       {% if source_companies %}
         <details class="mt-2 text-sm text-emerald-800">
           <summary class="cursor-pointer">Fuentes activas para la próxima búsqueda</summary>
@@ -40,8 +16,8 @@
         <p>Activa al menos una bolsa de empleo en Administración para buscar ofertas.</p>
       {% endif %}
     </header>
-    <section class="mt-6" aria-labelledby="criteria-heading">
-      <h2 id="criteria-heading" class="mb-3 text-xl font-semibold">Criterios de búsqueda</h2>
+    <details class="jp-criteria" {% if not searched or form.errors %}open{% endif %}>
+      <summary>Criterios de búsqueda{% if searched %} · {{ form.keywords.value|default:"Todas las ofertas" }} · Editar o buscar de nuevo{% endif %}</summary>
       <form method="post" class="criteria-form space-y-4 rounded-xl border border-emerald-200 bg-white p-5">
         {% csrf_token %}
         {{ form.non_field_errors }}
@@ -67,11 +43,11 @@
           <button type="submit" name="action" value="save" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Guardar criterios</button>
         </div>
       </form>
-    </section>
+    </details>
 
     {% if searched %}
       <section class="mt-6 space-y-3" aria-labelledby="results-heading">
-        <h2 id="results-heading" class="text-xl font-semibold">Resultados{% if consulted %} ({{ total_count }}){% endif %}</h2>
+        <h2 id="results-heading" class="text-xl font-semibold">Resultados{% if consulted %} ({{ matches|length }}){% endif %}</h2>
         {% if source_stats %}
           <details class="text-sm">
             <summary class="cursor-pointer font-semibold">Cobertura de la última búsqueda</summary>
@@ -82,7 +58,7 @@
           </details>
         {% endif %}
         {% if total_count %}
-          <nav class="flex flex-wrap gap-4 text-sm font-semibold text-emerald-800" aria-label="Filtrar resultados">
+          <nav class="jp-tabs" aria-label="Filtrar resultados">
             <a href="?resultados=todas" class="underline underline-offset-4" {% if result_filter == "todas" %}aria-current="page"{% endif %}>Todas ({{ total_count }})</a>
             <a href="?resultados=recomendadas" class="underline underline-offset-4" {% if result_filter == "recomendadas" %}aria-current="page"{% endif %}>Recomendadas para ti ({{ recommended_count }})</a>
             <a href="?resultados=nuevas" class="underline underline-offset-4" {% if result_filter == "nuevas" %}aria-current="page"{% endif %}>Nuevas ({{ new_count }})</a>
@@ -109,16 +85,18 @@
           <p>Vuelve a buscar para reintentar la consulta.</p>
         {% endif %}
         {% if matches %}
+          {% include "offers/quick_filter.html" with offers=True %}
           {% for match in matches %}
-            <article class="space-y-1 rounded-xl border border-emerald-200 bg-white p-5">
-              <h3 class="text-lg font-semibold">{{ match.offer.title }}</h3>
+            <article class="jp-card jp-search space-y-1" data-result data-modality="{{ match.modality|default:'Modalidad sin indicar' }}" data-pay="{{ match.annual_minimum|default_if_none:''|unlocalize }}">
+              <h3 class="text-lg font-semibold"><a href="{% url 'search_offer_fit' match.posting_identity %}?resultados={{ result_filter }}#resumen">{{ match.offer.title }}</a></h3>
               <p>{{ match.offer.company }} · {{ match.offer.location|default:"Ubicación sin indicar" }} · {{ match.sources|join:" / " }}</p>
               <p class="text-sm {% if match.pending %}text-amber-900{% else %}text-emerald-800{% endif %}">{{ match.modality }} · {{ match.geography }}</p>
-              <p class="text-sm text-emerald-800">
-                {% if match.is_new %}<strong>Nueva</strong> · {% endif %}Vista por primera vez el {{ match.first_seen }}
-              </p>
+              {% if match.is_new %}<span class="jp-badge">Nueva</span>{% endif %}
               <p class="text-sm text-emerald-800">{{ match.experience }}</p>
+              {% if match.annual_minimum %}<p class="text-sm">Mínimo bruto anual · {{ match.annual_minimum }} €</p>{% endif %}
               {% include "offers/personal_fit.html" with personal=match.personal_fit %}
+              <details class="jp-reasons"><summary>Por qué aparece</summary>
+              <p class="text-sm">Vista por primera vez el {{ match.first_seen }}</p>
               {% if match.recommendation %}
                 <p class="text-sm text-emerald-800">
                   <strong>Recomendada por tu perfil</strong>
@@ -126,6 +104,7 @@
                 </p>
               {% endif %}
               <p class="text-sm text-emerald-800">Coincide con {{ match.reason }}{% if match.ranking_reason %} · {{ match.ranking_reason }}{% endif %}</p>
+              </details>
               {% if match.links|length > 1 %}
                 <ul class="mt-2 space-y-1">
                   {% for source, url in match.links %}
@@ -137,7 +116,7 @@
               {% endif %}
               <div {% if match.recommendation %}id="fit-{{ match.posting_identity }}" data-fit-result{% endif %} class="mt-2 space-y-1">
                 {% if match.fit_review %}
-                  <p><strong>{{ match.fit_verdict }}</strong>{% if match.fit_review.fit_stars %} · {{ match.fit_review.fit_stars }}/5{% endif %}</p>
+                  <p><strong class="jp-badge" data-verdict="{{ match.fit_review.verdict }}">{{ match.fit_verdict }}</strong>{% if match.fit_review.fit_stars %} · {{ match.fit_review.fit_stars }}/5{% endif %}</p>
                   <p class="text-sm">{{ match.fit_review.rationale }}</p>
                   {% if match.fit_review.context_warning %}<p class="text-sm text-amber-900">{{ match.fit_review.context_warning }}</p>{% endif %}
                   {% if match.fit_review.question %}<p class="text-sm"><strong>Pregunta pendiente</strong> · {{ match.fit_review.question }}</p>{% endif %}
@@ -180,6 +159,4 @@
         {% endif %}
       </section>
     {% endif %}
-  </main>
-</body>
-</html>
+{% endblock %}

@@ -1,31 +1,28 @@
-{% load static %}<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JobPilot · {% if pending %}Pendientes de aplicar{% else %}Mis candidaturas{% endif %}</title>
-  <script src="{% static 'offers/theme.js' %}"></script>
-  <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
-</head>
-<body class="min-h-screen bg-emerald-50 font-sans text-emerald-950">
-  <main class="mx-auto max-w-4xl px-5 py-10">
-    {% include "offers/theme_toggle.html" %}
-    <nav class="flex flex-wrap gap-4" aria-label="Navegación">
-      <a href="{% url 'search' %}" class="underline underline-offset-4">Volver a la búsqueda</a>
-      {% if pending %}
-        <a href="{% url 'import_offer' %}" class="underline underline-offset-4">Añadir oferta</a>
-        <a href="{% url 'application_list' %}" class="underline underline-offset-4">Mis candidaturas</a>
-      {% else %}
-        <a href="{% url 'pending_applications' %}" class="underline underline-offset-4">Pendientes de aplicar</a>
-      {% endif %}
+{% extends "offers/base.html" %}
+{% load static %}
+{% block title %}{% if pending %}Pendientes de aplicar{% else %}Mis candidaturas{% endif %}{% endblock %}
+{% block page %}
+    <h1 class="mt-6 text-4xl font-bold tracking-tight">{% if pending %}Guardadas{% else %}Mis candidaturas{% endif %}</h1>
+    {% if pending %}
+      <p>Pendientes de aplicar · {{ applications|length }}</p>
+      <nav class="jp-tabs" aria-label="Filtrar guardadas">
+        <a href="{% url 'pending_applications' %}" {% if not selected %}aria-current="page"{% endif %}>Todas</a>
+        <a href="?filtro=preguntas" {% if selected == "preguntas" %}aria-current="page"{% endif %}>Con preguntas</a>
+        <a href="?filtro=cv" {% if selected == "cv" %}aria-current="page"{% endif %}>CV preparados</a>
+        <a href="?filtro=sin-valorar" {% if selected == "sin-valorar" %}aria-current="page"{% endif %}>Sin valorar</a>
+      </nav>
+    {% else %}
+    <nav class="jp-tabs" aria-label="Vista de candidaturas">
+      <a href="?vista=tablero&amp;estado={{ selected_status }}" {% if board %}aria-current="page"{% endif %}>Tablero</a>
+      <a href="?vista=lista&amp;estado={{ selected_status }}" {% if not board %}aria-current="page"{% endif %}>Lista</a>
     </nav>
-    <h1 class="mt-6 text-4xl font-bold tracking-tight">{% if pending %}Pendientes de aplicar{% else %}Mis candidaturas{% endif %}</h1>
-    {% if not pending %}
     <form method="get" class="criteria-form mt-6 flex flex-wrap gap-4 rounded-xl border border-emerald-200 bg-white p-5">
+      {% if not board %}<input type="hidden" name="vista" value="lista">{% endif %}
       <div>
         <label for="application-status">Estado</label>
         <select id="application-status" name="estado">
           <option value="">Todos los estados</option>
+          <option value="interviews"{% if selected_status == "interviews" %} selected{% endif %}>Entrevistas y pruebas</option>
           {% for value, label in statuses %}
             <option value="{{ value }}"{% if value == selected_status %} selected{% endif %}>{{ label }}</option>
           {% endfor %}
@@ -34,42 +31,24 @@
       <button type="submit" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Filtrar</button>
     </form>
     {% endif %}
+    {% if applications %}{% include "offers/quick_filter.html" with offers=pending %}{% endif %}
+    {% if board and applications %}
+      <div class="jp-board">
+        {% for label, items in columns %}
+          <section>
+            <h2>{{ label }} <span class="jp-badge">{{ items|length }}</span></h2>
+            {% for application in items %}{% include "offers/application_card.html" %}
+            {% empty %}<p>Sin candidaturas en esta fase.</p>{% endfor %}
+          </section>
+        {% endfor %}
+      </div>
+    {% else %}
     <section class="mt-6 space-y-3" aria-label="Candidaturas guardadas">
       {% for application in applications %}
-        <article class="space-y-1 rounded-xl border border-emerald-200 bg-white p-5">
-          <h2 class="text-lg font-semibold">{% if pending %}<a href="{% url 'application_detail' application.pk %}" class="underline underline-offset-4">{{ application.title }}</a>{% else %}{{ application.title }}{% endif %}</h2>
-          <p>{{ application.company }} · {{ application.location|default:"Ubicación sin indicar" }}</p>
-          {% for source, url in application.original_links %}
-            <a href="{{ url }}" target="_blank" rel="noopener" class="text-sm underline underline-offset-4">{{ source }}<span class="sr-only"> · Ver anuncio original de {{ application.title }} (se abre en una pestaña nueva)</span></a>
-          {% endfor %}
-          {% if pending %}
-            <p>Encaje · <strong>{{ application.fit_verdict }}</strong></p>
-            {% include "offers/personal_fit.html" with personal=application.personal_fit %}
-            {% if application.pending_question %}<p><strong>Pregunta pendiente</strong> · {{ application.pending_question }}</p>{% endif %}
-            {% if application.offer_snapshot.modality %}<p>{{ application.offer_snapshot.modality }}</p>{% endif %}
-            {% if application.prepared_cv_version_id %}<p>CV guardado</p>{% endif %}
-            {% include "offers/pending_fit_button.html" %}
-          {% else %}
-          <p class="text-sm"><strong>{{ application.get_status_display }}</strong> · Fecha de aplicación: {{ application.applied_at|date:"SHORT_DATE_FORMAT" }}</p>
-          <a href="{% url 'application_detail' application.pk %}" class="mt-2 inline-block font-semibold underline underline-offset-4">Ver candidatura<span class="sr-only"> de {{ application.title }}</span></a>
-          <form method="post" action="{% url 'application_detail' application.pk %}" class="criteria-form mt-2 flex flex-wrap gap-3">
-            {% csrf_token %}
-            <input type="hidden" name="return_to" value="application_list">
-            <input type="hidden" name="estado" value="{{ selected_status }}">
-            <div>
-              <label for="status-{{ application.pk }}">Cambiar estado<span class="sr-only"> de {{ application.title }}</span></label>
-              <select id="status-{{ application.pk }}" name="status">
-                {% for value, label in statuses %}
-                  <option value="{{ value }}"{% if value == application.status %} selected{% endif %}>{{ label }}</option>
-                {% endfor %}
-              </select>
-            </div>
-            <button type="submit" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Guardar estado</button>
-          </form>
-          {% endif %}
-        </article>
+        {% include "offers/application_card.html" %}
       {% empty %}
-        {% if pending %}
+        {% if selected %}<a class="jp-link" href="{% url 'pending_applications' %}">Sin resultados. Ver todas las guardadas</a>
+        {% elif pending %}
           <p>Las ofertas que marques con «Me interesa» aparecerán aquí.</p>
         {% elif selected_status %}
           <p>No tienes candidaturas en este estado.</p>
@@ -79,6 +58,5 @@
         {% endif %}
       {% endfor %}
     </section>
-  </main>
-</body>
-</html>
+    {% endif %}
+{% endblock %}
