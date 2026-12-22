@@ -6,38 +6,7 @@
 {% endblock %}
 {% block page %}
     <a class="jp-link" href="{% if pending %}{% url 'pending_applications' %}{% else %}{% url 'application_list' %}{% endif %}">← {% if pending %}Pendientes de aplicar{% else %}Mis candidaturas{% endif %}</a>
-    <article class="mt-6 space-y-3 rounded-xl border border-emerald-200 bg-white p-5">
-      <h1 class="text-xl font-semibold">{{ application.title }}</h1>
-      <p>{{ application.company }} · {{ application.location|default:"Ubicación sin indicar" }}</p>
-      <p><strong>{{ application.get_status_display }}</strong>{% if application.applied_at %} · Fecha de aplicación: {{ application.applied_at|date:"SHORT_DATE_FORMAT" }}{% endif %}</p>
-    </article>
-    {% include "offers/offer_tabs.html" %}
-    <div id="resumen" data-panel="resumen">
-      <section class="jp-card space-y-3">
-      {% include "offers/personal_fit.html" with personal=application.personal_fit %}
-      {% with offer=application.offer_snapshot %}
-        {% if offer.modality %}<p>{{ offer.modality }}{% if offer.geography %} · {{ offer.geography }}{% endif %}</p>{% endif %}
-        {% if offer.experience %}<p>{{ offer.experience }}</p>{% endif %}
-        {% if offer.description %}
-          <details open>
-            <summary class="cursor-pointer font-semibold">Descripción de la oferta</summary>
-            <p class="mt-2">{{ offer.description|linebreaksbr }}</p>
-          </details>
-        {% endif %}
-      {% endwith %}
-      <ul class="space-y-1">
-        {% for source, url in application.original_links %}
-          <li><a href="{{ url }}" target="_blank" rel="noopener" class="underline underline-offset-4">Ver anuncio original en {{ source }}<span class="sr-only"> (se abre en una pestaña nueva)</span></a></li>
-        {% endfor %}
-      </ul>
-      {% if pending %}
-        <div class="jp-next">
-          <p>Encaje · <strong>{{ application.fit_verdict }}</strong>{% if application.pending_question %} · Pregunta pendiente{% endif %}</p>
-          <a class="jp-button" href="#encaje">Ver mi encaje</a>
-        </div>
-      {% endif %}
-      </section>
-    </div>
+    {% include "offers/offer_summary.html" with job=application offer=application.offer_snapshot description=application.offer_snapshot.description links=application.original_links review=application.latest_review verdict=application.fit_verdict personal=application.personal_fit %}
     <div id="encaje" data-panel="encaje">
     {% if application.latest_review %}
     <section class="mt-6 space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="fit-heading">
@@ -123,14 +92,14 @@
         <p><a href="{% url 'cv_profile' %}" class="underline underline-offset-4">Completa tu perfil de CV</a> para adaptarlo a esta oferta.</p>
       {% endif %}
     </section>
-    <section data-panel="resumen cv" class="jp-card space-y-3" aria-labelledby="apply-heading">
-      <h2 id="apply-heading" class="text-lg font-semibold">Registrar el envío</h2>
-      <p>Marca la oferta como aplicada cuando hayas enviado tu candidatura en la web original.</p>
-      <form method="post" action="{% url 'application_detail' application.pk %}">
+    <details data-panel="resumen cv" class="jp-card jp-disclosure">
+      <summary><svg class="jp-icon" aria-hidden="true"><use href="#jp-send"/></svg>Registrar el envío</summary>
+      <form method="post" class="jp-actions" action="{% url 'application_detail' application.pk %}">
         {% csrf_token %}
-        <button type="submit" name="action" value="mark_applied" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Marcar como aplicada</button>
+        <p>¿Ya has enviado la candidatura en la web original?</p>
+        <button type="submit" name="action" value="mark_applied" class="jp-button">Marcar como aplicada</button>
       </form>
-    </section>
+    </details>
     {% else %}
     <section id="cv" data-panel="cv" class="jp-card space-y-3" aria-labelledby="sent-cv-heading">
       <h2 id="sent-cv-heading" class="text-lg font-semibold">CV enviado</h2>
@@ -157,28 +126,6 @@
       {% else %}
         <p>Guarda una versión del CV para esta oferta antes de vincularla.</p>
       {% endif %}
-    </section>
-    <section data-panel="resumen" class="jp-card space-y-3" aria-labelledby="status-heading">
-      <h2 id="status-heading" class="text-lg font-semibold">Cambiar estado</h2>
-      <form method="post" class="criteria-form space-y-3">
-        {% csrf_token %}
-        <div>
-          {{ status_form.status.label_tag }}
-          {{ status_form.status }}
-          {{ status_form.status.errors }}
-        </div>
-        <button type="submit" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Guardar estado</button>
-      </form>
-    </section>
-    <section data-panel="resumen" class="jp-card space-y-3" aria-labelledby="history-heading">
-      <h2 id="history-heading" class="text-lg font-semibold">Historial de estados</h2>
-      <ol class="space-y-1">
-        {% for event in application.status_history.all %}
-          <li><time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"SHORT_DATETIME_FORMAT" }}</time> · {{ event.get_status_display }}</li>
-        {% empty %}
-          <li>Todavía no hay cambios registrados.</li>
-        {% endfor %}
-      </ol>
     </section>
     {% endif %}
 {% endblock %}

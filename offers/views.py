@@ -268,9 +268,11 @@ def offer_fit_response(request, match, fit_url, back_url, *, pending=False):
         response = assistant_response(request, assistant, fit_url)
         if response is not None:
             return response
-    keys = {posting_identity(url) for _, url in application_links(match)}
+    links = application_links(match)
+    keys = {posting_identity(url) for _, url in links}
     return render(request, "offers/search_offer_fit.html", {
         "match": match,
+        "links": links,
         "personal": personal_fit(match, list(profile.preferences.all()) if profile else []),
         "posting": posting_identity(match["offer"]["url"]),
         "review": review,

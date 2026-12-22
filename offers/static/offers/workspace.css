@@ -247,9 +247,60 @@ button[data-loading][aria-busy="true"]::before {
 .jp-login .jp-brand { display: flex; align-items: center; gap: 8px; padding-left: 0; }
 .jp-login .jp-button { width: 100%; }
 .jp-main .jp-status { padding: 12px 16px; border-radius: 12px; color: var(--accent); background: var(--wash); }
-.jp-main .jp-next { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
-.jp-main .jp-next .jp-button { flex: none; }
-.jp-main .jp-next p { color: var(--sub); flex: 1 1 210px; font-size: 14px; }
+.jp-application-heading { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; margin: 24px 0; }
+.jp-application-heading .jp-mark { width: 54px; height: 54px; font-size: 24px; }
+.jp-application-heading p { color: var(--sub); margin-top: 3px; }
+.jp-application-state { color: var(--sub); font-size: 13px; }
+.jp-application-heading .jp-application-state { text-align: right; }
+.jp-summary-save { display: flex; flex-wrap: wrap; gap: 8px; }
+.jp-summary-save .jp-button { color: var(--accent); background: var(--wash); }
+.jp-summary-save .jp-button:hover { border-color: var(--accent); }
+article .jp-application-state { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 12px 0; }
+.jp-card-editor { border-top: 1px solid var(--line); padding-top: 10px; font-size: 14px; }
+.jp-application-facts, .jp-application-facts dl { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.jp-application-facts dl { flex: 1 1 auto; align-items: flex-start; }
+.jp-application-facts dl > div { flex: 1 1 105px; }
+.jp-application-facts dt { font-size: 13px; color: var(--sub); margin-bottom: 4px; }
+.jp-application-facts dd { font-weight: 650; }
+.jp-application-facts a.jp-badge:hover { text-decoration: underline; }
+.jp-status-editor form { align-items: end; }
+.jp-status-editor[open] > summary { display: flex; width: fit-content; margin-left: auto; }
+.jp-status-editor form > div { min-width: 0; }
+.jp-disclosure > summary, .jp-sources a { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.jp-disclosure > summary svg { color: var(--accent); }
+.jp-disclosure > summary::-webkit-details-marker, .jp-status-editor > summary::-webkit-details-marker { display: none; }
+.jp-disclosure > summary::after, .jp-status-editor > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  margin: 0 5px 4px auto;
+  transform: rotate(45deg);
+  flex: none;
+}
+.jp-disclosure[open] > summary::after, .jp-status-editor[open] > summary::after { transform: rotate(225deg); margin-block: 4px 0; }
+.jp-description { max-width: 75ch; margin-top: 16px; line-height: 1.7; }
+.jp-history li { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-top: 12px; font-size: 14px; }
+.jp-history time { color: var(--sub); }
+.jp-sources a { font-size: 14px; gap: 4px; }
+.jp-sources svg { width: 16px; height: 16px; }
+.jp-application-filters, .jp-application-filters form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.jp-application-filters .jp-filter { flex: 1 1 280px; margin: 0; }
+.jp-application-filters form { min-width: 0; }
+.jp-application-filters select { flex: 1 1 200px; min-width: 0; text-overflow: ellipsis; }
+@media (max-width: 700px) {
+  .jp-application-heading { grid-template-columns: auto 1fr; margin: 14px 0; gap: 10px; }
+  .jp-application-heading .jp-mark { width: 40px; height: 40px; font-size: 18px; }
+  .jp-summary-save { grid-column: 1 / -1; }
+  .jp-application-heading .jp-application-state { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+  .jp-application-facts dl { flex-basis: 100%; gap: 10px; }
+  .jp-application-facts dl > div { flex-basis: 80px; font-size: 14px; }
+  .jp-application-facts .jp-button, .jp-status-editor, .jp-status-editor[open] > summary { width: 100%; }
+  .jp-application-filters form { width: 100%; }
+  .jp-application-facts .jp-button { justify-content: center; }
+  .jp-status-editor > summary::after { margin-left: 0; }
+}
 .jp-main .profile-sections, .jp-main .profile-section, .jp-main .profile-identity > div { min-width: 0; }
 .jp-main .profile-sections > .profile-section { margin-top: 12px; }
 .jp-main :is([data-panel], section, nav) { scroll-margin-top: 15px; }
