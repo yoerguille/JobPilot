@@ -1,0 +1,5 @@
+<a href="{{ link.url }}" {% if link.active %}aria-current="page"{% endif %}>
+  <svg class="jp-icon" aria-hidden="true"><use href="#jp-{{ link.icon }}"/></svg>
+  {% if compact and link.icon == "work" %}Enviadas{% elif compact and link.icon == "user" %}Perfil{% else %}{{ link.label }}{% endif %}
+  {% if link.count and not compact %}<span>{{ link.count }}</span>{% endif %}
+</a>

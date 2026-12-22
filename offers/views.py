@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
 from django.conf import settings
+from django.contrib import messages
 from django.core import signing
 from django.db import transaction
 from django.http import Http404, HttpResponse
@@ -17,7 +18,10 @@ from .automatic_fit import fit_progress, schedule_fits
 from .connectors import ashby, greenhouse, jobicy, lever, remotive, tecnoempleo
 from .connectors.common import BoardError
 from .cv import get_or_create_cv_version
-from .cv_ai import APPLICATION_VERDICTS, CVGenerationError, CVGenerationForm, CVTextForm, cv_text_content, generate_cv_text, text_sections
+from .cv_ai import (
+    APPLICATION_VERDICTS, SECTION_TITLES, CVGenerationError, CVGenerationForm, CVTextForm, cv_text_content,
+    generate_cv_text, text_sections,
+)
 from .forms import ApplicationStatusForm, CriteriaForm, SentCVVersionForm
 from .history import save_search
 from .manual_import import ImportOfferForm
@@ -28,6 +32,8 @@ from .models import (
 )
 from .offer_fit import get_offer_fit
 from .personal_fit import personal_fit
+from .preference_pay import annual_minimum
+from .profile import SECTIONS, profile_snapshot, section_summary
 from .recommendations import recommended_matches
 
 
@@ -51,6 +57,44 @@ def fetch_job_board(board):
     raise BoardError("Fuente desconocida.")
 
 
+def current_snapshot(criteria):
+    snapshot = SearchSnapshot.objects.filter(pk=1).first()
+    if snapshot and snapshot.data.get("criteria") == [criteria.keywords, criteria.location, criteria.modality]:
+        return snapshot
+
+
+INTERVIEWS = (ApplicationStatus.INTERVIEW, ApplicationStatus.TECHNICAL_INTERVIEW, ApplicationStatus.TECHNICAL_ASSESSMENT)
+
+
+def home(request):
+    # Old bookmarks and forms used the root URL for search.
+    if request.method == "POST" or "resultados" in request.GET:
+        return search(request)
+    profile = CVProfile.objects.filter(pk=1).first()
+    filled = 0
+    if profile:
+        sections, _ = profile_snapshot(profile)
+        filled = sum(bool(section_summary(key, sections[key])) for key in SECTIONS)
+    criteria = Criteria.objects.filter(pk=1).first() or Criteria(pk=1)
+    snapshot = current_snapshot(criteria)
+    recommendations, signals = recommended_matches(snapshot.data["matches"]) if snapshot else ([], False)
+    fit_progress(recommendations)
+    saved = list(Application.objects.filter(status=ApplicationStatus.INTERESTED).order_by("-pk"))
+    attach_latest_reviews(saved)
+    sent = Application.objects.exclude(status=ApplicationStatus.INTERESTED)
+    interviews = sent.filter(status__in=INTERVIEWS).order_by("-applied_at")
+    return render(request, "offers/home.html", {
+        "first_name": profile.full_name.split()[0] if profile and profile.full_name.strip() else "",
+        "filled": filled, "section_count": len(SECTIONS),
+        "searched": bool(snapshot), "has_signals": signals,
+        "recommendations": recommendations[:4], "recommended_count": len(recommendations),
+        "saved_count": len(saved), "sent_count": sent.count(),
+        "question": next((app for app in saved if app.pending_question), None),
+        "ready_count": sum(bool(app.prepared_cv_version_id) for app in saved),
+        "interview_count": interviews.count(), "next_interview": interviews.first(),
+    })
+
+
 def search(request):
     criteria = Criteria.objects.filter(pk=1).first() or Criteria(pk=1)
     form = CriteriaForm(request.POST if request.method == "POST" else None, instance=criteria)
@@ -64,8 +108,8 @@ def search(request):
         context["pending_technology_count"] = TechnologyNote.objects.filter(published=False).count()
 
     if request.method != "POST":
-        snapshot = SearchSnapshot.objects.filter(pk=1).first()
-        if snapshot and snapshot.data["criteria"] == [criteria.keywords, criteria.location, criteria.modality]:
+        snapshot = current_snapshot(criteria)
+        if snapshot:
             result_filter = request.GET.get("resultados", "todas")
             if result_filter not in RESULT_FILTERS:
                 result_filter = "todas"
@@ -77,6 +121,8 @@ def search(request):
                 visible = recommended
             elif result_filter != "todas":
                 visible = [result for result in results if result["is_new"] == (result_filter == "nuevas")]
+            for match in visible:
+                match["annual_minimum"] = annual_minimum(match["offer"].get("description") or "")
             context.update(
                 searched=True,
                 progress=fit_progress(recommended),
@@ -134,7 +180,7 @@ def mark_application(request, posting):
 
 @require_POST
 def save_interested_offer(request, posting):
-    return save_search_application(posting, interested=True)
+    return save_search_application(posting, interested=True, open_cv=request.POST.get("next") == "cv")
 
 
 def search_match(posting):
@@ -239,7 +285,7 @@ def offer_fit_response(request, match, fit_url, back_url, *, pending=False):
     })
 
 
-def save_search_application(posting, *, interested):
+def save_search_application(posting, *, interested, open_cv=False):
     match = search_match(posting)
     profile = CVProfile.objects.filter(pk=1).first()
     try:
@@ -251,6 +297,8 @@ def save_search_application(posting, *, interested):
     except ConflictingApplications:
         return HttpResponse("Esta vacante coincide con varias candidaturas guardadas.", status=409)
     if interested and application.status == ApplicationStatus.INTERESTED:
+        if open_cv:
+            return redirect(reverse("application_detail", args=[application.pk]) + "#cv")
         return redirect("pending_applications")
     return redirect("application_detail", pk=application.pk)
 
@@ -259,11 +307,24 @@ def application_list(request):
     status = request.GET.get("estado", "")
     statuses = ApplicationStatus.submitted_choices()
     applications = Application.objects.exclude(status=ApplicationStatus.INTERESTED).order_by("-applied_at", "-pk")
-    if status in dict(statuses):
+    if status == "interviews":
+        applications = applications.filter(status__in=INTERVIEWS)
+    elif status in dict(statuses):
         applications = applications.filter(status=status)
     else:
         status = ""
+    groups = [
+        ("Enviadas", [ApplicationStatus.APPLIED]),
+        ("En proceso", INTERVIEWS),
+        ("Con respuesta", [ApplicationStatus.OFFER_RECEIVED, ApplicationStatus.REJECTED]),
+    ]
+    board = request.GET.get("vista") != "lista"
+    columns = []
+    if board:
+        for label, stages in groups:
+            columns.append((label, [app for app in applications if app.status in stages]))
     return render(request, "offers/application_list.html", {
+        "board": board, "columns": columns,
         "applications": applications,
         "selected_status": status,
         "statuses": statuses,
@@ -298,9 +359,20 @@ def attach_latest_reviews(applications):
 def pending_applications(request):
     applications = list(Application.objects.filter(status=ApplicationStatus.INTERESTED).order_by("-pk"))
     attach_latest_reviews(applications)
+    for app in applications:
+        app.annual_minimum = annual_minimum(app.offer_snapshot.get("description") or "")
+    selected = request.GET.get("filtro", "")
+    if selected == "cv":
+        applications = [app for app in applications if app.prepared_cv_version_id]
+    elif selected == "preguntas":
+        applications = [app for app in applications if app.pending_question]
+    elif selected == "sin-valorar":
+        applications = [app for app in applications if not app.latest_review]
+    else:
+        selected = ""
     return render(request, "offers/application_list.html", {
         "applications": applications,
-        "pending": True,
+        "pending": True, "selected": selected,
     })
 
 
@@ -341,7 +413,11 @@ def application_detail(request, pk):
         change_application_status(application.pk, form.cleaned_data["status"])
         if request.POST.get("return_to") == "application_list":
             status_filter = request.POST.get("estado", "")
-            query = {"estado": status_filter} if status_filter in dict(ApplicationStatus.submitted_choices()) else None
+            query = {}
+            if status_filter in dict(ApplicationStatus.submitted_choices()) or status_filter == "interviews":
+                query["estado"] = status_filter
+            if request.POST.get("vista") == "lista":
+                query["vista"] = "lista"
             return redirect(reverse("application_list", query=query))
         return redirect("application_detail", pk=application.pk)
 
@@ -392,7 +468,7 @@ def pending_application_detail(request, application, post_data, action):
             if editor.is_valid():
                 content = editor.content(profile)
                 if action == "save_ai_cv":
-                    return save_prepared_cv(application, content)
+                    return save_prepared_cv(request, application, content)
                 context.update(content, cv_sections=text_sections(content), show_preview=True)
         elif ai_content:
             editor = CVTextForm(initial=ai_content["text_sections"] | {
@@ -427,11 +503,17 @@ def pending_application_detail(request, application, post_data, action):
                     attach_application_fit(request, application)
         if review and review.get("question_id") != application.latest_review.get("question_id"):
             review = review | {"question": "", "question_id": ""}
+        if editor:
+            language = int(editor["cv_language"].value() == "en")
+            context["editor_labels"] = {key: titles[language] for key, titles in SECTION_TITLES.items()}
+            if not context.get("show_preview"):
+                content = cv_text_content(profile, {key: editor[key].value() or "" for key in editor.fields})
+                context.update(content, cv_sections=text_sections(content), show_preview=True)
         context.update(text_form=editor, adaptation_review=review, review_token=review_token)
     return render(request, "offers/application_detail.html", context)
 
 
-def save_prepared_cv(application, content):
+def save_prepared_cv(request, application, content):
     with transaction.atomic():
         version = get_or_create_cv_version(
             application.offer_snapshot["posting_key"], application.title, application.company, content,
@@ -441,4 +523,6 @@ def save_prepared_cv(application, content):
         )
         if not updated:
             transaction.set_rollback(True)
+    if updated:
+        messages.success(request, "CV guardado. Ya puedes descargar el PDF y enviarlo en el portal de empleo.")
     return redirect(reverse("application_detail", args=[application.pk]) + "#cv")

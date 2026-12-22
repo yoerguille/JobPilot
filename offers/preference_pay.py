@@ -44,8 +44,7 @@ def pay_label(preference):
             f"{preference.get_period_display().lower()}")
 
 
-def compare_pay(preference, description):
-    """Report partial overlap and missing or mixed units as unresolved."""
+def advertised_pay(description):
     offers = []
     for line in re.split(r"[\n;!?]|[.]\s+", description):
         text = normalize(line)
@@ -68,6 +67,26 @@ def compare_pay(preference, description):
                     low = None
             excerpt = line[max(0, hit.start() - 20):hit.end() + 30].strip()
             offers.append((units, basis, period, low, high, excerpt))
+    return offers
+
+
+def annual_minimum(description):
+    """Sort only explicit, comparable annual gross salaries in euros."""
+    if not re.search(CURRENCY, description, re.I):
+        return None
+    offers = advertised_pay(description)
+    if len(offers) != 1:
+        return None
+    units, basis, period, low, high, _ = offers[0]
+    if units != {"EUR"} or basis != {"gross"} or period != {"year"}:
+        return None
+    if low is not None and (high is None or high >= low):
+        return low
+
+
+def compare_pay(preference, description):
+    """Report partial overlap and missing or mixed units as unresolved."""
+    offers = advertised_pay(description)
     if not offers:
         return None, "Salario sin concretar."
     if len(offers) != 1:

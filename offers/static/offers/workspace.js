@@ -1,0 +1,152 @@
+(() => {
+  const menu = document.getElementById("menu");
+  const opener = document.querySelector(".jp-menu");
+  const narrow = matchMedia("(max-width: 1000px)");
+
+  function toggleMenu(open) {
+    document.body.classList.toggle("menu-open", open);
+    opener.setAttribute("aria-expanded", String(open));
+    for (const selector of [".jp-main", ".jp-top", ".jp-bottom"]) {
+      document.querySelector(selector).inert = open;
+    }
+    if (open) menu.querySelector(".jp-close").focus();
+    else if (narrow.matches) opener.focus();
+  }
+
+  opener.addEventListener("click", event => {
+    event.preventDefault();
+    toggleMenu(true);
+  });
+  for (const link of document.querySelectorAll(".jp-close, .jp-veil")) {
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      toggleMenu(false);
+    });
+  }
+  window.addEventListener("keydown", event => {
+    if (event.key === "Escape" && document.body.classList.contains("menu-open")) toggleMenu(false);
+  });
+  narrow.addEventListener("change", () => toggleMenu(false));
+  window.addEventListener("pageshow", event => {
+    if (event.persisted && document.body.classList.contains("menu-open")) toggleMenu(false);
+  });
+
+  // Keep the full form in the DOM, including draft fields in inactive sections.
+  const tabs = document.querySelector("[data-tabs]");
+  if (tabs) {
+    const links = Array.from(tabs.querySelectorAll("a"));
+    const panels = document.querySelectorAll("[data-panel]");
+    const invalid = document.querySelector(".errorlist, [data-state=error], [data-panel] [role=alert]");
+    function activate(initial) {
+      const target = document.getElementById(location.hash.slice(1));
+      const key = (initial && invalid?.closest("[data-panel]")?.dataset.panel)
+        || target?.closest("[data-panel]")?.dataset.panel || location.hash.slice(1);
+      const active = links.find(link => link.hash === "#" + key)
+        || links.find(link => link.hash === "#" + document.querySelector("[data-default]")?.dataset.panel)
+        || links[0];
+      for (const link of links) {
+        if (link === active) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      }
+      for (const panel of panels) panel.hidden = !panel.dataset.panel.split(" ").includes(active.hash.slice(1));
+      if (target?.matches("details[data-section]")) {
+        target.open = true;
+        target.scrollIntoView();
+      } else if (!initial || location.hash) {
+        tabs.scrollIntoView({block: "start"});
+      }
+    }
+    activate(true);
+    window.addEventListener("hashchange", () => activate(false));
+  }
+
+  const filter = document.querySelector(".jp-filter");
+  if (filter) {
+    const normal = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const results = [...document.querySelectorAll("[data-result]")];
+    const input = filter.querySelector("input");
+    const mode = filter.querySelector("[data-mode]");
+    const fit = filter.querySelector("[data-fit]");
+    const order = filter.querySelector("[data-order]");
+    const verdict = item => item.querySelector("[data-verdict]")?.dataset.verdict || "none";
+    const rank = item => ({apply: 3, check: 2, low_priority: 1})[verdict(item)] || 0;
+    if (mode) {
+      for (const label of new Set(results.map(item => item.dataset.modality))) {
+        mode.add(new Option(label, label));
+      }
+      if (!results.some(item => item.dataset.pay)) order.querySelector('[value="pay"]').disabled = true;
+    }
+    function refresh() {
+      if (fit) {
+        const choices = new Set([...fit.options].map(option => option.value));
+        for (const badge of document.querySelectorAll("[data-result] [data-verdict]")) {
+          const key = badge.dataset.verdict;
+          if (!key || choices.has(key)) continue;
+          choices.add(key);
+          fit.add(new Option(badge.textContent.trim(), key));
+        }
+      }
+      const terms = normal(input.value.trim()).split(/\s+/);
+      let count = 0;
+      for (const result of results) {
+        const name = normal(result.querySelector("h2, h3").textContent + " " + result.querySelector("p").textContent);
+        result.hidden = !terms.every(term => name.includes(term))
+          || Boolean(mode?.value && result.dataset.modality !== mode.value)
+          || Boolean(fit?.value && verdict(result) !== fit.value);
+        if (!result.hidden) count++;
+      }
+      if (order && results.length) {
+        const sorted = results.slice();
+        if (order.value === "fit") sorted.sort((a, b) => rank(b) - rank(a));
+        if (order.value === "pay") sorted.sort((a, b) => Number(b.dataset.pay) - Number(a.dataset.pay));
+        const container = results[0].parentNode;
+        const current = container.querySelectorAll("[data-result]");
+        if (sorted.some((item, index) => item !== current[index])) {
+          container.append(...sorted);
+        }
+      }
+      for (const column of document.querySelectorAll(".jp-board > section")) {
+        column.querySelector(".jp-badge").textContent = column.querySelectorAll("[data-result]:not([hidden])").length;
+      }
+      filter.querySelector("span").textContent = input.value || mode?.value || fit?.value ? count + " de " + results.length : "";
+    }
+    filter.hidden = false;
+    filter.addEventListener("input", refresh);
+    document.addEventListener("fits-updated", refresh);
+    window.addEventListener("pageshow", refresh);
+  }
+
+  const labels = document.getElementById("editor-labels");
+  if (labels) {
+    const editor = document.querySelector(".jp-editor form");
+    const sheet = document.querySelector(".jp-preview .cv-sheet");
+    const fields = Object.entries(JSON.parse(labels.textContent));
+    function preview() {
+      sheet.querySelectorAll(".cv-headline, section").forEach(element => element.remove());
+      for (const [name, title] of fields) {
+        const text = editor.elements.namedItem(name).value.trim();
+        if (!text) continue;
+        const paragraph = document.createElement("p");
+        paragraph.textContent = text;
+        if (name === "headline") {
+          paragraph.className = "cv-headline";
+          sheet.querySelector("h2").after(paragraph);
+        } else {
+          const section = document.createElement("section");
+          const heading = document.createElement("h3");
+          heading.textContent = title;
+          paragraph.className = "cv-description";
+          section.append(heading, paragraph);
+          sheet.append(section);
+        }
+      }
+    }
+    // Enter in a headline must not submit the first button and regenerate the draft.
+    editor.elements.namedItem("headline").addEventListener("keydown", event => {
+      if (event.key === "Enter") event.preventDefault();
+    });
+    editor.addEventListener("input", preview);
+    window.addEventListener("pageshow", preview);
+    editor.querySelector('[value="preview_ai_cv"]').hidden = true;
+  }
+})();

@@ -1,0 +1,59 @@
+{% load static workspace %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JobPilot · {% block title %}Inicio{% endblock %}</title>
+  <script src="{% static 'offers/theme.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
+  {% block head %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'offers/workspace.css' %}">
+  <script defer src="{% static 'offers/workspace.js' %}"></script>
+</head>
+<body>
+  {% workspace as space %}
+  {% include "offers/symbols.html" %}
+  <a class="jp-skip" href="#contenido">Saltar al contenido</a>
+  <header class="jp-top">
+    <a class="jp-menu" href="#menu" aria-label="Abrir menú" aria-controls="menu"><svg class="jp-icon" aria-hidden="true"><use href="#jp-menu"/></svg></a>
+    <strong>{{ space.title }}</strong>
+    <a class="jp-button" href="{% url 'import_offer' %}"><svg class="jp-icon" aria-hidden="true"><use href="#jp-plus"/></svg> Añadir oferta</a>
+  </header>
+  <aside id="menu" class="jp-side" aria-label="Menú principal">
+    <a href="{% url 'home' %}" class="jp-brand"><svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true"><path fill="#00825f" d="M2 15 36 2q3-1 2 2L25 37q-1 3-3 0l-6-13L32 8 13 21 2 18q-3-1 0-3Z"/><path fill="#50c49c" d="m13 23 2 6-9 5z"/></svg><span>Job<b>Pilot</b></span></a>
+    <a href="#contenido" class="jp-close">Cerrar menú</a>
+    <nav aria-label="Navegación">
+      {% for link in space.links %}
+        {% if forloop.counter == 2 %}<small>Empleo</small>{% elif forloop.counter == 6 %}<small>Mi espacio</small>{% endif %}
+        {% include "offers/nav_link.html" %}
+      {% endfor %}
+    </nav>
+    <div class="jp-settings">
+      {% if user.is_staff and perms.offers.view_technologynote %}
+        <a href="{% url 'technology_dashboard' %}"><svg class="jp-icon" aria-hidden="true"><use href="#jp-config"/></svg> Administración {% if pending_technology_count %}<sup aria-label="{{ pending_technology_count }} tecnologías pendientes">{{ pending_technology_count }}</sup>{% endif %}</a>
+      {% elif user.is_staff and perms.offers.view_jobboard %}
+        <a href="{% url 'admin:offers_jobboard_changelist' %}">Bolsas de empleo</a>
+      {% endif %}
+      {% include "offers/theme_toggle.html" %}
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Cerrar sesión</button></form>
+      {% else %}
+        <a href="{% url 'login' %}">Iniciar sesión</a>
+      {% endif %}
+    </div>
+    <a href="{% url 'cv_profile' %}" class="jp-account">
+      <span class="jp-avatar">{{ space.initials }}</span>
+      <span><strong>{{ space.name }}</strong><br>Ver perfil</span><svg class="jp-icon" aria-hidden="true"><use href="#jp-right"/></svg>
+    </a>
+  </aside>
+  <a href="#contenido" class="jp-veil" tabindex="-1" aria-hidden="true"></a>
+  <main id="contenido" tabindex="-1" class="jp-main {% block layout %}{% endblock %}">
+    {% block page %}{% endblock %}
+  </main>
+  <nav class="jp-bottom" aria-label="Navegación móvil">
+    {% for link in space.links %}
+      {% if link.icon != "file" and link.icon != "stars" %}{% include "offers/nav_link.html" with compact=True %}{% endif %}
+    {% endfor %}
+  </nav>
+</body>
+</html>

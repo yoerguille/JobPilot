@@ -1,23 +1,12 @@
-{% load static %}<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JobPilot · Mi perfil</title>
-  <script src="{% static 'offers/theme.js' %}"></script>
-  <link rel="stylesheet" href="{% static 'offers/jobpilot.css' %}">
+{% extends "offers/base.html" %}
+{% load static %}
+{% block title %}Mi perfil{% endblock %}
+{% block head %}
   <link rel="stylesheet" href="{% static 'offers/profile.css' %}">
   <script src="{% static 'offers/cv_profile.js' %}" defer></script>
-</head>
-<body class="bg-emerald-50 text-emerald-950">
-  <main class="profile-page">
-    <div class="profile-nav">
-      <nav aria-label="Navegación">
-        <a href="{% url 'search' %}">← Volver a la búsqueda</a>
-        <a href="{% url 'pending_applications' %}">Pendientes de aplicar</a>
-      </nav>
-      {% include "offers/theme_toggle.html" %}
-    </div>
+{% endblock %}
+{% block layout %}profile-page{% endblock %}
+{% block page %}
     <h1>Mi perfil</h1>
     {% for message in messages %}<p role="status" class="profile-notice">{{ message }}</p>{% endfor %}
     {% if not stale %}<button type="submit" form="profile-editor" name="action" value="draft" hidden>Guardar borrador</button>{% endif %}
@@ -28,21 +17,26 @@
         <p>{{ profile.headline|default:"Empieza por la sección que prefieras." }}</p>
       </div>
       <nav aria-label="Currículum">
-        {% if not stale %}
-          <button type="submit" form="profile-editor" class="profile-button" name="action" value="import">Importar CV{% if suggestions %} · {{ suggestions }} por revisar{% endif %}</button>
-          <button type="submit" form="profile-editor" class="profile-button" name="action" value="clarifications">Aclaraciones de ofertas</button>
-        {% endif %}
         {% if has_profile %}<a class="profile-button" href="{% url 'cv_preview' %}">Ver vista previa del CV</a>{% endif %}
         <a href="{% url 'cv_versions' %}">Versiones guardadas</a>
       </nav>
     </header>
+    <nav class="jp-tabs" data-tabs aria-label="Secciones de mi perfil">
+      <a href="#informacion">Información</a>
+      <a href="#experiencia">Experiencia</a>
+      {% if not stale %}
+        <a href="#preferencias">Preferencias</a>
+        <a href="#mejorar">Mejorar perfil</a>
+      {% endif %}
+    </nav>
     {% if not stale %}
+      <div id="mejorar" data-panel="mejorar">
       <div class="profile-identity interview-start">
         <div>
           <h2>Entrevista guiada</h2>
           <p>Descubre qué información falta y completa tu perfil con una pregunta cada vez.</p>
         </div>
-        <button type="submit" form="profile-editor" class="profile-button profile-primary" name="action" value="interview">Revisar mi perfil</button>
+        <button type="submit" form="profile-editor" class="profile-button profile-primary" name="action" value="interview">Continuar entrevista</button>
       </div>
       <div class="profile-identity interview-start">
         <div>
@@ -51,6 +45,18 @@
         </div>
         <button type="submit" form="profile-editor" class="profile-button" name="action" value="repositories">Analizar repositorio</button>
       </div>
+      <section class="jp-card">
+        <h2>Otras formas de completar tu perfil</h2>
+        <p>Revisa los datos de tu CV o recupera respuestas que diste al valorar una oferta.</p>
+        <div class="jp-actions">
+        {% if not stale %}
+          <button type="submit" form="profile-editor" class="profile-button" name="action" value="import">Importar CV{% if suggestions %} · {{ suggestions }} por revisar{% endif %}</button>
+          <button type="submit" form="profile-editor" class="profile-button" name="action" value="clarifications">Aclaraciones de ofertas</button>
+        {% endif %}
+        </div>
+      </section>
+      </div>
+      <div id="preferencias" data-panel="preferencias">
       {% if has_profile %}
         <div class="profile-identity interview-start">
           <div>
@@ -59,17 +65,20 @@
           </div>
           <button type="submit" form="profile-editor" class="profile-button" name="action" value="preferences">{% if preference_count %}Mis preferencias · {{ preference_count }}{% else %}Definir preferencias{% endif %}</button>
         </div>
+      {% else %}
+        <p class="jp-card">Guarda tu perfil para definir las condiciones que buscas.</p>
       {% endif %}
+      </div>
     {% endif %}
     {% if saved %}<p role="status" class="profile-notice">Perfil guardado.{% if pending %} Aún tienes cambios en borrador.{% endif %}</p>{% endif %}
     {% if invalid %}<p role="alert" class="profile-notice">Revisa las secciones marcadas. Los cambios siguen en borrador.</p>{% endif %}
     {% if stale %}<p role="alert" class="profile-notice">El perfil confirmado ha cambiado desde que guardaste este borrador. Copia lo que quieras conservar y descarta el borrador para cargar la versión actual.</p>{% endif %}
-    <form id="profile-editor" method="post" class="criteria-form profile-layout" novalidate data-profile-form>
+    <form id="profile-editor" method="post" class="criteria-form profile-layout" data-panel="informacion experiencia" novalidate data-profile-form>
       {% csrf_token %}
       <input type="hidden" name="version" value="{{ version }}">
       <div class="profile-sections">
         {% if not stale %}
-          <div class="profile-identity profile-examples">
+          <div class="profile-identity profile-examples" data-panel="experiencia">
             <div>
               <h2>Competencias y ejemplos</h2>
               {% if review_count %}<p class="profile-tag" data-state="pending">{{ review_count }} por revisar o en pausa</p>
@@ -79,10 +88,10 @@
             <button type="submit" class="profile-button" name="action" value="examples">{% if example_count %}Ver ejemplos{% else %}Añadir ejemplos{% endif %}</button>
           </div>
         {% endif %}
-        <h2>Secciones del perfil</h2>
+        <h2 data-panel="informacion">Información personal y profesional</h2>
         <p class="profile-muted">Abre una sección para editarla. Puedes guardar cada una por separado o todas a la vez.</p>
         {% for key, block in blocks.items %}
-          <details class="profile-section" id="section-{{ key }}" data-section="{{ key }}" {% if block.invalid or block.pending or not has_profile and not pending and forloop.first %}open{% endif %}>
+          <details data-panel="{% if key == 'experience' or key == 'projects' or key == 'education' or key == 'skills' %}experiencia{% else %}informacion{% endif %}" class="profile-section" id="section-{{ key }}" data-section="{{ key }}" {% if block.invalid or block.pending or not has_profile and not pending and forloop.first %}open{% endif %}>
             <summary>
               <svg class="profile-symbol" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 {% if key == "contact" %}<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>
@@ -150,6 +159,4 @@
         </details>
       </aside>
     </form>
-  </main>
-</body>
-</html>
+{% endblock %}

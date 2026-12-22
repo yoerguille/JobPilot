@@ -1,0 +1,9 @@
+{% if review.question %}
+  <form method="post"{% if application %} action="{% url 'application_offer_fit' application.pk %}"{% endif %} class="space-y-3">
+    {% csrf_token %}
+    <input type="hidden" name="question_id" value="{{ review.question_id }}">
+    <label for="fit-answer">{{ review.question }} (Opcional)</label>
+    <textarea id="fit-answer" name="answer" required maxlength="2000" rows="3" class="block w-full rounded-md border p-2">{% if not application %}{{ request.POST.answer }}{% endif %}</textarea>
+    <button type="submit" class="rounded-md border px-4 py-2 font-semibold">Revisar encaje con mi respuesta</button>
+  </form>
+{% endif %}

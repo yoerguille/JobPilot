@@ -1,0 +1,9 @@
+<div class="jp-card" data-panel="asistente">
+  {% if assistant %}
+    {% include "offers/assistant.html" %}
+  {% else %}
+    <h2 id="asistente">Asistente</h2>
+    <p>Necesitas una valoración de encaje para preguntar por la oferta.</p>
+    <a class="jp-link" href="#encaje">Ver mi encaje</a>
+  {% endif %}
+</div>
