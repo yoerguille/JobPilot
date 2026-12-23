@@ -137,6 +137,24 @@ class Application(models.Model):
     )
 
 
+class InterviewPractice(models.Model):
+    class Mode(models.TextChoices):
+        GENERAL = "general", "General"
+        TECHNICAL = "tecnica", "Técnica"
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    application = models.ForeignKey(Application, on_delete=models.CASCADE)
+    mode = models.CharField(max_length=12, choices=Mode)
+    questions = models.JSONField()
+    revision = models.PositiveIntegerField(default=1)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "application", "mode"], name="unique_practice_per_mode"),
+        ]
+
+
 class ApplicationPosting(models.Model):
     key = models.CharField(max_length=64, primary_key=True)
     application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="posting_keys")

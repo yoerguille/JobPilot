@@ -52,6 +52,7 @@
         <div class="flex flex-wrap gap-4">
           <a href="{% url 'cv_version' application.prepared_cv_version_id %}" class="underline underline-offset-4">Abrir CV guardado</a>
           <a href="{% url 'download_cv_version' application.prepared_cv_version_id %}" class="underline underline-offset-4">Descargar PDF</a>
+          <a class="jp-link" href="{% url 'practice' application.pk %}">Practicar entrevista</a>
         </div>
       {% endif %}
       {% if generation_form %}

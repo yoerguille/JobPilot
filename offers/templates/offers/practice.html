@@ -1,0 +1,137 @@
+{% extends "offers/base.html" %}
+{% load static %}
+{% block title %}Practicar entrevista · {{ application.title }}{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{% static 'offers/practice.css' %}">
+  <script defer src="{% static 'offers/practice.js' %}"></script>
+{% endblock %}
+{% block page %}
+<div class="practice">
+  <a class="jp-link practice-back" href="{% url 'application_detail' application.pk %}{% if pending %}#cv{% endif %}">← Volver a la candidatura</a>
+  <header class="practice-header">
+    <div>
+      <h1>Practicar entrevista</h1>
+      <p>{{ application.title }} · {{ application.company }}</p>
+    </div>
+    <nav aria-label="Tipo de entrevista" class="practice-modes">
+      {% for value, label, link in modes %}
+        <a href="{{ link }}"{% if mode == value %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+  {% for message in messages %}<p role="status" class="jp-status">{{ message }}</p>{% endfor %}
+  {% if conflict %}
+    <div role="alert" class="jp-card">
+      <strong>La práctica ha cambiado en otra pestaña.</strong>
+      <p>No se han sobrescrito tus respuestas. Copia el texto que quieras conservar antes de volver a cargar.</p>
+      {% if form.answer.value %}<p class="practice-answer">{{ form.answer.value }}</p>{% endif %}
+      <a href="{{ resume_url }}" class="jp-link">Cargar la última versión</a>
+    </div>
+  {% else %}
+    <div class="practice-layout">
+      <aside class="practice-sidebar">
+        <div class="practice-count"><strong>Tu progreso</strong><span>{{ answered }} de {{ count }}</span></div>
+        <progress value="{{ answered }}" max="{{ count }}" aria-label="Preguntas respondidas"></progress>
+        <nav aria-label="Preguntas de la entrevista">
+          {% for question, link in steps %}
+            <a href="{{ link }}"{% if position == forloop.counter %} aria-current="step"{% endif %}>
+              <span>{% if question.answer %}✓<span class="sr-only">{{ forloop.counter }} · Respondida</span>{% else %}{{ forloop.counter }}{% endif %}</span>
+              <span class="practice-step-name">{{ question.label }}</span>
+              {% if question.revisit %}<small>Repetir</small>{% endif %}
+            </a>
+          {% endfor %}
+        </nav>
+        <a href="{{ review_url }}" class="jp-link"{% if not item %} aria-current="page"{% endif %}>Ver repaso{% if flagged %} · {{ flagged }} por repetir{% endif %} →</a>
+      </aside>
+
+      {% if item %}
+        <section class="jp-card practice-question" aria-labelledby="question">
+          <div class="practice-row">
+            <span class="jp-badge">{{ position }} de {{ count }} · {{ item.label }}</span>
+            <div class="practice-clock" data-clock hidden>
+              <span role="timer" aria-label="Tiempo de ensayo">00:00</span>
+              <button type="button" class="jp-link" data-toggle>Iniciar cronómetro</button>
+              <button type="button" data-reset hidden>Reiniciar</button>
+            </div>
+          </div>
+          <h2 id="question">{{ item.prompt }}</h2>
+          {% if item.excerpt %}
+            <blockquote><strong>{{ item.source }}</strong> · {{ item.excerpt }}</blockquote>
+          {% endif %}
+          <details class="practice-hint">
+            <summary>Cómo enfocar tu respuesta</summary>
+            <p>{{ item.tip }}</p>
+          </details>
+          <form method="post" class="criteria-form" data-practice-answer>
+            {% csrf_token %}
+            <input type="hidden" name="token" value="{{ token }}">
+            {{ form.answer.as_field_group }}
+            <label class="practice-flag">{{ form.revisit }} {{ form.revisit.label }}</label>
+            <div class="jp-actions">
+              <button class="jp-button" name="action" value="next">Guardar y {% if last_open %}ver repaso{% else %}continuar{% endif %}</button>
+              <button class="jp-link" name="action" value="save">Guardar para después</button>
+            </div>
+            {% if ai_enabled %}
+              <div class="practice-coach">
+                <button class="jp-link" name="action" value="feedback" data-loading="Revisando tu respuesta…">
+                  <svg class="jp-icon" aria-hidden="true"><use href="#jp-stars"/></svg> Revisar con IA
+                </button>
+                <p>Guarda tu respuesta y envía a OpenAI solo la pregunta, el fragmento mostrado si lo hay y tu respuesta.</p>
+              </div>
+            {% endif %}
+          </form>
+          {% if item.feedback %}
+            <section id="revision" class="practice-feedback">
+              <h3>Revisión de tu respuesta guardada</h3>
+              <p><strong>Punto fuerte</strong> · {{ item.feedback.strength }}</p>
+              <p><strong>Qué mejorar</strong> · {{ item.feedback.improvement }}</p>
+              <p><strong>Repregunta</strong> · {{ item.feedback.follow_up }}</p>
+              <a class="jp-link" href="#id_answer">Mejorar mi respuesta ↑</a>
+            </section>
+          {% endif %}
+        </section>
+      {% else %}
+        <section class="jp-card practice-review" aria-labelledby="recap">
+          <div class="practice-row">
+            <h2 id="recap">Repaso · {{ mode_label }}</h2>
+            <button type="button" class="jp-link" data-print hidden>Imprimir o guardar PDF</button>
+          </div>
+          {% if answered < count %}<a class="jp-link" href="{{ resume_url }}">Continuar con las pendientes →</a>
+          {% elif not flagged %}<p>Has respondido a todas las preguntas. Ensaya en voz alta las que quieras pulir.</p>{% endif %}
+          {% for question, link in steps %}
+            <article>
+              <div class="practice-row">
+                <span class="jp-badge">{{ forloop.counter }} · {{ question.label }}{% if question.revisit %} · Por repetir{% endif %}</span>
+                <a class="jp-link" href="{{ link }}">{% if question.answer %}Volver a practicar{% else %}Responder{% endif %}</a>
+              </div>
+              <h3>{{ question.prompt }}</h3>
+              {% if question.excerpt %}<blockquote>{{ question.source }} · {{ question.excerpt }}</blockquote>{% endif %}
+              <p class="practice-answer">{{ question.answer|default:"Pendiente de respuesta" }}</p>
+              {% if question.feedback %}
+                <p><strong>Punto fuerte</strong> · {{ question.feedback.strength }}</p>
+                <p><strong>Qué mejorar</strong> · {{ question.feedback.improvement }}</p>
+                <p><strong>Repregunta</strong> · {{ question.feedback.follow_up }}</p>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </section>
+      {% endif %}
+    </div>
+    <footer>
+      <p>Práctica privada · Tus respuestas se guardan en JobPilot y no cambian tu perfil, tu CV ni el encaje.</p>
+      {% if session %}
+        <details>
+          <summary>Gestionar práctica</summary>
+          <p>Último guardado el {{ session.updated_at|date:"j M Y, H:i" }}. Las preguntas conservan el contexto inicial de esta modalidad.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="token" value="{{ token }}">
+            <label><input type="checkbox" name="confirm" value="yes" required> Eliminar mis respuestas y revisiones de la entrevista {{ mode_label|lower }} para esta oferta.</label>
+            <button class="jp-link" name="action" value="delete">Borrar y empezar de nuevo</button>
+          </form>
+        </details>
+      {% endif %}
+    </footer>
+  {% endif %}
+</div>
+{% endblock %}

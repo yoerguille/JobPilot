@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add private general and technical mock interviews for applications. Practice locally with five tailored questions, a timer, saved answers, optional OpenAI feedback and a printable review.
+
 - Keep each CV preference label with its selector and adapt the grid to the space available beside the PDF preview.
 
 - Plan CVs around the vacancy, consolidate duplicate profile entries for drafting, develop stronger contributions and review coverage and repetition. Add optional draft-specific examples.

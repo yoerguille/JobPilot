@@ -8,6 +8,7 @@
     <div class="jp-application-state">
       <strong class="jp-badge">{{ application.get_status_display }}</strong>
       {% if application.applied_at %}<p>Enviada el {{ application.applied_at|date:"j M Y" }}</p>{% endif %}
+      {% if not pending %}<a class="jp-link" href="{% url 'practice' application.pk %}">Practicar entrevista</a>{% endif %}
     </div>
   {% else %}
     <div class="jp-summary-save" data-panel="resumen encaje">
