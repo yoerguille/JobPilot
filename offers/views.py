@@ -22,12 +22,14 @@ from .cv_ai import (
     APPLICATION_VERDICTS, SECTION_TITLES, CVGenerationError, CVGenerationForm, CVTextForm, cv_text_content,
     generate_cv_text, text_sections,
 )
+from .cv_pdf import render_cv_pdf
+from .cv_strategy import CVOptionsForm, DEFAULTS, section_order
 from .forms import ApplicationStatusForm, CriteriaForm, SentCVVersionForm
 from .history import save_search
 from .manual_import import ImportOfferForm
 from .matching import find_matches, posting_identity
 from .models import (
-    Application, ApplicationPosting, ApplicationStatus, Criteria, CVProfile, CVVersion, JobBoard, LatestPostingFit,
+    Application, ApplicationPosting, ApplicationStatus, Criteria, CVProfile, CVVersion, InterviewAnswer, JobBoard, LatestPostingFit,
     OfferFitReview, ProfilePreference, SearchSnapshot, TechnologyNote,
 )
 from .offer_fit import get_offer_fit
@@ -386,6 +388,15 @@ def attach_application_fit(request, application):
 
 def application_detail(request, pk):
     application = get_object_or_404(Application, pk=pk)
+    if request.method == "POST" and request.POST.get("action") == "render_ai_cv":
+        if application.status != ApplicationStatus.INTERESTED:
+            raise Http404
+        editor, options = CVTextForm(request.POST), CVOptionsForm(request.POST)
+        if not editor.is_valid() or not options.is_valid() or not visible_cv(editor, options.cleaned_data):
+            return HttpResponse(status=422)
+        content = editor.content(get_object_or_404(CVProfile, pk=1), options.cleaned_data)
+        return HttpResponse(render_cv_pdf(content), content_type="application/pdf",
+                            headers={"Cache-Control": "private, no-store"})
     attach_application_fit(request, application)
     post_data = request.POST if request.method == "POST" else None
     action = post_data.get("action") if post_data is not None else None
@@ -431,6 +442,10 @@ def application_detail(request, pk):
     })
 
 
+def visible_cv(editor, layout):
+    return any(editor.cleaned_data[key] for key in section_order(layout))
+
+
 def pending_application_detail(request, application, post_data, action):
     if action == "mark_applied":
         mark_application_submitted(application.pk)
@@ -444,7 +459,15 @@ def pending_application_detail(request, application, post_data, action):
             if application.prepared_cv_version_id else None
         )
         ai_content = prepared if prepared and "text_sections" in prepared else None
-        generating = action in {"generate_ai_cv", "clarify_ai_cv"}
+        generating = action in {"generate_ai_cv", "clarify_ai_cv", "enrich_ai_cv"}
+        initial = DEFAULTS | (ai_content or {}).get("layout", {})
+        options = CVOptionsForm(post_data if generating or action in {"preview_ai_cv", "save_ai_cv"} else None,
+                                initial=initial)
+        layout = options.cleaned_data if options.is_valid() else initial
+        context["cv_options"] = options
+        context["pending_examples"] = InterviewAnswer.objects.filter(
+            question__owner=request.user, evidence__isnull=True, proposal__isnull=True,
+        ).count()
         generation = CVGenerationForm(
             post_data if generating else None,
             initial={
@@ -452,6 +475,7 @@ def pending_application_detail(request, application, post_data, action):
                     post_data.get("cv_language") if action in {"preview_ai_cv", "save_ai_cv"}
                     else ai_content["language"] if ai_content else "es"
                 ),
+                "example": post_data.get("example", "") if post_data is not None else "",
                 "answer": post_data.get("answer", "") if post_data is not None else "",
             },
         )
@@ -467,8 +491,10 @@ def pending_application_detail(request, application, post_data, action):
         editor = None
         if action in {"preview_ai_cv", "save_ai_cv"}:
             editor = CVTextForm(post_data)
-            if editor.is_valid():
-                content = editor.content(profile)
+            if editor.is_valid() and options.is_valid() and not visible_cv(editor, layout):
+                editor.add_error(None, "Deja visible al menos una sección con contenido.")
+            if not editor.errors and not options.errors:
+                content = editor.content(profile, layout)
                 if action == "save_ai_cv":
                     return save_prepared_cv(request, application, content)
                 context.update(content, cv_sections=text_sections(content), show_preview=True)
@@ -479,8 +505,15 @@ def pending_application_detail(request, application, post_data, action):
         if generating:
             if post_data.get("cv_language"):
                 editor = CVTextForm(post_data)
-            if generation.is_valid():
-                clarification = None
+            if generation.is_valid() and options.is_valid():
+                clarification = example = None
+                if action == "enrich_ai_cv":
+                    if not review or not review.get("enrichment_question"):
+                        generation.add_error(None, "Vuelve a adaptar el CV para recuperar la pregunta.")
+                    elif not generation.cleaned_data["example"]:
+                        generation.add_error("example", "Escribe un ejemplo para incorporarlo al borrador.")
+                    else:
+                        example = {"answer": generation.cleaned_data["example"], "question": review["enrichment_question"]}
                 if action == "clarify_ai_cv":
                     answer = generation.cleaned_data["answer"]
                     if not review or not review.get("question_id"):
@@ -493,13 +526,19 @@ def pending_application_detail(request, application, post_data, action):
                     try:
                         generated, review = generate_cv_text(
                             profile, application, generation.cleaned_data["language"], clarification=clarification,
+                            layout=layout, example=example,
                         )
                     except CVGenerationError as error:
                         generation.add_error(None, str(error))
                     else:
                         review_token = signing.dumps(review, salt=review_salt, compress=True)
                         editor = CVTextForm(initial=generated)
-                        content = cv_text_content(profile, generated)
+                        layout = layout | {"suggested_first": review.get("suggested_first", "")}
+                        context["cv_options"] = CVOptionsForm(initial=layout)
+                        if example:
+                            generation = CVGenerationForm(initial={"language": generated["cv_language"]})
+                            context["generation_form"] = generation
+                        content = cv_text_content(profile, generated, layout)
                         context.update(content, cv_sections=text_sections(content), show_preview=True)
                     # The shared assessment can succeed even when drafting or fact-checking fails.
                     attach_application_fit(request, application)
@@ -509,7 +548,7 @@ def pending_application_detail(request, application, post_data, action):
             language = int(editor["cv_language"].value() == "en")
             context["editor_labels"] = {key: titles[language] for key, titles in SECTION_TITLES.items()}
             if not context.get("show_preview"):
-                content = cv_text_content(profile, {key: editor[key].value() or "" for key in editor.fields})
+                content = cv_text_content(profile, {key: editor[key].value() or "" for key in editor.fields}, layout)
                 context.update(content, cv_sections=text_sections(content), show_preview=True)
         context.update(text_form=editor, adaptation_review=review, review_token=review_token)
     return render(request, "offers/application_detail.html", context)

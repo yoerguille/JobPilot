@@ -1,6 +1,19 @@
 <section class="space-y-3" aria-labelledby="adaptation-heading">
   <h3 id="adaptation-heading" class="text-lg font-semibold">Encaje con la oferta</h3>
   <p>{{ application.fit_verdict }} · <a class="underline underline-offset-4" href="#fit-heading">Ver valoración y estrategia</a></p>
+  {% if adaptation_review.priorities %}
+    <details class="jp-cv-box">
+      <summary>Enfoque del borrador y sugerencias ({{ adaptation_review.hints|length }})</summary>
+      <strong>Responsabilidades prioritarias</strong>
+      <ul>
+        {% for duty in adaptation_review.priorities %}<li>{{ duty.work }}</li>{% endfor %}
+      </ul>
+      {% if adaptation_review.hints %}
+        <strong>Ideas para mejorar el texto generado</strong>
+        <ul>{% for hint in adaptation_review.hints %}<li>{{ hint }}</li>{% endfor %}</ul>
+      {% endif %}
+    </details>
+  {% endif %}
   {% if adaptation_review.excluded_claims %}
     <details class="space-y-2 text-amber-900">
       <summary class="cursor-pointer font-semibold">La revisión descartó afirmaciones del borrador.</summary>

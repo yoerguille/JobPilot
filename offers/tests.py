@@ -93,7 +93,7 @@ class CVProjectSelectionTests(TestCase):
 
     def test_invalid_project_groups_fail_closed(self):
         highlight = self.ledger["highlights"][0]
-        for highlights in ([], [highlight] * 4, self.reports["highlights"], [highlight | {"target": "unknown"}]):
+        for highlights in ([], [highlight] * 7, self.reports["highlights"], [highlight | {"target": "unknown"}]):
             with self.subTest(highlights=highlights), self.assertRaises((ValueError, KeyError)):
                 self.adapt([self.ledger | {"highlights": highlights}])
 
@@ -1065,7 +1065,9 @@ class MultiSourceSearchTests(AuthenticatedTestCase):
         generated = dict.fromkeys(SECTION_TITLES, "") | prepared_data
         with patch("offers.views.generate_cv_text", return_value=(generated, {})) as generate:
             preview = self.client.post(detail_url, {"action": "generate_ai_cv", "language": "es"})
-            generate.assert_called_once_with(profile, application, "es", clarification=None)
+            generate.assert_called_once_with(profile, application, "es", clarification=None, example=None,
+                                             layout={"template": "professional", "focus": "auto",
+                                                     "length": "balanced", "hidden_sections": [], "suggested_first": ""})
         self.assertContains(preview, '<article class="cv-sheet mt-3">')
         self.assertFalse(CVVersion.objects.exists())
         self.assertRedirects(self.client.post(detail_url, {

@@ -56,18 +56,42 @@
       {% endif %}
       {% if generation_form %}
         <div class="{% if text_form %}jp-editor{% endif %}">
-        <form method="post" action="#cv" class="criteria-form space-y-3">
+        <form method="post" action="#cv" class="criteria-form jp-cv-form space-y-3">
           {% csrf_token %}
           {% if review_token %}<input type="hidden" name="review_token" value="{{ review_token }}">{% endif %}
           {{ generation_form.non_field_errors }}
           <p class="text-sm">Al adaptar el CV se envían a OpenAI la oferta y tu información profesional. Puedes editar el resultado antes de guardarlo.</p>
-          <button type="submit" data-loading="Adaptando CV…" name="action" value="generate_ai_cv" formnovalidate class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">Adaptar CV a la oferta</button>
-          <details open>
-            <summary class="cursor-pointer">Idioma del CV</summary>
+          <div class="jp-cv-options">
             <div>{{ generation_form.language.as_field_group }}</div>
-          </details>
+            <div>{{ cv_options.template.as_field_group }}</div>
+            <div>{{ cv_options.focus.as_field_group }}</div>
+            <div>{{ cv_options.length.as_field_group }}</div>
+          </div>
+          {{ cv_options.suggested_first }}
+          {{ cv_options.suggested_first.errors }}
+          <p class="text-sm">La plantilla y el orden se aplican al instante. El idioma y la extensión del texto se aplican al generar.</p>
+          {% if text_form %}
+            <details class="jp-cv-box" {% if cv_options.hidden_sections.errors %}open{% endif %}>
+              <summary>Elegir qué secciones ocultar</summary>
+              {{ cv_options.hidden_sections.as_field_group }}
+            </details>
+            <p class="text-sm">Al generar otro borrador se sustituirán tus ediciones. Guarda antes los cambios que quieras conservar.</p>
+          {% endif %}
+          <button type="submit" data-loading="Adaptando CV…" name="action" value="generate_ai_cv" formnovalidate class="jp-button">{% if text_form %}Generar otro borrador{% else %}Adaptar CV a la oferta{% endif %}</button>
+          {% if pending_examples %}
+            <p class="text-sm">Respuestas de entrevista sin incorporar al perfil · {{ pending_examples }}. <a class="jp-link" href="{% url 'interview' %}">Revisar entrevista</a></p>
+          {% endif %}
           {% if adaptation_review %}
             {% include "offers/cv_adaptation_review.html" %}
+            {% if adaptation_review.enrichment_question %}
+              <details class="jp-cv-box" {% if generation_form.example.errors %}open{% endif %}>
+                <summary>Reforzar el CV con un ejemplo</summary>
+                <p>{{ adaptation_review.enrichment_question }}</p>
+                {{ generation_form.example.as_field_group }}
+                <p class="text-sm">Se enviará a OpenAI para generar otro borrador. Tu perfil y el veredicto se mantienen.</p>
+                <button type="submit" data-loading="Incorporando ejemplo…" name="action" value="enrich_ai_cv" formnovalidate class="jp-button">Regenerar con mi ejemplo</button>
+              </details>
+            {% endif %}
             {% if adaptation_review.question %}
               <div class="space-y-2">
                 <p id="clarification-question">{{ adaptation_review.question }}</p>
@@ -92,7 +116,15 @@
           {{ editor_labels|json_script:"editor-labels" }}
           <div class="jp-preview">
             <h3>Vista previa del borrador</h3>
-            {% include "offers/cv_sheet.html" %}
+            <div class="jp-cv-toolbar">
+              <span role="status" data-preview-status></span>
+              <a class="jp-link" data-open-pdf target="_blank" rel="noopener" hidden>Abrir PDF</a>
+            </div>
+            <iframe class="jp-cv-pdf" title="Vista previa del PDF" hidden></iframe>
+            <details open data-preview-text>
+              <summary>Leer como texto</summary>
+              {% include "offers/cv_sheet.html" %}
+            </details>
           </div>
         {% endif %}
         </div>

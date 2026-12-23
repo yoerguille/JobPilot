@@ -34,7 +34,13 @@
         </div>
       </form>
     {% endif %}
-    {% if profile %}
+    {% if version %}
+      <iframe class="jp-cv-pdf" title="PDF guardado" src="{% url 'download_cv_version' version.pk %}?inline=1#view=FitH"></iframe>
+      <details>
+        <summary>Leer como texto</summary>
+        {% include "offers/cv_sheet.html" %}
+      </details>
+    {% elif profile %}
       {% include "offers/cv_sheet.html" %}
     {% else %}
       <p class="mt-3">Guarda tu perfil de CV para ver la vista previa.</p>

@@ -181,11 +181,55 @@
     const editor = document.querySelector(".jp-editor form");
     const sheet = document.querySelector(".jp-preview .cv-sheet");
     const fields = Object.entries(JSON.parse(labels.textContent));
+    const pdf = document.querySelector(".jp-preview iframe");
+    const open = document.querySelector("[data-open-pdf]");
+    const fallback = document.querySelector("[data-preview-text]");
+    const status = document.querySelector("[data-preview-status]");
+    let timer, controller, url;
+    async function render(data) {
+      controller = new AbortController();
+      const {signal} = controller;
+      data.set("action", "render_ai_cv");
+      for (const key of ["answer", "review_token", "example"]) data.delete(key);
+      try {
+        const response = await fetch(editor.action, {method: "POST", body: data, signal});
+        if (!response.ok || response.headers.get("Content-Type") !== "application/pdf") throw Error();
+        const blob = await response.blob();
+        if (signal.aborted) return;
+        if (url) URL.revokeObjectURL(url);
+        else if (navigator.pdfViewerEnabled !== false) fallback.open = false;
+        url = URL.createObjectURL(blob);
+        open.href = url;
+        open.hidden = false;
+        if (navigator.pdfViewerEnabled !== false) {
+          pdf.src = url + "#view=FitH&toolbar=0";
+          pdf.hidden = false;
+        }
+        status.textContent = "PDF actualizado";
+      } catch {
+        if (signal.aborted) return;
+        status.textContent = "Revisa las secciones visibles y vuelve a actualizar.";
+        pdf.hidden = true;
+        fallback.open = true;
+        editor.querySelector('[value="preview_ai_cv"]').hidden = false;
+      }
+    }
     function preview() {
+      clearTimeout(timer);
+      controller?.abort();
+      if (editor.closest("[data-panel]").hidden) return;
+      const data = new FormData(editor);
+      status.textContent = "Actualizando PDF…";
+      open.hidden = true;
+      timer = setTimeout(() => render(data), 550);
+      const hidden = data.getAll("hidden_sections");
+      const first = data.get("focus") === "auto" ? data.get("suggested_first") : data.get("focus");
+      const order = ["headline", "summary", first, "projects", "skills", "experience", "education", "languages"];
+      fields.sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
       sheet.querySelectorAll(".cv-headline, section").forEach(element => element.remove());
       for (const [name, title] of fields) {
         const text = editor.elements.namedItem(name).value.trim();
-        if (!text) continue;
+        if (!text || hidden.includes(name)) continue;
         const paragraph = document.createElement("p");
         paragraph.textContent = text;
         if (name === "headline") {
@@ -205,8 +249,11 @@
     editor.elements.namedItem("headline").addEventListener("keydown", event => {
       if (event.key === "Enter") event.preventDefault();
     });
-    editor.addEventListener("input", preview);
+    editor.addEventListener("input", event => {
+      if (!["example", "answer", "language", "length"].includes(event.target.name)) preview();
+    });
     window.addEventListener("pageshow", preview);
+    window.addEventListener("hashchange", preview);
     editor.querySelector('[value="preview_ai_cv"]').hidden = true;
   }
 })();
