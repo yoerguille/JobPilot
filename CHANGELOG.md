@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Keep each CV preference label with its selector and adapt the grid to the space available beside the PDF preview.
+
+- Plan CVs around the vacancy, consolidate duplicate profile entries for drafting, develop stronger contributions and review coverage and repetition. Add optional draft-specific examples.
+- Add three PDF templates with adaptive pagination, project links and grouped skills. Preview the actual PDF and save section visibility, focus and length with each version.
+
 - Keep the offer chat within the available width when job titles are long and clear of the desktop sidebar in short windows.
 
 - Guide candidates through a numbered overview, fit and CV flow. Keep the offer assistant in a floating conversation with a local greeting, available even before assessment without sending profile evidence.

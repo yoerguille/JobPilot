@@ -6,6 +6,7 @@ from django import forms
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from .cv_ai import text_sections
@@ -183,8 +184,11 @@ def cv_version(request, pk):
 
 
 @require_safe
+@xframe_options_sameorigin
 def download_cv_version(request, pk):
     version = get_object_or_404(CVVersion.objects.only("pdf"), pk=pk)
     response = HttpResponse(version.pdf, content_type="application/pdf")
-    response.headers["Content-Disposition"] = f'attachment; filename="CV-{version.pk}.pdf"'
+    disposition = "inline" if request.GET.get("inline") == "1" else "attachment"
+    response.headers["Content-Disposition"] = f'{disposition}; filename="CV-{version.pk}.pdf"'
+    response.headers["Cache-Control"] = "private, no-store"
     return response
