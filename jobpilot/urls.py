@@ -5,6 +5,7 @@ from django.urls import path
 from offers.competencies import competencies, edit_example
 from offers.clarifications import clarifications, edit_clarification
 from offers.interview import interview
+from offers.practice import practice
 from offers.preferences import preferences
 from offers.repositories import repositories, review_repository
 from offers.cv import cv_offer_draft, cv_preview, cv_version, cv_versions, download_cv_version, save_cv_version
@@ -52,5 +53,6 @@ urlpatterns = [
     path("candidaturas/interesa/<str:posting>/", save_interested_offer, name="save_interested_offer"),
     path("candidaturas/marcar/<str:posting>/", mark_application, name="mark_application"),
     path("candidaturas/<int:pk>/", application_detail, name="application_detail"),
+    path("candidaturas/<int:pk>/practicar/", practice, name="practice"),
     path("candidaturas/<int:pk>/encaje/", application_offer_fit, name="application_offer_fit"),
 ]

@@ -15,6 +15,8 @@ def workspace(context):
         active = "recommended" if request.GET.get("resultados") == "recomendadas" else (
             "search" if route != "home" or "resultados" in request.GET else "home"
         )
+    elif route == "practice":
+        active = "pending_applications" if context.get("pending") else "application_list"
     elif route in ("application_list", "application_detail", "pending_applications", "application_offer_fit", "import_offer"):
         active = "application_list" if route == "application_list" or (
             route == "application_detail" and not context.get("pending")

@@ -110,6 +110,14 @@ Open **My applications** (`Mis candidaturas`) from the search page or an applica
 
 To update an application, select any status on its detail page and choose **Save status** (`Guardar estado`). The page shows a chronological status history with the date and time of each change. Saving the current status again leaves its history intact.
 
+## Practice an interview
+
+Run `.venv/bin/python manage.py migrate` to install migration 0031. Open **Practicar entrevista** on a submitted application, on the interview board cards or next to a prepared CV. Each user has independent general and technical practices per application. The technical track opens by default for technical interviews and assessments.
+
+JobPilot uses local templates to prepare five questions from the posting, the most recent fit requirements and visible projects or experience in the linked CV. A technical case uses a matching topic from the posting when available. The first save freezes the prompts and excerpts. Use **Gestionar práctica** to clear that mode and start again with updated material.
+
+Use the timer, mark questions for another attempt and open **Ver repaso** to print your notes. Saving answers never changes the application, fit, profile or CV. **Revisar con IA** is optional and sends only the question, displayed excerpt and current answer to OpenAI. The answer is saved before the request. Editing the answer invalidates the previous feedback.
+
 ## CV profile
 
 Run `.venv/bin/python manage.py migrate` to add private profile drafts. Open **Perfil** from the search page. Expand any of the eight sections to edit it. The summary shows confirmed information. The **Borrador** label identifies changes you can resume. Each signed-in editor has a separate draft in SQLite. The local app still shares one confirmed candidate profile.

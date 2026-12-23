@@ -25,6 +25,9 @@
       <strong class="jp-badge">{{ application.get_status_display }}</strong>
       {% if application.applied_at %}<span>Enviada el {{ application.applied_at|date:"j M Y" }}</span>{% endif %}
     </div>
+    {% if application.status == "interview" or application.status == "technical_interview" or application.status == "technical_assessment" %}
+      <a class="jp-link" href="{% url 'practice' application.pk %}">Practicar entrevista<span class="sr-only"> de {{ application.title }}</span></a>
+    {% endif %}
     <details class="jp-card-editor">
       <summary class="jp-link">Cambiar estado<span class="sr-only"> de {{ application.title }}</span></summary>
       <form method="post" action="{% url 'application_detail' application.pk %}" class="criteria-form mt-2 flex flex-wrap gap-3">
