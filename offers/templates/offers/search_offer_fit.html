@@ -2,7 +2,8 @@
 {% load static %}
 {% block title %}Encaje con la oferta{% endblock %}
 {% block head %}
-  <script defer src="{% static 'offers/assistant.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'offers/offer_flow.css' %}">
+  <script defer src="{% static 'offers/assistant.js' %}?v=2"></script>
 {% endblock %}
 {% block page %}
     <nav aria-label="Navegación">
@@ -29,21 +30,31 @@
         <p>Para valorar el encaje se enviarán tu perfil profesional y el anuncio a OpenAI.</p>
         <form method="post">
           {% csrf_token %}
-          <button type="submit" data-loading="Analizando encaje…" class="cursor-pointer rounded-md border border-emerald-800 px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-50">{% if error %}Reintentar análisis{% else %}Analizar encaje{% endif %}</button>
+          <button type="submit" data-loading="Analizando encaje…" class="jp-button">{% if error %}Reintentar análisis{% else %}Analizar encaje{% endif %}</button>
           <a href="{% url 'cv_profile' %}" class="underline underline-offset-4">Editar perfil</a>
         </form>
       {% endif %}
-      {% if review %}<a class="jp-button" href="#cv">Continuar con el CV</a>{% endif %}
     </section>
-    {% include "offers/offer_assistant.html" %}
+    <div class="jp-flow-actions" data-panel="encaje">
+      <a class="jp-link" href="#resumen">← Volver al resumen</a>
+      {% if review %}
+        {% if application_ids|length == 1 %}
+          <a class="jp-button" href="{% url 'application_detail' application_ids.0 %}#cv">Continuar con el CV <svg class="jp-icon" aria-hidden="true"><use href="#jp-arr"/></svg></a>
+        {% elif application_ids %}
+          <a class="jp-button" href="#cv">Elegir candidatura</a>
+        {% else %}
+          {% include "offers/save_for_cv.html" %}
+        {% endif %}
+      {% endif %}
+    </div>
+    <a class="jp-link" data-panel="cv" href="#encaje">← Volver a mi encaje</a>
     <section id="cv" data-panel="cv" class="jp-card space-y-3">
       {% if application_ids %}
         {% for pk in application_ids %}<a class="jp-button" href="{% url 'application_detail' pk %}#cv">Abrir CV de la candidatura</a>{% endfor %}
       {% else %}
         <p>Para adaptar tu CV, guarda primero la oferta. Esto no envía tu candidatura.</p>
-        <form method="post" action="{% url 'save_interested_offer' posting %}">
-          {% csrf_token %}<button class="jp-button" name="next" value="cv">Guardar y preparar CV</button>
-        </form>
+        {% include "offers/save_for_cv.html" %}
       {% endif %}
     </section>
+    {% include "offers/offer_assistant.html" %}
 {% endblock %}

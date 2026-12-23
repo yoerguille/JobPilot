@@ -1,6 +1,5 @@
-<nav class="jp-tabs" data-tabs aria-label="Detalle de la oferta">
-  <a href="#resumen">Resumen</a>
-  <a href="#encaje">Mi encaje</a>
-  <a href="#cv">{% if application and not pending %}CV enviado{% else %}Preparar CV{% endif %}</a>
-  <a href="#asistente">Asistente</a>
+<nav class="jp-flow" data-tabs data-flow aria-label="Pasos de la candidatura">
+  <a href="#resumen"><span>1</span>Resumen</a>
+  <a href="#encaje"><span>2</span>Mi encaje</a>
+  <a href="#cv"{% if not review and not application.prepared_cv_version_id and not application.applied_at %} data-after-fit{% endif %}><span>3</span>{% if application and not pending %}CV enviado{% else %}Preparar CV{% endif %}</a>
 </nav>

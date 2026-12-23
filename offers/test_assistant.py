@@ -43,16 +43,30 @@ class OfferAssistantTests(AuthenticatedTestCase):
         return LatestPostingFit.objects.create(posting_key=self.key, review=review)
 
     @patch("offers.offer_fit.request_cv_response")
-    def test_requires_existing_assessment_and_authentication(self, assess):
-        self.assertNotContains(self.client.get(self.url), "Pregunta sobre esta oferta")
-        self.assertEqual(self.client.post(self.url, self.data).status_code, 409)
+    def test_unreviewed_chat_uses_the_posting_without_a_profile_or_assessment(self, assess):
+        page = self.client.get(self.url)
+        self.assertContains(page, "Estoy aquí para resolver cualquier duda sobre esta oferta")
+        self.assertContains(page, 'name="posting_only"')
+        self.assertNotContains(page, "Analizar brechas")
+        self.provider.assert_not_called()
+        self.assertFalse(OfferExchange.objects.exists())
+        self.assertEqual(self.client.post(self.url, self.data).status_code, 302)
         application = record_application(self.match, interested=True)
         detail = reverse("application_detail", args=[application.pk])
-        self.assertEqual(self.client.post(detail, self.data).status_code, 409)
+        self.assess()
+        response = self.client.post(detail, self.data | {"posting_only": "1"}, HTTP_X_JOBPILOT_PANEL="assistant")
+        self.assertNotContains(response, "Analizar brechas")
+        self.assertContains(response, "NATS permite enviar mensajes.")
+        self.assertEqual(self.provider.call_count, 2)
+        for call in self.provider.call_args_list:
+            data = json.loads(call.args[0]["input"])
+            self.assertEqual(data["candidate"], {})
+            self.assertIsNone(data["assessment"])
+            self.assertEqual(data["vacancy"]["description"], self.offer["description"])
         self.client.logout()
         self.assertEqual(self.client.post(self.url, self.data).status_code, 302)
         assess.assert_not_called()
-        self.provider.assert_not_called()
+        self.assertEqual(self.provider.call_count, 2)
 
     @patch("offers.offer_fit.request_cv_response")
     def test_context_and_chat_leave_the_verdict_and_pending_question_unchanged(self, assess):

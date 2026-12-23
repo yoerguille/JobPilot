@@ -1,4 +1,4 @@
-"""Answer questions about a reviewed vacancy without changing the assessment."""
+"""Answer questions about a vacancy without creating or changing an assessment."""
 
 import json
 
@@ -36,6 +36,8 @@ mandatory skills from preferences, and missing evidence from a confirmed gap. Us
 actual evidence and any clarification. Be candid about difficulty and uncertainty, including incomplete
 technical context. Never invent experience, a salary, a source, or a time to proficiency.
 You cannot browse, change an assessment, record a clarification, submit applications or edit the profile.
+When assessment is null, explain the posting without assuming a candidate profile or giving a fit verdict.
+For personalized fit questions in that case, direct the user to the Mi encaje step.
 If asked to change the verdict, explain how to answer a pending clarification outside this chat.
 """
 
@@ -44,10 +46,15 @@ class QuestionForm(forms.Form):
     question = forms.CharField(
         required=False, max_length=2000, label="Tu pregunta",
         widget=forms.Textarea(attrs={
-            "rows": 2, "placeholder": "Por ejemplo, ¿qué significa trabajar con colas de mensajes?",
+            "rows": 2, "placeholder": "Escribe tu pregunta…",
         }),
     )
     shortcut = forms.ChoiceField(required=False, choices=[(key, label) for key, (label, _) in SHORTCUTS.items()])
+
+    def __init__(self, *args, reviewed, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not reviewed:
+            self.fields["shortcut"].choices = [(key, SHORTCUTS[key][0]) for key in ("conditions", "technology")]
 
     def clean(self):
         data = super().clean()
@@ -67,7 +74,7 @@ def answer_question(match, review, history, question):
         raise CVGenerationError("Configura OPENAI_API_KEY en el servidor para usar el asistente.")
     offer = match["offer"]
     vacancy_text = offer["title"] + " " + offer.get("description", "")
-    profile = CVProfile.objects.filter(pk=1).first()
+    profile = CVProfile.objects.filter(pk=1).first() if review else None
     candidate = candidate_evidence(profile) if profile else {}
     if profile and profile.location:
         candidate["location"] = profile.location
@@ -75,7 +82,7 @@ def answer_question(match, review, history, question):
         "vacancy": {key: offer.get(key, "") for key in ("title", "company", "location", "description")},
         "candidate": candidate,
         "technical_notes": {
-            "research": review.get("research"),
+            "research": review.get("research") if review else None,
             "published": [
                 {"technology": note.name, "tasks": note.tasks, "source": note.source}
                 for note in TechnologyNote.objects.filter(published=True)
@@ -92,7 +99,7 @@ def answer_question(match, review, history, question):
             "pending_question": review.get("question", ""),
             "clarification": review.get("clarification"),
             "context_warning": review.get("context_warning", ""),
-        },
+        } if review else None,
         "history": list(reversed(history.order_by("-pk").values("question", "answer")[:HISTORY_LIMIT])),
         "question": question,
     }
@@ -111,11 +118,13 @@ def answer_question(match, review, history, question):
 
 
 def assistant_panel(request, match, review):
-    if not match or not review or review.get("verdict") not in APPLICATION_VERDICTS:
+    if not match:
         return None
+    if not review or review.get("verdict") not in APPLICATION_VERDICTS or request.POST.get("posting_only"):
+        review = None
     history = conversation(request.user, match)
     asking = request.POST.get("action") == "ask_assistant"
-    form = QuestionForm(request.POST if asking else None)
+    form = QuestionForm(request.POST if asking else None, reviewed=bool(review))
     sent = False
     if form.is_valid():
         question = form.cleaned_data["question"]
@@ -129,5 +138,8 @@ def assistant_panel(request, match, review):
                 question=question, answer=answer,
             )
             sent = True
-            form = QuestionForm()
-    return {"form": form, "history": history, "shortcuts": SHORTCUTS, "sent": sent}
+            form = QuestionForm(reviewed=bool(review))
+    return {
+        "title": match["offer"]["title"], "form": form, "history": history,
+        "reviewed": bool(review), "sent": sent,
+    }

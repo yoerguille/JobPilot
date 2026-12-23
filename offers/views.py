@@ -232,7 +232,7 @@ def application_offer_fit(request, pk):
 
 def assistant_response(request, panel, page_url):
     if not panel:
-        return HttpResponse("Vuelve a abrir el encaje de esta oferta antes de preguntar.", status=409)
+        return HttpResponse("No se ha podido recuperar el anuncio para esta conversación.", status=409)
     if request.headers.get("X-JobPilot-Panel") == "assistant":
         return render(request, "offers/assistant.html", {"assistant": panel})
     if panel["sent"]:

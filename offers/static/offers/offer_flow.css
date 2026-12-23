@@ -1,0 +1,173 @@
+.jp-main:has(.jp-flow) { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+@media (scripting: enabled) {
+  .jp-flow:not(:has([aria-current])) ~ [data-panel] { visibility: hidden; }
+}
+.jp-flow, .jp-flow a, .jp-flow-actions, .jp-sources {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.jp-flow {
+  padding: 16px 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
+.jp-flow a { font-weight: 600; color: var(--sub); gap: 9px; font-size: 15px; }
+.jp-flow a:not(:last-child) { flex: 1; }
+.jp-flow a:not(:last-child)::after {
+  content: "";
+  height: 2px;
+  background: var(--line);
+  flex: 1;
+  margin-left: 6px;
+}
+.jp-flow a span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+}
+.jp-flow a[aria-current], .jp-flow a:not([aria-disabled]):hover { color: var(--accent); }
+.jp-flow a[aria-current] { font-weight: 750; }
+.jp-flow a[aria-current] span { background: var(--accent); color: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 4px var(--wash); }
+.jp-flow a.is-past span { color: var(--accent); background: var(--wash); border-color: var(--accent); }
+.jp-flow a.is-past::after { background: var(--accent); }
+.jp-flow a[aria-disabled] { cursor: not-allowed; }
+.jp-flow a[aria-disabled] span { border-style: dashed; }
+.jp-flow-actions { justify-content: space-between; margin-top: 20px; flex-wrap: wrap; }
+.jp-flow-actions form { margin-top: 0; }
+.jp-flow-actions .jp-button { gap: 10px; }
+.jp-sources { flex-wrap: wrap; }
+
+.jp-chat-dock {
+  --offset: 22px;
+  position: fixed;
+  z-index: 7;
+  left: calc(var(--side) + 22px);
+  bottom: var(--offset);
+}
+.jp-chat-dock > summary.jp-button {
+  display: flex;
+  width: fit-content;
+  gap: 9px;
+  padding: 13px 19px;
+  border-radius: 28px;
+  box-shadow: 0 4px 16px #042c2333;
+}
+.jp-chat-dock > summary::-webkit-details-marker { display: none; }
+.jp-chat-dock > summary.has-reply::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+#asistente {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  width: min(390px, 100vw - var(--side) - 44px);
+  max-height: calc(100dvh - var(--offset) - 72px);
+  height: 595px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 12px 48px #041e1940;
+  overflow: hidden;
+  font-size: 14px;
+}
+#asistente:has(ol li:only-child) { height: 475px; }
+#asistente header, .jp-composer { display: flex; align-items: center; gap: 10px; }
+#asistente header { padding: 13px 16px; border-bottom: 1px solid var(--line); }
+#asistente header div { min-width: 0; }
+.jp-main #asistente h2 { font-size: 16px; }
+#asistente header p {
+  color: var(--sub);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  max-height: min(9em, 20dvh);
+  overflow-y: auto;
+}
+#asistente [data-minimize] { margin-left: auto; font-size: 24px; flex: none; width: 36px; border-radius: 50%; }
+#asistente [data-minimize]:hover { background: var(--wash); }
+#asistente ol {
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--canvas);
+}
+#asistente li > div {
+  width: fit-content;
+  max-width: 92%;
+  border-radius: 15px 15px 15px 3px;
+  padding: 11px 14px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+#asistente .jp-mine { margin: 14px 0 10px auto; border-radius: 15px 15px 3px 15px; background: var(--wash); }
+#asistente form {
+  padding: 12px 15px;
+  border-top: 1px solid var(--line);
+  max-height: min(300px, 46dvh);
+  overflow-y: auto;
+}
+.jp-prompts summary { font-weight: 600; color: var(--sub); font-size: 13px; }
+.jp-prompts div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.jp-prompts button { border-radius: 20px; padding: 6px 10px; font-size: 12px; color: var(--accent); font-weight: 600; background: var(--wash); }
+.jp-prompts button:hover { text-decoration: underline; }
+.jp-composer { padding: 6px 8px; border-radius: 15px; border: 1px solid var(--line); margin-block: 10px 6px; }
+.jp-composer:focus-within { border-color: var(--accent); }
+.jp-composer textarea { flex: 1; min-width: 0; padding: 4px; background: transparent; resize: none; border: none; font-size: 14px; outline: none; }
+.jp-composer .jp-button { border-radius: 50%; width: 40px; height: 40px; padding: 0; }
+.jp-chat-note { color: var(--sub); font-size: 12px; }
+#asistente [data-progress] { color: var(--accent); font-size: 13px; }
+#asistente [aria-busy] button { cursor: progress; opacity: .6; }
+@media (max-width: 1000px) {
+  body:has(.jp-chat-dock) .jp-bottom { padding-left: 60px; }
+  .jp-chat-dock { --offset: calc(10px + env(safe-area-inset-bottom)); left: 9px; }
+  .jp-chat-dock > summary.jp-button { padding: 12px; }
+  .jp-chat-dock > summary span { display: none; }
+  .jp-chat-dock > summary.has-reply::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    border: 2px solid var(--accent);
+    width: 14px;
+    height: 14px;
+  }
+  #asistente { bottom: calc(100% + 17px); }
+}
+@media (max-width: 640px) {
+  .jp-flow { gap: 0; padding: 12px 4px; }
+  .jp-flow a { flex: 1; position: relative; flex-direction: column; font-size: 12px; gap: 6px; }
+  .jp-flow a:not(:last-child)::after { position: absolute; top: 16px; left: calc(50% + 22px); width: calc(100% - 44px); margin: 0; }
+  .jp-flow-actions > .jp-button, .jp-flow-actions > form:has(.jp-button), .jp-flow-actions form .jp-button { width: 100%; }
+  #asistente { width: calc(100vw - 18px); }
+}
+@media (max-width: 360px) {
+  body:has(.jp-chat-dock) .jp-bottom a { font-size: 10px; padding-inline: 1px; }
+}
+@media (max-height: 640px) {
+  .jp-chat-dock[open] #asistente {
+    position: fixed;
+    inset: 5px auto 5px calc(var(--side) + 10px);
+    width: min(460px, 100% - var(--side) - 20px);
+    height: auto;
+    max-height: none;
+  }
+  #asistente form { max-height: 43dvh; }
+}
+@media print {
+  .jp-chat-dock, .jp-flow, .jp-flow-actions { display: none; }
+}

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Keep the offer chat within the available width when job titles are long and clear of the desktop sidebar in short windows.
+
+- Guide candidates through a numbered overview, fit and CV flow. Keep the offer assistant in a floating conversation with a local greeting, available even before assessment without sending profile evidence.
+
 - Share the compact overview across search results, recommendations and applications. Keep the full posting collapsed and show the latest fit, work eligibility and original links at a glance.
 
 - Simplify saved and submitted application details with a compact overview, contextual actions and expandable descriptions and status history. Group board and list filters and collapse status editors until needed.

@@ -18,7 +18,7 @@
       {% if application.pending_question %}<a class="jp-button" href="{% url 'application_detail' application.pk %}#encaje">Resolver duda</a>
       {% elif application.latest_review %}<a class="jp-link" href="{% url 'application_detail' application.pk %}#encaje">Ver encaje</a>
       {% else %}{% include "offers/pending_fit_button.html" %}{% endif %}
-      <a class="jp-link" href="{% url 'application_detail' application.pk %}#cv">{% if application.prepared_cv_version_id %}Revisar CV{% else %}Preparar CV{% endif %}</a>
+      {% if application.prepared_cv_version_id %}<a class="jp-link" href="{% url 'application_detail' application.pk %}#cv">Revisar CV</a>{% endif %}
     </div>
   {% else %}
     <div class="jp-application-state">

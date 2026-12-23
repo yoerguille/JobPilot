@@ -2,7 +2,8 @@
 {% load static %}
 {% block title %}{{ application.title }}{% endblock %}
 {% block head %}
-  <script defer src="{% static 'offers/assistant.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'offers/offer_flow.css' %}">
+  <script defer src="{% static 'offers/assistant.js' %}?v=2"></script>
 {% endblock %}
 {% block page %}
     <a class="jp-link" href="{% if pending %}{% url 'pending_applications' %}{% else %}{% url 'application_list' %}{% endif %}">← {% if pending %}Pendientes de aplicar{% else %}Mis candidaturas{% endif %}</a>
@@ -27,15 +28,22 @@
         {% include "offers/fit_answer.html" with review=application.latest_review %}
       {% endif %}
     </section>
+    {% elif pending and application.offer_snapshot.posting_key %}
+      <section class="jp-card space-y-3">
+        <h2>¿Cómo encajas en este puesto?</h2>
+        <p>Compara los requisitos con tu experiencia antes de preparar el CV. Se enviarán tu perfil profesional y el anuncio a OpenAI.</p>
+        {% include "offers/pending_fit_button.html" with primary=True %}
+      </section>
     {% else %}<p class="jp-card">Esta oferta todavía no tiene una valoración guardada.</p>{% endif %}
-    {% if pending %}
-      <div class="jp-actions">
-        {% if not application.pending_question %}{% include "offers/pending_fit_button.html" %}{% endif %}
-        <a class="jp-button" href="#cv">Preparar CV</a>
-      </div>
-    {% endif %}
+    <div class="jp-flow-actions">
+      <a class="jp-link" href="#resumen">← Volver al resumen</a>
+      {% if pending and application.latest_review and not application.pending_question %}{% include "offers/pending_fit_button.html" %}{% endif %}
+      {% if application.latest_review or application.prepared_cv_version_id or not pending or not application.offer_snapshot.posting_key %}
+        <a class="jp-button" href="#cv">{% if not pending %}Ver CV enviado{% elif application.prepared_cv_version_id %}Revisar CV{% else %}Preparar CV{% endif %}<svg class="jp-icon" aria-hidden="true"><use href="#jp-arr"/></svg></a>
+      {% endif %}
     </div>
-    {% include "offers/offer_assistant.html" with assistant=application.assistant %}
+    </div>
+    <a class="jp-link" data-panel="cv" href="#encaje">← Volver a mi encaje</a>
     {% if pending %}
     <section id="cv" data-panel="cv" class="mt-6 space-y-3 rounded-xl border border-emerald-200 bg-white p-5" aria-labelledby="cv-heading">
       <h2 id="cv-heading" class="text-lg font-semibold">Adaptar CV</h2>
@@ -92,7 +100,7 @@
         <p><a href="{% url 'cv_profile' %}" class="underline underline-offset-4">Completa tu perfil de CV</a> para adaptarlo a esta oferta.</p>
       {% endif %}
     </section>
-    <details data-panel="resumen cv" class="jp-card jp-disclosure">
+    <details data-panel="cv" class="jp-card jp-disclosure">
       <summary><svg class="jp-icon" aria-hidden="true"><use href="#jp-send"/></svg>Registrar el envío</summary>
       <form method="post" class="jp-actions" action="{% url 'application_detail' application.pk %}">
         {% csrf_token %}
@@ -128,4 +136,5 @@
       {% endif %}
     </section>
     {% endif %}
+    {% include "offers/offer_assistant.html" with assistant=application.assistant %}
 {% endblock %}
