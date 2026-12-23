@@ -235,8 +235,6 @@ button[data-loading][aria-busy="true"]::before {
 .jp-preview { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
 .jp-preview .cv-sheet { font-size: 14px; padding: 24px; }
 .jp-preview .cv-sheet h2 { font-size: 24px; }
-.jp-main #asistente { border: 0; padding: 0; margin-top: 0; }
-.jp-main #asistente [data-answer] { overflow-wrap: anywhere; }
 .jp-question { background: var(--wash); margin: 16px 0; border-radius: 16px 16px 16px 4px; }
 .jp-main .profile-layout { margin-top: 16px; }
 .jp-main .profile-editor .profile-fields { min-width: 0; }

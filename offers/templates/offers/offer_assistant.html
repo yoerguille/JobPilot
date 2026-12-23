@@ -1,9 +1,8 @@
-<div class="jp-card" data-panel="asistente">
-  {% if assistant %}
+{% if assistant %}
+  <details class="jp-chat-dock"{% if assistant.form.errors %} open{% endif %}>
+    <summary class="jp-button" aria-label="Asistente de la oferta">
+      <svg class="jp-icon" aria-hidden="true"><use href="#jp-chat"/></svg><span>Asistente</span>
+    </summary>
     {% include "offers/assistant.html" %}
-  {% else %}
-    <h2 id="asistente">Asistente</h2>
-    <p>Necesitas una valoración de encaje para preguntar por la oferta.</p>
-    <a class="jp-link" href="#encaje">Ver mi encaje</a>
-  {% endif %}
-</div>
+  </details>
+{% endif %}

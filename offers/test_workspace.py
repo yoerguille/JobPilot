@@ -61,7 +61,7 @@ class WorkspaceTests(TestCase):
 
         fit.return_value = {"verdict": "check", "question": "Python?", "question_id": "test"}
         page = self.client.get(url)
-        self.assertContains(page, '<a class="jp-button" href="#encaje">Resolver duda</a>', html=True)
+        self.assertContains(page, 'href="#encaje">Resolver duda')
         self.assertContains(page, '<a href="#encaje" class="jp-badge" data-verdict="check">Tienes opciones</a>', html=True)
 
     def test_submitted_overview_keeps_long_content_and_editors_collapsed(self):
@@ -85,10 +85,25 @@ class WorkspaceTests(TestCase):
         match = self.snapshot()[0]
         app = record_application(match, interested=True, fit_review={"verdict": "check", "question": "Python?"})
         page = self.client.get(reverse("application_detail", args=[app.pk]))
-        self.assertContains(page, '<a class="jp-button" href="#encaje">Resolver duda</a>', html=True)
-        self.assertContains(page, '<details data-panel="resumen cv" class="jp-card jp-disclosure">')
+        self.assertContains(page, 'href="#encaje">Resolver duda')
+        self.assertContains(page, '<details data-panel="cv" class="jp-card jp-disclosure">')
         self.assertNotContains(page, "Historial de estados")
         self.assertNotContains(page, "jp-status-editor")
+
+    def test_offer_flow_keeps_chat_separate_and_guides_new_users_to_fit(self):
+        match = self.snapshot()[0]
+        app = record_application(match, interested=True)
+        for url in (reverse("application_detail", args=[app.pk]),
+                    reverse("search_offer_fit", args=[posting_identity(match["offer"]["url"])])):
+            with self.subTest(url=url):
+                page = self.client.get(url)
+                self.assertContains(page, 'data-tabs data-flow')
+                self.assertContains(page, 'href="#cv" data-after-fit')
+                self.assertContains(page, "Continuar a mi encaje")
+                self.assertContains(page, "Volver al resumen")
+                self.assertContains(page, 'class="jp-chat-dock"', count=1)
+                self.assertNotContains(page, 'data-panel="asistente"')
+                self.assertNotContains(page, 'href="#asistente"')
 
     def test_loading_feedback_is_scoped_to_manual_analysis_actions(self):
         first = self.snapshot()[0]

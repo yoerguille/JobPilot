@@ -92,11 +92,13 @@ The AI draft selects up to three contributions per relevant project. It ranks ce
 
 Existing saved assessments remain readable. The next explicit assessment or AI draft uses the updated criteria and carries forward the previous clarification. JobPilot does not rewrite saved CVs or the original assessment snapshot.
 
-## Ask about a reviewed posting
+## Review a posting and ask questions
 
-After **Ver encaje**, use **Pregunta sobre esta oferta** under the verdict on the fit page or saved application detail. Type a question of up to 2,000 characters, or select a shortcut for terms, technologies, skill gaps or interview preparation. Follow-up questions work across these views. Chat does not change the fit verdict, answer a pending clarification, edit the CV or submit an application.
+Opening a posting shows three steps. **Resumen** highlights the main terms and provides the full description on demand. **Mi encaje** lets you request a review or clarify a gap. **Preparar CV** opens the editor for a saved posting. For submitted applications, the last step shows **CV enviado**. Existing CVs remain directly accessible.
 
-Migration 0021 stores successful question and answer pairs in SQLite per signed-in user and canonical posting. Links grouped into one saved application share history. Opening the conversation makes no AI request. Each question sends the posting text, professional profile evidence, relevant local technical notes, fit review, clarification if available and up to eight recent exchanges to OpenAI. Structured contact fields are excluded. The assistant does not perform web searches. It is instructed to distinguish advertised conditions from inferences and flag missing information.
+Open **Asistente** from any step to type a question of up to 2,000 characters or choose a suggested question. The greeting is local. Opening the chat makes no AI request. Each question sends the posting, relevant local technical notes and up to eight recent exchanges to OpenAI. After a fit review, questions can also use professional profile evidence, the assessment and any clarification. Structured contact fields are excluded. The assistant does not search the web, change the verdict, record clarifications, edit the CV or submit an application.
+
+Migration 0021 stores successful question and answer pairs in SQLite per signed-in user and canonical posting. Links grouped into one saved application share history.
 
 ## Record an application
 

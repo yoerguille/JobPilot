@@ -1,45 +1,44 @@
-<section id="asistente" class="mt-6 space-y-3 border-t border-emerald-200 pt-5" aria-labelledby="assistant-heading">
-  <div class="flex items-center gap-2">
-    <svg aria-hidden="true" class="text-emerald-800" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M7 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-6l-6 4zM7 9h10M7 13h6"/>
-    </svg>
-    <h2 id="assistant-heading" class="text-lg font-semibold">Pregunta sobre esta oferta</h2>
-  </div>
-  <p class="text-sm">El asistente usa el anuncio, tu perfil y la valoración. Lo que escribas aquí no cambia el veredicto.</p>
-  {% if assistant.history %}
-    <ol aria-label="Conversación de esta oferta" tabindex="0" data-history class="max-h-96 space-y-4 overflow-y-auto rounded-xl border border-emerald-200 p-4 wrap-anywhere">
-      {% for turn in assistant.history %}
-        <li class="space-y-3">
-          <div class="ml-auto w-fit max-w-[90%] rounded-xl bg-emerald-50 px-4 py-3">
-            <p class="text-sm font-semibold text-emerald-800">Tú</p>
-            <p class="mt-1 whitespace-pre-wrap">{{ turn.question }}</p>
-          </div>
-          <div data-answer>
-            <p class="text-sm font-semibold text-emerald-800">JobPilot</p>
-            <p class="mt-1 whitespace-pre-wrap">{{ turn.answer }}</p>
-          </div>
-        </li>
-      {% endfor %}
-    </ol>
-  {% endif %}
-  <form method="post" action="#asistente" class="criteria-form space-y-3" data-chat>
+<section id="asistente" aria-labelledby="assistant-heading">
+  <header>
+    <span class="jp-mark"><svg class="jp-icon" aria-hidden="true"><use href="#jp-stars"/></svg></span>
+    <div>
+      <h2 id="assistant-heading">Asistente de JobPilot</h2>
+      <p>{{ assistant.title }}</p>
+    </div>
+    <button type="button" aria-label="Minimizar conversación" data-minimize hidden>−</button>
+  </header>
+  <ol aria-label="Conversación de esta oferta" tabindex="0" data-history>
+    <li>
+      <div data-answer>¡Hola! Estoy aquí para resolver cualquier duda sobre esta oferta. Puedes preguntarme por las condiciones, los requisitos o alguna tecnología que no conozcas.</div>
+    </li>
+    {% for turn in assistant.history %}
+      <li>
+        <div class="jp-mine"><span class="sr-only">Tú. </span>{{ turn.question }}</div>
+        <div data-answer><span class="sr-only">JobPilot. </span>{{ turn.answer }}</div>
+      </li>
+    {% endfor %}
+  </ol>
+  <form method="post" action="#asistente" data-chat>
     {% csrf_token %}
     <input type="hidden" name="action" value="ask_assistant">
-    <div class="flex flex-wrap gap-2">
-      {% for key, option in assistant.shortcuts.items %}
-        <button type="submit" name="shortcut" value="{{ key }}" title="{{ option.1 }}" class="cursor-pointer rounded-full border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">{{ option.0 }}</button>
-      {% endfor %}
+    {% if not assistant.reviewed %}<input type="hidden" name="posting_only" value="1">{% endif %}
+    <p role="status" data-progress></p>
+    <details class="jp-prompts"{% if not assistant.history %} open{% endif %}>
+      <summary>Preguntas sugeridas</summary>
+      <div>
+        {% for key, label in assistant.form.fields.shortcut.choices %}
+          <button type="submit" name="shortcut" value="{{ key }}">{{ label }}</button>
+        {% endfor %}
+      </div>
+    </details>
+    {% if assistant.form.errors %}
+      <div role="alert">{{ assistant.form.question.errors }}{{ assistant.form.shortcut.errors }}{{ assistant.form.non_field_errors }}</div>
+    {% endif %}
+    <div class="jp-composer">
+      <label class="sr-only" for="{{ assistant.form.question.id_for_label }}">Pregunta sobre esta oferta</label>
+      {{ assistant.form.question }}
+      <button type="submit" class="jp-button" aria-label="Enviar pregunta"><svg class="jp-icon" aria-hidden="true"><use href="#jp-send"/></svg></button>
     </div>
-    <div>
-      {{ assistant.form.question.label_tag }}{{ assistant.form.question }}
-      {% if assistant.form.errors %}
-        <div role="alert">{{ assistant.form.question.errors }}{{ assistant.form.shortcut.errors }}{{ assistant.form.non_field_errors }}</div>
-      {% endif %}
-    </div>
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="max-w-lg text-sm text-emerald-800">Se envía a OpenAI el contexto y la conversación reciente. El historial se guarda en JobPilot.</p>
-      <button type="submit" class="cursor-pointer rounded-md bg-emerald-800 px-4 py-2 font-semibold text-white hover:bg-emerald-900">Enviar pregunta</button>
-    </div>
-    <p role="status" class="text-sm font-semibold" data-progress></p>
+    <p class="jp-chat-note">OpenAI recibe el anuncio{% if assistant.reviewed %}, tu perfil, la valoración{% endif %} y los mensajes recientes. JobPilot guarda el chat. No cambia tu encaje.</p>
   </form>
 </section>

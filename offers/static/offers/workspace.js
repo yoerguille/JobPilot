@@ -77,7 +77,15 @@
   if (tabs) {
     const links = Array.from(tabs.querySelectorAll("a"));
     const panels = document.querySelectorAll("[data-panel]");
-    const invalid = document.querySelector(".errorlist, [data-state=error], [data-panel] [role=alert]");
+    const guided = tabs.hasAttribute("data-flow");
+    const invalid = document.querySelector(guided
+      ? "[data-panel] .errorlist, [data-panel] [role=alert]"
+      : ".errorlist, [data-state=error], [data-panel] [role=alert]");
+    if (guided) {
+      tabs.addEventListener("click", event => {
+        if (event.target.closest('[aria-disabled="true"]')) event.preventDefault();
+      });
+    }
     function activate(initial) {
       const target = document.getElementById(location.hash.slice(1));
       const key = (initial && invalid?.closest("[data-panel]")?.dataset.panel)
@@ -86,13 +94,24 @@
         || links.find(link => link.hash === "#" + document.querySelector("[data-default]")?.dataset.panel)
         || links[0];
       for (const link of links) {
-        if (link === active) link.setAttribute("aria-current", "page");
+        if (link === active) link.setAttribute("aria-current", guided ? "step" : "page");
         else link.removeAttribute("aria-current");
+        if (guided) {
+          link.classList.toggle("is-past", links.indexOf(link) < links.indexOf(active));
+          // Guide new applications through the fit step while keeping saved CV links usable.
+          if (link.hasAttribute("data-after-fit") && active.hash === "#resumen") {
+            link.setAttribute("aria-disabled", "true");
+          } else link.removeAttribute("aria-disabled");
+        }
       }
       for (const panel of panels) panel.hidden = !panel.dataset.panel.split(" ").includes(active.hash.slice(1));
       if (target?.matches("details[data-section]")) {
         target.open = true;
         target.scrollIntoView();
+      } else if (guided && (!initial || location.hash)) {
+        if (!initial) active.focus({preventScroll: true});
+        if (target && target.dataset.panel !== key) target.scrollIntoView({block: "start"});
+        else window.scrollTo(0, 0);
       } else if (!initial || location.hash) {
         tabs.scrollIntoView({block: "start"});
       }
